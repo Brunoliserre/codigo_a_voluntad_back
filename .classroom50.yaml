@@ -1,0 +1,12 @@
+schema: "classroom50/repo-config/v1"
+classroom: "ddsw-martes"
+assignment: "2c2026-backend"
+owner:
+  username: "mbelentripodi"
+  id: 35459673
+  accepted_at: "2026-09-03T22:20:52Z"
+source:
+  owner: "ddsw-man"
+  owner_id: 271644785
+  repo: "template-tp-backend"
+  branch: "main"
