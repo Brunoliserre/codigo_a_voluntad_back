@@ -1,0 +1,19 @@
+{
+  "name": "ddsw-martes-2c2026-backend-group-7",
+  "version": "1.0.0",
+  "description": "[Enunciado](https://docs.google.com/document/d/1U5EYxgEFmlcIr6KldAwtHsrHBdGdVMfGUFunTRVTvwI/edit?usp=sharing)",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.2.1",
+    "jest": "^30.5.1",
+    "zod": "^4.5.4"
+  }
+}
