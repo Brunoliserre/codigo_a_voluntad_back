@@ -1,5 +1,5 @@
-import * as colaboradorasRepo from "../repositories/colaboradoras.js";
-import * as habilidadesRepo from "../repositories/habilidades.js";
+import * as colaboradorasRepo from "../repositories/colaboradora.repository.js";
+import * as habilidadesRepo from "../repositories/habilidad.repository.js";
 
 export const listarColaboradoras = () => colaboradorasRepo.findAll();
 
