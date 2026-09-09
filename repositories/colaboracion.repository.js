@@ -13,9 +13,11 @@ export const findByProyectoId = (proyectoId) =>
 export const findByColaboradoraId = (colaboradoraId) =>
   colaboraciones.filter((c) => c.colaboradora.id === colaboradoraId);
 
-export const save = (data) => {
-  const colaboracion = new Colaboracion({ id: nextId++, ...data });
-  colaboraciones.push(colaboracion);
+export const save = (colaboracion) => {
+  if (colaboracion.id === null) {
+    colaboracion.id = nextId++;
+    colaboraciones.push(colaboracion);
+  }
   return colaboracion;
 };
 
