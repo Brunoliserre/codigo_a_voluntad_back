@@ -1,23 +1,23 @@
 export class Colaboradora {
   constructor({
-    id,
-    nombre,
-    apellido,
+    id = null,
+    nombre = null,
+    apellido = null,
     nickname,
-    cuentaGithub,
-    cuentaGitlab,
-    presentacion,
+    cuentaGithub = null,
+    cuentaGitlab = null,
+    presentacion = null,
     datoContacto,
     pronombres = [],
     habilidades = [],
   }) {
     this.id = id;
-    this.nombre = nombre ?? null;
-    this.apellido = apellido ?? null;
+    this.nombre = nombre; 
+    this.apellido = apellido; 
     this.nickname = nickname;
-    this.cuentaGithub = cuentaGithub ?? null;
-    this.cuentaGitlab = cuentaGitlab ?? null;
-    this.presentacion = presentacion ?? null;
+    this.cuentaGithub = cuentaGithub; 
+    this.cuentaGitlab = cuentaGitlab;
+    this.presentacion = presentacion; 
     this.datoContacto = datoContacto;
     this.pronombres = pronombres;
     this.habilidades = habilidades;
