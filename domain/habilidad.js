@@ -1,4 +1,4 @@
-class Habilidad {
+export class Habilidad {
   constructor({ id = null, titulo, codigo, descripcion }) {
     this.id = id;
     this.titulo = titulo;
@@ -6,5 +6,3 @@ class Habilidad {
     this.descripcion = descripcion;
   }
 }
-
-export default Habilidad;

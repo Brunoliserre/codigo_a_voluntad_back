@@ -1,16 +1,23 @@
-import * as colectivosRepo from "../repositories/colectivo.repository.js";
+import * as colectivosRepo from '../repositories/colectivo.repository.js';
+import { Colectivo } from '../domain/colectivo.js';
+import { NotFoundError } from '../errors/NotFoundError.js';
+import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 
 export const listarColectivos = () => colectivosRepo.findAll();
 
 export const obtenerColectivo = (id) => {
-  const colectivo = colectivosRepo.findById(Number(id));
-  if (!colectivo) throw new Error("Colectivo no encontrado");
+  const colectivo = colectivosRepo.findById(id);
+  if (!colectivo) throw new NotFoundError(`No existe el colectivo ${id}`, 'COLECTIVO_NOT_FOUND');
   return colectivo;
 };
 
 export const crearColectivo = ({ nombre, descripcion, ubicacion, tipoColectivo }) => {
   if (!nombre || !descripcion || !tipoColectivo) {
-    throw new Error("nombre, descripcion y tipoColectivo son requeridos");
+    throw new DatosInvalidosError('nombre, descripcion y tipoColectivo son requeridos');
   }
-  return colectivosRepo.save({ nombre, descripcion, ubicacion, tipoColectivo });
+
+  const colectivo = new Colectivo({ nombre, descripcion, ubicacion, tipoColectivo });
+  return colectivosRepo.save(colectivo);
 };
+
+export const guardar = (colectivo) => colectivosRepo.save(colectivo);

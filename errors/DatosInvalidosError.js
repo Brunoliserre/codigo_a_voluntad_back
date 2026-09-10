@@ -5,4 +5,3 @@ export class DatosInvalidosError extends AppError {
     super(message, code, 400);
   }
 }
-

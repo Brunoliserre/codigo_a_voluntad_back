@@ -3,33 +3,29 @@ export class Colaboradora {
     id = null,
     nombre = null,
     apellido = null,
-    nickname,
+    nickname = null,
     cuentaGithub = null,
     cuentaGitlab = null,
     presentacion = null,
     datoContacto,
     pronombres = [],
     habilidades = [],
+    colaboraciones = [],
   }) {
     this.id = id;
-    this.nombre = nombre; 
-    this.apellido = apellido; 
+    this.nombre = nombre;
+    this.apellido = apellido;
     this.nickname = nickname;
-    this.cuentaGithub = cuentaGithub; 
+    this.cuentaGithub = cuentaGithub;
     this.cuentaGitlab = cuentaGitlab;
-    this.presentacion = presentacion; 
+    this.presentacion = presentacion;
     this.datoContacto = datoContacto;
     this.pronombres = pronombres;
     this.habilidades = habilidades;
+    this.colaboraciones = colaboraciones;
   }
 
-  anotarseProyecto(proyecto) {
-    return proyecto.aceptarColaborador(this);
-  }
-
-  esCompatibleCon(proyecto) {
-    return this.habilidades.some((h) =>
-      proyecto.habilidades.some((ph) => ph.id === h.id)
-    );
+  get nombreVisible() {
+    return this.nickname ?? `${this.nombre} ${this.apellido ?? ''}`.trim();
   }
 }

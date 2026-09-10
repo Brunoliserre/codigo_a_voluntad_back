@@ -1,33 +1,49 @@
-import * as colaboracionesRepo from "../repositories/colaboracion.repository.js";
-import * as proyectosRepo from "../repositories/proyecto.repository.js";
-import * as colaboradorasRepo from "../repositories/colaboradora.repository.js";
+import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
+import * as proyectoService from './proyecto.service.js';
+import * as colaboradoraService from './colaboradora.service.js';
+import { Colaboracion } from '../domain/colaboracion.js';
+import { NotFoundError } from '../errors/NotFoundError.js';
+import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
+import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
+import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
 export const obtenerColaboracion = (id) => {
-  const colaboracion = colaboracionesRepo.findById(Number(id));
-  if (!colaboracion) {
-    throw new Error("Colaboración no encontrada");
-  }
+  const colaboracion = colaboracionesRepo.findById(id);
+  if (!colaboracion) throw new NotFoundError(`No existe la colaboración ${id}`, 'COLABORACION_NOT_FOUND');
   return colaboracion;
 };
 
 export const crearColaboracion = ({ proyectoId, colaboradoraId }) => {
   if (!proyectoId || !colaboradoraId) {
-    throw new Error("proyectoId y colaboradoraId son requeridos");
+    throw new DatosInvalidosError('proyectoId y colaboradoraId son requeridos');
   }
 
-  const proyecto = proyectosRepo.findById(Number(proyectoId));
-  if (!proyecto) {
-    throw new Error("Proyecto no encontrado");
+  const proyecto = proyectoService.obtenerProyecto(proyectoId);
+  const colaboradora = colaboradoraService.obtenerColaboradora(colaboradoraId);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(proyecto.id);
   }
 
-  const colaboradora = colaboradorasRepo.findById(Number(colaboradoraId));
-  if (!colaboradora) {
-    throw new Error("Colaboradora no encontrada");
+  const tieneHabilidad = proyecto.habilidades.some((hp) =>
+    colaboradora.habilidades.some((hc) => hc.codigo === hp.codigo)
+  );
+  if (!tieneHabilidad) {
+    throw new HabilidadIncompatibleError(proyecto.habilidades);
   }
 
-  const nuevaColaboracion = colaboradora.anotarseProyecto(proyecto);
+  const colaboracion = new Colaboracion({ proyecto, colaboradora });
+  colaboracionesRepo.save(colaboracion);
 
-  return colaboracionesRepo.save(nuevaColaboracion);
+  proyecto.colaboraciones.push(colaboracion);
+  proyectoService.guardar(proyecto);
+
+  colaboradora.colaboraciones.push(colaboracion);
+  colaboradoraService.guardar(colaboradora);
+
+  return colaboracion;
 };
+
+export const obtenerContacto = (id) => obtenerColaboracion(id).colaboradora.datoContacto;

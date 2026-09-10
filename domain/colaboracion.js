@@ -1,12 +1,8 @@
 export class Colaboracion {
-  constructor({ proyectoId = null, colaboradoraId, fechaInicio, colaboradora }) {
-    this.proyectoId = proyectoId;
-    this.colaboradoraId = colaboradoraId;
-    this.fechaInicio = fechaInicio;
+  constructor({ id = null, proyecto, colaboradora, fechaInicio = new Date() }) {
+    this.id = id;
+    this.proyecto = proyecto;
     this.colaboradora = colaboradora;
+    this.fechaInicio = fechaInicio;
   }
-
-  obtenerContacto() {
-    return this.colaboradora.datoContacto;
-  } 
 }

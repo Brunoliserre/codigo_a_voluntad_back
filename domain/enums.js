@@ -7,7 +7,7 @@ export const TipoColectivo = Object.freeze({
 
 export const Estado = Object.freeze({
   FINALIZADO: 'FINALIZADO',
-  EN_PROCESO: 'ACTIVO',
+  ACTIVO: 'ACTIVO',
   PAUSADO: 'PAUSADO',
   CANCELADO: 'CANCELADO',
 });

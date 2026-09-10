@@ -1,14 +1,12 @@
-import { TipoPronombre } from './enums';
+import { TipoPronombre } from './enums.js';
 
-class Pronombre {
-  constructor({ pronombre, otro_pronombre = null }) {
+export class Pronombre {
+  constructor({ pronombre, otroPronombre = null }) {
     this.pronombre = pronombre;
-    this.otro_pronombre = otro_pronombre;
+    this.otroPronombre = otroPronombre;
   }
 
   esOtroPronombre() {
     return this.pronombre === TipoPronombre.OTRO;
   }
 }
-
-export default Pronombre;
