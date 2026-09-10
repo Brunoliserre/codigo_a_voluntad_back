@@ -1,5 +1,3 @@
-import { Colaboracion } from "../colaboracion.js";
-
 let colaboraciones = [];
 let nextId = 1;
 
@@ -21,5 +19,7 @@ export const save = (colaboracion) => {
   return colaboracion;
 };
 
-export const _reset = () => { colaboraciones = []; nextId = 1;
+export const _reset = () => {
+  colaboraciones = [];
+  nextId = 1;
 };

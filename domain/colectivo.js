@@ -1,12 +1,5 @@
 export class Colectivo {
-  constructor({
-    id = null,
-    nombre,
-    descripcion,
-    ubicacion = null,
-    tipoColectivo,
-    proyectos = [],
-  }) {
+  constructor({ id = null, nombre, descripcion, ubicacion = null, tipoColectivo, proyectos = [] }) {
     this.id = id;
     this.nombre = nombre;
     this.descripcion = descripcion;
