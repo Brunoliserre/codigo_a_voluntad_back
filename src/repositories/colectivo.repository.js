@@ -1,5 +1,3 @@
-import { Colectivo } from "../domain/colectivo.js";
-
 let colectivos = [];
 let nextId = 1;
 
