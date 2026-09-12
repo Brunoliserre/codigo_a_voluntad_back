@@ -1,5 +1,3 @@
-import { Colaboradora } from "../domain/colaboradora.js";
-
 let colaboradoras = [];
 let nextId = 1;
 

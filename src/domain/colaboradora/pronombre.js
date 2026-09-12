@@ -1,4 +1,4 @@
-import { TipoPronombre } from './enums.js';
+import { TipoPronombre } from './tipo-pronombre';
 
 export class Pronombre {
   constructor({ pronombre, otroPronombre = null }) {

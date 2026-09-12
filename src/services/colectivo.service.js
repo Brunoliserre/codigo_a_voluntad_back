@@ -1,5 +1,5 @@
 import * as colectivosRepo from '../repositories/colectivo.repository.js';
-import { Colectivo } from '../domain/colectivo.js';
+import { Colectivo } from '../domain/colectivo/colectivo.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 

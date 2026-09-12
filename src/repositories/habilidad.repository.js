@@ -1,5 +1,3 @@
-import { Habilidad } from "../domain/habilidad.js";
-
 let habilidades = [];
 let nextId = 1;
 

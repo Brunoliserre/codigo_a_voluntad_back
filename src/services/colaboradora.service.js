@@ -1,7 +1,7 @@
 import * as colaboradorasRepo from '../repositories/colaboradora.repository.js';
 import * as habilidadService from './habilidad.service.js';
-import { Colaboradora } from '../domain/colaboradora.js';
-import { Pronombre } from '../domain/pronombre.js';
+import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
+import { Pronombre } from '../domain/colaboradora/pronombre.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 
@@ -9,7 +9,8 @@ export const listarColaboradoras = () => colaboradorasRepo.findAll();
 
 export const obtenerColaboradora = (id) => {
   const colaboradora = colaboradorasRepo.findById(id);
-  if (!colaboradora) throw new NotFoundError(`No existe la colaboradora ${id}`, 'COLABORADORA_NOT_FOUND');
+  if (!colaboradora)
+    throw new NotFoundError(`No existe la colaboradora ${id}`, 'COLABORADORA_NOT_FOUND');
   return colaboradora;
 };
 
