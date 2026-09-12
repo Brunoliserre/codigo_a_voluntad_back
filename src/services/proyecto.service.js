@@ -1,8 +1,8 @@
 import * as proyectosRepo from '../repositories/proyecto.repository.js';
 import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
-import { Proyecto } from '../domain/proyecto.js';
-import { Compromiso } from '../domain/compromiso.js';
+import { Proyecto } from '../domain/proyecto/proyecto.js';
+import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 

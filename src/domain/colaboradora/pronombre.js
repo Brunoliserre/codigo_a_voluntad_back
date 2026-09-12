@@ -1,4 +1,4 @@
-import { TipoPronombre } from './tipo-pronombre';
+import { TipoPronombre } from './tipo-pronombre.js';
 
 export class Pronombre {
   constructor({ pronombre, otroPronombre = null }) {

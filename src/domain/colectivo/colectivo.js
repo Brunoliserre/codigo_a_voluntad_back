@@ -7,4 +7,8 @@ export class Colectivo {
     this.tipoColectivo = tipoColectivo;
     this.proyectos = proyectos;
   }
+
+  cargarProyecto(proyecto) {
+    this.proyectos.push(proyecto);
+  }
 }

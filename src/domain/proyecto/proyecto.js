@@ -1,4 +1,4 @@
-import { Estado } from '../enums.js';
+import { Estado } from './estado.js';
 
 export class Proyecto {
   constructor({
