@@ -13,4 +13,9 @@ export const save = (colectivo) => {
   return colectivo;
 };
 
+export const cargarDatosIniciales = (datosIniciales) => {
+  colectivos = [...datosIniciales];
+  nextId = colectivos.length + 1;
+};
+
 export const _reset = () => { colectivos = []; nextId = 1; };

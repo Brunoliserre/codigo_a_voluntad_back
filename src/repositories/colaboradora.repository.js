@@ -13,4 +13,9 @@ export const save = (colaboradora) => {
   return colaboradora;
 };
 
+export const cargarDatosIniciales = (datosIniciales) => {
+  colaboradoras = [...datosIniciales];
+  nextId = colaboradoras.length + 1;
+};
+
 export const _reset = () => { colaboradoras = []; nextId = 1; };
