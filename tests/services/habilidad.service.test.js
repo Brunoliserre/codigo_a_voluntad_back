@@ -68,12 +68,12 @@ describe('obtenerPorIds', () => {
   });
 });
 
-describe('listarHabilidads', () => {
+describe('listarHabilidades', () => {
   test('devuelve lista vacía cuando no hay ninguna', () => {
     expect(habilidadService.listarHabilidades()).toEqual([]);
   });
 
-  test('devuelve todas las habilidaesd creadoa', () => {
+  test('devuelve todas las habilidades creadas', () => {
     habilidadService.crearHabilidad({ titulo: 'A', descripcion: 'x' });
     habilidadService.crearHabilidad({ titulo: 'B', descripcion: 'y' });
 

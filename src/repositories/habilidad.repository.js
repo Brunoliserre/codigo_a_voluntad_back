@@ -15,4 +15,9 @@ export const save = (habilidad) => {
   return habilidad;
 };
 
+export const cargarDatosIniciales = (datosIniciales) => {
+  habilidades = [...datosIniciales];
+  nextId = habilidades.length + 1;
+};
+
 export const _reset = () => { habilidades = []; nextId = 1; };

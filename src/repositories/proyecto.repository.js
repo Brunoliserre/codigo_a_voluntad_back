@@ -13,6 +13,11 @@ export const save = (proyecto) => {
   return proyecto;
 };
 
+export const cargarDatosIniciales = (datosIniciales) => {
+  proyectos = [...datosIniciales];
+  nextId = proyectos.length + 1;
+};
+
 export const _reset = () => {
   proyectos = [];
   nextId = 1;
