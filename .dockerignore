@@ -1,0 +1,12 @@
+//Archivos/carpetas que docker no debe copiar cuando arma el contexto de build
+node_modules
+npm-debug.log
+.git
+.gitignore
+.DS_Store
+.vscode
+tests
+coverage
+.env
+.env.*
+*.md
