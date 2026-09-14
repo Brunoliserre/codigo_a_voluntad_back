@@ -14,6 +14,9 @@ RUN npm ci --omit=dev
 # Ahora copiamos el resto del código fuente
 COPY src ./src
 
+# Para la documentación
+COPY docs ./docs
+
 # Puerto en el que escucha la app (documentativo, no publica el puerto por sí solo)
 EXPOSE 3000
 

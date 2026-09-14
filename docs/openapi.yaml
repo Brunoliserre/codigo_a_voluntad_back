@@ -21,7 +21,7 @@ tags:
 - name: Sistema
   description: Endpoints operativos
 paths:
-  /health:
+  /healthcheck:
     get:
       tags:
       - Sistema
@@ -29,7 +29,7 @@ paths:
       responses:
         "200":
           description: El servicio responde correctamente
-  /api/colectivos:
+  /colectivos:
     get:
       tags:
       - Colectivos
@@ -45,7 +45,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/api_colectivos_body"
+              $ref: "#/components/schemas/colectivos_body"
             examples:
               completo:
                 summary: Colectivo con todos los datos
@@ -65,7 +65,7 @@ paths:
           description: Colectivo creado
         "400":
           description: Faltan datos requeridos
-  /api/colectivos/{id}:
+  /colectivos/{id}:
     get:
       tags:
       - Colectivos
@@ -82,7 +82,7 @@ paths:
           description: Colectivo encontrado
         "404":
           description: No existe el colectivo
-  /api/habilidades:
+  /habilidades:
     get:
       tags:
       - Habilidades
@@ -99,7 +99,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/api_habilidades_body"
+              $ref: "#/components/schemas/habilidades_body"
             examples:
               completo:
                 summary: Habilidad válida
@@ -116,7 +116,7 @@ paths:
           description: Habilidad creada
         "400":
           description: Faltan datos requeridos
-  /api/habilidades/{id}:
+  /habilidades/{id}:
     get:
       tags:
       - Habilidades
@@ -133,7 +133,7 @@ paths:
           description: Habilidad encontrada
         "404":
           description: No existe la habilidad
-  /api/colaboradoras:
+  /colaboradoras:
     get:
       tags:
       - Colaboradoras
@@ -151,7 +151,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/api_colaboradoras_body"
+              $ref: "#/components/schemas/colaboradoras_body"
             examples:
               conNickname:
                 summary: Registro anónimo con nickname
@@ -170,7 +170,7 @@ paths:
                   habilidadIds:
                   - 3
               sinIdentificacion:
-                summary: Sin nickname ni nombre (devuelve 400)
+                summary: Sin nickname ni nombre y apellido (devuelve 400)
                 value:
                   datoContacto: superdev@mail.com
                   habilidadIds:
@@ -181,7 +181,7 @@ paths:
           description: Colaboradora registrada
         "400":
           description: Faltan datos requeridos
-  /api/colaboradoras/{id}:
+  /colaboradoras/{id}:
     get:
       tags:
       - Colaboradoras
@@ -198,7 +198,7 @@ paths:
           description: Colaboradora encontrada
         "404":
           description: No existe la colaboradora
-  /api/proyectos:
+  /proyectos:
     get:
       tags:
       - Proyectos
@@ -214,7 +214,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/api_proyectos_body"
+              $ref: "#/components/schemas/proyectos_body"
             examples:
               completo:
                 summary: Proyecto válido
@@ -261,7 +261,7 @@ paths:
           description: Faltan datos requeridos
         "404":
           description: No existe el colectivo indicado
-  /api/proyectos/{id}:
+  /proyectos/{id}:
     get:
       tags:
       - Proyectos
@@ -278,7 +278,7 @@ paths:
           description: Proyecto encontrado
         "404":
           description: No existe el proyecto
-  /api/proyectos/{id}/finalizar:
+  /proyectos/{id}/finalizar:
     patch:
       tags:
       - Proyectos
@@ -297,37 +297,40 @@ paths:
           description: Proyecto finalizado
         "404":
           description: No existe el proyecto
-  /api/proyectos/{id}/colaboraciones:
+  /colaboraciones:
+    get:
+      tags:
+      - Colaboraciones
+      summary: Lista todas las colaboraciones
+      responses:
+        "200":
+          description: Listado de colaboraciones
     post:
       tags:
       - Colaboraciones
-      summary: Anota una persona colaboradora al proyecto
+      summary: Anota una persona colaboradora a un proyecto
       description: |
         Valida que la persona cuente con al menos una de las habilidades requeridas por el proyecto y que el proyecto no esté finalizado. Al anotarse, sus datos de contacto quedan visibles al colectivo.
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        example: 1
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/id_colaboraciones_body"
+              $ref: "#/components/schemas/colaboraciones_body"
             examples:
               valida:
                 summary: Colaboradora con habilidad compatible
                 value:
+                  proyectoId: 1
                   colaboradoraId: 1
               sinHabilidad:
                 summary: Sin ninguna habilidad requerida (devuelve 422)
                 value:
+                  proyectoId: 1
                   colaboradoraId: 2
               colaboradoraInexistente:
                 summary: Colaboradora que no existe (devuelve 404)
                 value:
+                  proyectoId: 1
                   colaboradoraId: 99
         required: true
       responses:
@@ -341,15 +344,7 @@ paths:
           description: El proyecto está finalizado
         "422":
           description: No cuenta con ninguna de las habilidades requeridas
-  /api/colaboraciones:
-    get:
-      tags:
-      - Colaboraciones
-      summary: Lista todas las colaboraciones
-      responses:
-        "200":
-          description: Listado de colaboraciones
-  /api/colaboraciones/{id}:
+  /colaboraciones/{id}:
     get:
       tags:
       - Colaboraciones
@@ -368,7 +363,7 @@ paths:
           description: No existe la colaboración
 components:
   schemas:
-    api_colectivos_body:
+    colectivos_body:
       required:
       - descripcion
       - nombre
@@ -392,7 +387,7 @@ components:
           - ASOCIACION_BARRIAL
           - ONG
           - ASAMBLEA
-    api_habilidades_body:
+    habilidades_body:
       required:
       - descripcion
       - titulo
@@ -404,7 +399,7 @@ components:
         descripcion:
           type: string
           example: Desarrollo de interfaces con React
-    apicolaboradoras_pronombres:
+    colaboradoras_pronombres:
       type: object
       properties:
         pronombre:
@@ -416,7 +411,7 @@ components:
           - OTRO
         otroPronombre:
           type: string
-    api_colaboradoras_body:
+    colaboradoras_body:
       required:
       - datoContacto
       type: object
@@ -444,14 +439,14 @@ components:
         pronombres:
           type: array
           items:
-            $ref: "#/components/schemas/apicolaboradoras_pronombres"
+            $ref: "#/components/schemas/colaboradoras_pronombres"
         habilidadIds:
           type: array
           example:
           - 1
           items:
             type: integer
-    apiproyectos_compromiso:
+    proyectos_compromiso:
       required:
       - cantidad
       - unidad
@@ -467,7 +462,7 @@ components:
         cantidad:
           type: integer
           example: 6
-    api_proyectos_body:
+    proyectos_body:
       required:
       - colectivoId
       - compromiso
@@ -482,7 +477,7 @@ components:
           type: string
           example: Necesitamos una web para difundir la causa
         compromiso:
-          $ref: "#/components/schemas/apiproyectos_compromiso"
+          $ref: "#/components/schemas/proyectos_compromiso"
         modalidades:
           type: array
           example:
@@ -503,11 +498,15 @@ components:
         colectivoId:
           type: integer
           example: 1
-    id_colaboraciones_body:
+    colaboraciones_body:
       required:
+      - proyectoId
       - colaboradoraId
       type: object
       properties:
+        proyectoId:
+          type: integer
+          example: 1
         colaboradoraId:
           type: integer
           example: 1

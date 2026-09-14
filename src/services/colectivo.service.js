@@ -7,7 +7,7 @@ export const listarColectivos = () => colectivosRepo.findAll();
 
 export const obtenerColectivo = (id) => {
   const colectivo = colectivosRepo.findById(id);
-  if (!colectivo) throw new NotFoundError(`No existe el colectivo ${id}`, 'COLECTIVO_NOT_FOUND');
+  if (!colectivo) throw new NotFoundError(`No existe el colectivo con el id ${id}`, 'COLECTIVO_NOT_FOUND');
   return colectivo;
 };
 
