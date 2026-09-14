@@ -32,7 +32,7 @@ export const crearProyecto = ({ titulo, descripcion, compromiso, modalidades = [
   });
 
   proyectosRepo.save(proyecto);
-
+                                                                                       
   colectivo.cargarProyecto(proyecto);
   colectivoService.guardar(colectivo);
 
