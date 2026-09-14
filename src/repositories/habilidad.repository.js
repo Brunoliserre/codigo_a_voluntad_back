@@ -20,4 +20,6 @@ export const cargarDatosIniciales = (datosIniciales) => {
   nextId = habilidades.length + 1;
 };
 
+export const findByCodigo = (codigo) => habilidades.find((h) => h.codigo === codigo) ?? null;
+
 export const _reset = () => { habilidades = []; nextId = 1; };
