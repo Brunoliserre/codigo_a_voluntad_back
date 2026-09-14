@@ -11,7 +11,18 @@ export const obtenerHabilidad = (id) => {
   return habilidad;
 };
 
-export const obtenerPorIds = (ids = []) => habilidadesRepo.findByIds(ids);
+export const obtenerPorIds = (ids = []) => {
+  const habilidades = habilidadesRepo.findByIds(ids);
+  if (habilidades.length !== ids.length) {
+    const idsEncontrados = habilidades.map((h) => h.id);
+    const idsInexistentes = ids.filter((id) => !idsEncontrados.includes(id));
+    throw new DatosInvalidosError(
+      `No existen las siguientes habilidades: ${idsInexistentes.join(', ')}`,
+      'HABILIDAD_INEXISTENTE'
+    );
+  }
+  return habilidades;
+};
 
 export const crearHabilidad = ({ titulo, descripcion }) => {
   if (!titulo || !descripcion) {
