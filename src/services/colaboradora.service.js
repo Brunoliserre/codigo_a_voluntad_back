@@ -15,7 +15,7 @@ export const obtenerColaboradora = (id) => {
 };
 
 export const crearColaboradora = ({ habilidadIds = [], pronombres = [], ...datos }) => {
-  if (!datos.nickname || (!datos.apellido && !datos.nombre)) {
+  if (!datos.nickname && (!datos.nombre || !datos.apellido)) {
     throw new DatosInvalidosError('Se requiere al menos un nickname o un nombre y apellido');
   }
   if (!datos.datoContacto) {
