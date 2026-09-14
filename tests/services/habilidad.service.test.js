@@ -54,13 +54,13 @@ describe('obtenerPorIds', () => {
     expect(obtenidas).toEqual([back, front]);
   });
 
-  test('devuelve solo las que existen', () => {
+  test('lanza DatosInvalidosError si algún id no existe', () => {
     const backend = habilidadService.crearHabilidad({
       titulo: 'Desarrollador Backend',
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    expect(habilidadService.obtenerPorIds([backend.id, 99])).toEqual([backend]);
+    expect(() => habilidadService.obtenerPorIds([backend.id, 99])).toThrow(DatosInvalidosError);
   });
 
   test('devuelve lista vacía si no se pasan ids', () => {
