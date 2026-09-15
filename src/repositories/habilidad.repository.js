@@ -9,7 +9,7 @@ export const findByIds = (ids) => habilidades.filter((h) => ids.includes(h.id));
 
 export const save = (habilidad) => {
   if (habilidad.id === null) {
-    habilidad.id = nextId++;
+    habilidad.asignarId(nextId++);
     habilidades.push(habilidad);
   }
   return habilidad;

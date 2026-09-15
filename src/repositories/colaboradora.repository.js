@@ -7,7 +7,7 @@ export const findById = (id) => colaboradoras.find((c) => c.id === id) ?? null;
 
 export const save = (colaboradora) => {
   if (colaboradora.id === null) {
-    colaboradora.id = nextId++;
+    colaboradora.asignarId(nextId++);
     colaboradoras.push(colaboradora);
   }
   return colaboradora;

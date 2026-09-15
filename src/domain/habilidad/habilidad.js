@@ -5,4 +5,8 @@ export class Habilidad {
     this.codigo = codigo;
     this.descripcion = descripcion;
   }
+
+  asignarId(id) {
+    this.id = id;
+  }
 }

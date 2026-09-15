@@ -7,7 +7,7 @@ export const findById = (id) => colectivos.find((c) => c.id === id) ?? null;
 
 export const save = (colectivo) => {
   if (colectivo.id === null) {
-    colectivo.id = nextId++;
+    colectivo.asignarId(nextId++);
     colectivos.push(colectivo);
   }
   return colectivo;
