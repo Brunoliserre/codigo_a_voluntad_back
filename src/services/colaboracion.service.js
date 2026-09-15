@@ -1,7 +1,7 @@
 import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
 import * as proyectoService from './proyecto.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
-import { Colaboracion } from '../domain/colaboracion.js';
+import { Colaboracion } from '../domain/colaboracion/colaboracion.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';

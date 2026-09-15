@@ -1,5 +1,5 @@
 import * as habilidadesRepo from '../repositories/habilidad.repository.js';
-import { Habilidad } from '../domain/habilidad.js';
+import { Habilidad } from '../domain/habilidad/habilidad.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 
