@@ -23,6 +23,10 @@ export class Proyecto {
     this.colaboraciones = colaboraciones;
   }
 
+  cargarColaboracion(colaboracion) {
+    this.colaboraciones.push(colaboracion);
+  }
+
   finalizar() {
     this.estado = Estado.FINALIZADO;
   }

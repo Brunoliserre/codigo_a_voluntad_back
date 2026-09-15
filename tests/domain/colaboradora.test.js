@@ -41,4 +41,26 @@ describe('Colaboradora', () => {
       expect(colaboradora.nombreVisible).toBe('Ana');
     });
   });
+
+  describe('cargarColaboracion', () => {
+    test('agrega la colaboración a la lista', () => {
+      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+      const colaboracion = { id: 1 };
+
+      colaboradora.cargarColaboracion(colaboracion);
+
+      expect(colaboradora.colaboraciones).toEqual([colaboracion]);
+    });
+
+    test('conserva el orden de carga al agregar varias colaboraciones', () => {
+      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+      const primera = { id: 1 };
+      const segunda = { id: 2 };
+
+      colaboradora.cargarColaboracion(primera);
+      colaboradora.cargarColaboracion(segunda);
+
+      expect(colaboradora.colaboraciones).toEqual([primera, segunda]);
+    });
+  });
 });

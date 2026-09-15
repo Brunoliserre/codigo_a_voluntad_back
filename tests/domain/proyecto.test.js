@@ -46,6 +46,28 @@ describe('Proyecto', () => {
     });
   });
 
+  describe('cargarColaboracion', () => {
+    test('agrega la colaboración a la lista', () => {
+      const proyecto = new Proyecto(datosProyecto());
+      const colaboracion = { id: 1 };
+
+      proyecto.cargarColaboracion(colaboracion);
+
+      expect(proyecto.colaboraciones).toEqual([colaboracion]);
+    });
+
+    test('conserva el orden de carga al agregar varias colaboraciones', () => {
+      const proyecto = new Proyecto(datosProyecto());
+      const primera = { id: 1 };
+      const segunda = { id: 2 };
+
+      proyecto.cargarColaboracion(primera);
+      proyecto.cargarColaboracion(segunda);
+
+      expect(proyecto.colaboraciones).toEqual([primera, segunda]);
+    });
+  });
+
   describe('estaFinalizado', () => {
     test('devuelve false para un proyecto recién creado', () => {
       const proyecto = new Proyecto(datosProyecto());

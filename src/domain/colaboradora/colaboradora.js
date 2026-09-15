@@ -28,4 +28,8 @@ export class Colaboradora {
   get nombreVisible() {
     return this.nickname ?? `${this.nombre} ${this.apellido ?? ''}`.trim();
   }
+
+  cargarColaboracion(colaboracion) {
+    this.colaboraciones.push(colaboracion);
+  }
 }

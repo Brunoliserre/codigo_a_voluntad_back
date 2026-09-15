@@ -37,10 +37,10 @@ export const crearColaboracion = ({ proyectoId, colaboradoraId }) => {
   const colaboracion = new Colaboracion({ proyecto, colaboradora });
   colaboracionesRepo.save(colaboracion);
 
-  proyecto.colaboraciones.push(colaboracion);
+  proyecto.cargarColaboracion(colaboracion);
   proyectoService.guardar(proyecto);
 
-  colaboradora.colaboraciones.push(colaboracion);
+  colaboradora.cargarColaboracion(colaboracion);
   colaboradoraService.guardar(colaboradora);
 
   return colaboracion;
