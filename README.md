@@ -197,8 +197,6 @@ classDiagram
     Proyecto "*" o-- "*" Habilidad : requiere
     Colaboradora "*" o-- "*" Habilidad : posee
     Colaboradora "1" *-- "*" Pronombre
-    Colaboracion "*" --> "1" Proyecto
-    Colaboracion "*" --> "1" Colaboradora
     Proyecto "1" o-- "*" Colaboracion : cargarColaboracion()
     Colaboradora "1" o-- "*" Colaboracion : cargarColaboracion()
 
