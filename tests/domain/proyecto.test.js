@@ -46,6 +46,16 @@ describe('Proyecto', () => {
     });
   });
 
+  describe('asignarId', () => {
+    test('asigna el id indicado', () => {
+      const proyecto = new Proyecto(datosProyecto());
+
+      proyecto.asignarId(7);
+
+      expect(proyecto.id).toBe(7);
+    });
+  });
+
   describe('cargarColaboracion', () => {
     test('agrega la colaboración a la lista', () => {
       const proyecto = new Proyecto(datosProyecto());

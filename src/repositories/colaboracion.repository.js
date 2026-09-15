@@ -13,7 +13,7 @@ export const findByColaboradoraId = (colaboradoraId) =>
 
 export const save = (colaboracion) => {
   if (colaboracion.id === null) {
-    colaboracion.id = nextId++;
+    colaboracion.asignarId(nextId++);
     colaboraciones.push(colaboracion);
   }
   return colaboracion;

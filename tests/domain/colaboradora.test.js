@@ -42,6 +42,16 @@ describe('Colaboradora', () => {
     });
   });
 
+  describe('asignarId', () => {
+    test('asigna el id indicado', () => {
+      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+
+      colaboradora.asignarId(7);
+
+      expect(colaboradora.id).toBe(7);
+    });
+  });
+
   describe('cargarColaboracion', () => {
     test('agrega la colaboración a la lista', () => {
       const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });

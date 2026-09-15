@@ -8,6 +8,10 @@ export class Colectivo {
     this.proyectos = proyectos;
   }
 
+  asignarId(id) {
+    this.id = id;
+  }
+
   cargarProyecto(proyecto) {
     this.proyectos.push(proyecto);
   }

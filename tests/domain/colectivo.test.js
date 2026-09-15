@@ -15,6 +15,16 @@ describe('Colectivo', () => {
     expect(colectivo.proyectos).toEqual([]);
   });
 
+  describe('asignarId', () => {
+    test('asigna el id indicado', () => {
+      const colectivo = new Colectivo(datosColectivo());
+
+      colectivo.asignarId(7);
+
+      expect(colectivo.id).toBe(7);
+    });
+  });
+
   describe('cargarProyecto', () => {
     test('agrega el proyecto a la lista', () => {
       const colectivo = new Colectivo(datosColectivo());

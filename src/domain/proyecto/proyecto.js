@@ -23,6 +23,10 @@ export class Proyecto {
     this.colaboraciones = colaboraciones;
   }
 
+  asignarId(id) {
+    this.id = id;
+  }
+
   cargarColaboracion(colaboracion) {
     this.colaboraciones.push(colaboracion);
   }

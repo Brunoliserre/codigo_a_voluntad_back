@@ -5,4 +5,8 @@ export class Colaboracion {
     this.colaboradora = colaboradora;
     this.fechaInicio = fechaInicio;
   }
+
+  asignarId(id) {
+    this.id = id;
+  }
 }

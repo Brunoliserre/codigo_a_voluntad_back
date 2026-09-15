@@ -29,6 +29,10 @@ export class Colaboradora {
     return this.nickname ?? `${this.nombre} ${this.apellido ?? ''}`.trim();
   }
 
+  asignarId(id) {
+    this.id = id;
+  }
+
   cargarColaboracion(colaboracion) {
     this.colaboraciones.push(colaboracion);
   }

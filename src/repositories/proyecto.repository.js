@@ -7,7 +7,7 @@ export const findById = (id) => proyectos.find((p) => p.id === id) ?? null;
 
 export const save = (proyecto) => {
   if (proyecto.id === null) {
-    proyecto.id = nextId++;
+    proyecto.asignarId(nextId++);
     proyectos.push(proyecto);
   }
   return proyecto;
