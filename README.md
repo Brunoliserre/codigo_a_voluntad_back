@@ -79,6 +79,136 @@ entre el modelo anémico y el enriquecido: mover esas consultas al service
 habría implicado repetir la comparación contra la representación interna del
 estado en cada lugar que la necesite.
 
+#### Diagrama de clases
+
+```mermaid
+classDiagram
+    class Colectivo {
+        +number id
+        +string nombre
+        +string descripcion
+        +string ubicacion
+        +TipoColectivo tipoColectivo
+        +Proyecto[] proyectos
+        +asignarId(id)
+        +cargarProyecto(proyecto)
+    }
+
+    class Proyecto {
+        +number id
+        +string titulo
+        +string descripcion
+        +Compromiso compromiso
+        +Modalidad[] modalidades
+        +Estado estado
+        +Habilidad[] habilidades
+        +number colectivoId
+        +Colaboracion[] colaboraciones
+        +asignarId(id)
+        +cargarColaboracion(colaboracion)
+        +finalizar()
+        +estaFinalizado() boolean
+    }
+
+    class Colaboradora {
+        +number id
+        +string nombre
+        +string apellido
+        +string nickname
+        +string cuentaGithub
+        +string cuentaGitlab
+        +string presentacion
+        +string datoContacto
+        +Pronombre[] pronombres
+        +Habilidad[] habilidades
+        +Colaboracion[] colaboraciones
+        +nombreVisible() string
+        +asignarId(id)
+        +cargarColaboracion(colaboracion)
+    }
+
+    class Colaboracion {
+        +number id
+        +Proyecto proyecto
+        +Colaboradora colaboradora
+        +Date fechaInicio
+        +asignarId(id)
+    }
+
+    class Habilidad {
+        +number id
+        +string titulo
+        +string codigo
+        +string descripcion
+        +asignarId(id)
+    }
+
+    class Compromiso {
+        +string unidad
+        +number cantidad
+    }
+
+    class Pronombre {
+        +string pronombre
+        +string otroPronombre
+        +esOtroPronombre() boolean
+    }
+
+    class Estado {
+        <<enumeration>>
+        ACTIVO
+        FINALIZADO
+        PAUSADO
+        CANCELADO
+    }
+
+    class Modalidad {
+        <<enumeration>>
+        GRATUITA
+        CON_INCENTIVO
+        CONTRATACION_EVENTUAL
+    }
+
+    class TipoColectivo {
+        <<enumeration>>
+        FUNDACION
+        ASOCIACION_BARRIAL
+        ONG
+        ASAMBLEA
+    }
+
+    class UnidadCompromiso {
+        <<enumeration>>
+        HORAS_TOTALES
+        HORAS_SEMANALES
+        HORAS_MENSUALES
+    }
+
+    class TipoPronombre {
+        <<enumeration>>
+        EL
+        ELLA
+        ELLE
+        OTRO
+    }
+
+    Colectivo "1" o-- "*" Proyecto : cargarProyecto()
+    Proyecto "1" *-- "1" Compromiso
+    Proyecto "*" o-- "*" Habilidad : requiere
+    Colaboradora "*" o-- "*" Habilidad : posee
+    Colaboradora "1" *-- "*" Pronombre
+    Colaboracion "*" --> "1" Proyecto
+    Colaboracion "*" --> "1" Colaboradora
+    Proyecto "1" o-- "*" Colaboracion : cargarColaboracion()
+    Colaboradora "1" o-- "*" Colaboracion : cargarColaboracion()
+
+    Proyecto ..> Estado
+    Proyecto ..> Modalidad
+    Colectivo ..> TipoColectivo
+    Compromiso ..> UnidadCompromiso
+    Pronombre ..> TipoPronombre
+```
+
 ### Persistencia
 
 Cada repositorio mantiene un array en memoria y un contador de ids. Al
