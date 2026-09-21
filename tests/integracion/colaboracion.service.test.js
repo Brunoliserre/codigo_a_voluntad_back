@@ -141,23 +141,44 @@ describe('crearColaboracion', () => {
   });
 });
 
-describe('obtenerContacto', () => {
-  test('devuelve el dato de contacto de la colaboradora', async () => {
-    const colaboracion = await colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
-    });
-
-    expect(colaboracionService.obtenerContacto(colaboracion.id)).toBe('superdev@mail.com');
+const anotarColaboradora = () =>
+  colaboracionService.crearColaboracion({
+    proyectoId: proyecto.id,
+    colaboradoraId: colaboradora.id,
   });
 
-  test('lanza NotFoundError si la colaboración no existe', () => {
-    expect(() => colaboracionService.obtenerContacto(99)).toThrow(NotFoundError);
+describe('obtenerColaboracion', () => {
+  test('devuelve la colaboración creada', async () => {
+    const creada = await anotarColaboradora();
+
+    expect(await colaboracionService.obtenerColaboracion(creada.id)).toBe(creada);
+  });
+
+  test('lanza NotFoundError si no existe', async () => {
+    await expect(colaboracionService.obtenerColaboracion(99)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('obtenerContacto', () => {
+  test('devuelve el dato de contacto de la colaboradora', async () => {
+    const colaboracion = await anotarColaboradora();
+
+    expect(await colaboracionService.obtenerContacto(colaboracion.id)).toBe('superdev@mail.com');
+  });
+
+  test('lanza NotFoundError si la colaboración no existe', async () => {
+    await expect(colaboracionService.obtenerContacto(99)).rejects.toThrow(NotFoundError);
   });
 });
 
 describe('listarColaboraciones', () => {
-  test('devuelve lista vacía cuando no hay ninguna', () => {
-    expect(colaboracionService.listarColaboraciones()).toEqual([]);
+  test('devuelve lista vacía cuando no hay ninguna', async () => {
+    expect(await colaboracionService.listarColaboraciones()).toEqual([]);
+  });
+
+  test('devuelve las colaboraciones creadas', async () => {
+    const creada = await anotarColaboradora();
+
+    expect(await colaboracionService.listarColaboraciones()).toEqual([creada]);
   });
 });

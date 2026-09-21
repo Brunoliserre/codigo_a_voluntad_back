@@ -8,11 +8,11 @@ import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
-export const obtenerColaboracion = (id) => {
-  const colaboracion = colaboracionesRepo.findById(id);
-  if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`);
-  return colaboracion;
-};
+export const obtenerColaboracion = (id) =>
+  colaboracionesRepo.findById(id).then((colaboracion) => {
+    if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`);
+    return colaboracion;
+  });
 
 export const crearColaboracion = ({ proyectoId, colaboradoraId }) =>
   // En secuencia (y no con Promise.all): si no existen ni el proyecto ni la colaboradora,
@@ -31,11 +31,12 @@ export const crearColaboracion = ({ proyectoId, colaboradoraId }) =>
       }
 
       const colaboracion = new Colaboracion({ proyecto, colaboradora });
-      colaboracionesRepo.save(colaboracion);
-
-      proyecto.cargarColaboracion(colaboracion);
-      return proyectoService
-        .guardar(proyecto)
+      return colaboracionesRepo
+        .save(colaboracion)
+        .then(() => {
+          proyecto.cargarColaboracion(colaboracion);
+          return proyectoService.guardar(proyecto);
+        })
         .then(() => {
           colaboradora.cargarColaboracion(colaboracion);
           return colaboradoraService.guardar(colaboradora);
@@ -44,4 +45,5 @@ export const crearColaboracion = ({ proyectoId, colaboradoraId }) =>
     })
   );
 
-export const obtenerContacto = (id) => obtenerColaboracion(id).colaboradora.datoContacto;
+export const obtenerContacto = (id) =>
+  obtenerColaboracion(id).then((colaboracion) => colaboracion.colaboradora.datoContacto);
