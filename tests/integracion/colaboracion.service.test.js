@@ -19,7 +19,7 @@ let python;
 let proyecto;
 let colaboradora;
 
-beforeEach(() => {
+beforeEach(async () => {
   colaboracionesRepo._reset();
   proyectosRepo._reset();
   colaboradorasRepo._reset();
@@ -36,13 +36,13 @@ beforeEach(() => {
     descripcion: 'Python',
   });
 
-  colectivo = colectivoService.crearColectivo({
+  colectivo = await colectivoService.crearColectivo({
     nombre: 'Almas Caritativas',
     descripcion: 'Ayudamos sin pedir nada a cambio',
     tipoColectivo: 'ONG',
   });
 
-  proyecto = proyectoService.crearProyecto({
+  proyecto = await proyectoService.crearProyecto({
     titulo: 'Sitio web institucional',
     descripcion: 'Necesitamos una web para difundir la causa',
     compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },

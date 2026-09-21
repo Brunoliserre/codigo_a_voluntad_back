@@ -4,11 +4,11 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 
 export const listarColectivos = () => colectivosRepo.findAll();
 
-export const obtenerColectivo = (id) => {
-  const colectivo = colectivosRepo.findById(id);
-  if (!colectivo) throw new NotFoundError(`No existe el colectivo con el id ${id}`);
-  return colectivo;
-};
+export const obtenerColectivo = (id) =>
+  colectivosRepo.findById(id).then((colectivo) => {
+    if (!colectivo) throw new NotFoundError(`No existe el colectivo con el id ${id}`);
+    return colectivo;
+  });
 
 export const crearColectivo = ({ nombre, descripcion, ubicacion, tipoColectivo }) => {
   const colectivo = new Colectivo({ nombre, descripcion, ubicacion, tipoColectivo });

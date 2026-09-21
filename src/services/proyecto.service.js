@@ -21,26 +21,24 @@ export const crearProyecto = ({
   modalidades = [],
   habilidadIds = [],
   colectivoId,
-}) => {
-  const colectivo = colectivoService.obtenerColectivo(colectivoId);
-  const habilidades = habilidadService.obtenerPorIds(habilidadIds);
+}) =>
+  colectivoService.obtenerColectivo(colectivoId).then((colectivo) => {
+    const habilidades = habilidadService.obtenerPorIds(habilidadIds);
 
-  const proyecto = new Proyecto({
-    titulo,
-    descripcion,
-    compromiso: new Compromiso(compromiso),
-    modalidades,
-    habilidades,
-    colectivoId: colectivo.id,
+    const proyecto = new Proyecto({
+      titulo,
+      descripcion,
+      compromiso: new Compromiso(compromiso),
+      modalidades,
+      habilidades,
+      colectivoId: colectivo.id,
+    });
+
+    proyectosRepo.save(proyecto);
+
+    colectivo.cargarProyecto(proyecto);
+    return colectivoService.guardar(colectivo).then(() => proyecto);
   });
-
-  proyectosRepo.save(proyecto);
-
-  colectivo.cargarProyecto(proyecto);
-  colectivoService.guardar(colectivo);
-
-  return proyecto;
-};
 
 export const finalizarProyecto = (id) => {
   const proyecto = obtenerProyecto(id);

@@ -10,12 +10,12 @@ import { Estado } from '../../src/domain/proyecto/estado';
 
 let colectivo;
 
-beforeEach(() => {
+beforeEach(async () => {
   proyectosRepo._reset();
   colectivosRepo._reset();
   habilidadesRepo._reset();
 
-  colectivo = colectivoService.crearColectivo({
+  colectivo = await colectivoService.crearColectivo({
     nombre: 'Almas Caritativas',
     descripcion: 'Ayudamos sin pedir nada a cambio',
     tipoColectivo: 'ONG',
@@ -32,8 +32,8 @@ const datosProyecto = (extra = {}) => ({
 });
 
 describe('crearProyecto', () => {
-  test('crea un proyecto con los datos indicados', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
+  test('crea un proyecto con los datos indicados', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
     expect(proyecto.id).toBe(1);
     expect(proyecto.titulo).toBe('Sitio web institucional');
@@ -41,33 +41,35 @@ describe('crearProyecto', () => {
     expect(proyecto.colectivoId).toBe(colectivo.id);
   });
 
-  test('carga el proyecto en el colectivo', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
+  test('carga el proyecto en el colectivo', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
     expect(colectivo.proyectos).toEqual([proyecto]);
   });
 
-  test('asocia las habilidades indicadas por id', () => {
+  test('asocia las habilidades indicadas por id', async () => {
     const react = habilidadService.crearHabilidad({
       titulo: 'Desarrollo Web React',
       descripcion: 'React',
     });
 
-    const proyecto = proyectoService.crearProyecto(datosProyecto({ habilidadIds: [react.id] }));
+    const proyecto = await proyectoService.crearProyecto(
+      datosProyecto({ habilidadIds: [react.id] })
+    );
 
     expect(proyecto.habilidades).toEqual([react]);
   });
 
-  test('falla si el colectivo no existe', () => {
-    expect(() => proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).toThrow(
+  test('falla si el colectivo no existe', async () => {
+    await expect(proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).rejects.toThrow(
       NotFoundError
     );
   });
 });
 
 describe('finalizarProyecto', () => {
-  test('marca el proyecto como finalizado', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
+  test('marca el proyecto como finalizado', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
     proyectoService.finalizarProyecto(proyecto.id);
 
@@ -80,8 +82,8 @@ describe('finalizarProyecto', () => {
 });
 
 describe('obtenerProyecto', () => {
-  test('devuelve el proyecto creado', () => {
-    const creado = proyectoService.crearProyecto(datosProyecto());
+  test('devuelve el proyecto creado', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
 
     expect(proyectoService.obtenerProyecto(creado.id)).toBe(creado);
   });
@@ -96,9 +98,9 @@ describe('listarProyectos', () => {
     expect(proyectoService.listarProyectos()).toEqual([]);
   });
 
-  test('devuelve todos los proyectos creados', () => {
-    proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
-    proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
+  test('devuelve todos los proyectos creados', async () => {
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
 
     expect(proyectoService.listarProyectos().map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
   });

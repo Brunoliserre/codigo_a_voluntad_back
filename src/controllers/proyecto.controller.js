@@ -15,8 +15,9 @@ export const obtener = (req, res) => {
 
 export const crear = (req, res) => {
   const datosProyecto = crearProyectoSchema.parse(req.body);
-  const proyecto = proyectoService.crearProyecto(datosProyecto);
-  res.status(201).json(proyectoDTO.desde(proyecto));
+  return proyectoService.crearProyecto(datosProyecto).then((proyecto) => {
+    res.status(201).json(proyectoDTO.desde(proyecto));
+  });
 };
 
 export const finalizar = (req, res) => {
