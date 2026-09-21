@@ -5,7 +5,6 @@ import * as habilidadService from '../../src/services/habilidad.service.js';
 import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
 import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
 import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError';
 import { NotFoundError } from '../../src/errors/NotFoundError';
 import { Estado } from '../../src/domain/proyecto/estado';
 
@@ -57,12 +56,6 @@ describe('crearProyecto', () => {
     const proyecto = proyectoService.crearProyecto(datosProyecto({ habilidadIds: [react.id] }));
 
     expect(proyecto.habilidades).toEqual([react]);
-  });
-
-  test('falla si falta el título', () => {
-    expect(() => proyectoService.crearProyecto(datosProyecto({ titulo: undefined }))).toThrow(
-      DatosInvalidosError
-    );
   });
 
   test('falla si el colectivo no existe', () => {

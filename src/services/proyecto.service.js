@@ -4,7 +4,6 @@ import * as habilidadService from './habilidad.service.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
 import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
-import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 
 export const listarProyectos = () => proyectosRepo.findAll();
@@ -23,10 +22,6 @@ export const crearProyecto = ({
   habilidadIds = [],
   colectivoId,
 }) => {
-  if (!titulo || !descripcion || !compromiso || !colectivoId) {
-    throw new DatosInvalidosError('titulo, descripcion, compromiso y colectivoId son requeridos');
-  }
-
   const colectivo = colectivoService.obtenerColectivo(colectivoId);
   const habilidades = habilidadService.obtenerPorIds(habilidadIds);
 

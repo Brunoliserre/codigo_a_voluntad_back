@@ -1,37 +1,26 @@
 import * as proyectoService from '../services/proyecto.service.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
+import { idParamsSchema } from '../schemas/id.schema.js';
+import { crearProyectoSchema } from '../schemas/proyecto.schema.js';
 
-export const listar = (req, res, next) => {
-  try {
-    res.status(200).json(proyectoDTO.desdeLista(proyectoService.listarProyectos()));
-  } catch (err) {
-    next(err);
-  }
+export const listar = (req, res) => {
+  res.status(200).json(proyectoDTO.desdeLista(proyectoService.listarProyectos()));
 };
 
-export const obtener = (req, res, next) => {
-  try {
-    const proyecto = proyectoService.obtenerProyecto(Number(req.params.id));
-    res.status(200).json(proyectoDTO.desde(proyecto));
-  } catch (err) {
-    next(err);
-  }
+export const obtener = (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const proyecto = proyectoService.obtenerProyecto(id);
+  res.status(200).json(proyectoDTO.desde(proyecto));
 };
 
-export const crear = (req, res, next) => {
-  try {
-    const proyecto = proyectoService.crearProyecto(req.body);
-    res.status(201).json(proyectoDTO.desde(proyecto));
-  } catch (err) {
-    next(err);
-  }
+export const crear = (req, res) => {
+  const datosProyecto = crearProyectoSchema.parse(req.body);
+  const proyecto = proyectoService.crearProyecto(datosProyecto);
+  res.status(201).json(proyectoDTO.desde(proyecto));
 };
 
-export const finalizar = (req, res, next) => {
-  try {
-    const proyecto = proyectoService.finalizarProyecto(Number(req.params.id));
-    res.status(200).json(proyectoDTO.desde(proyecto));
-  } catch (err) {
-    next(err);
-  }
+export const finalizar = (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const proyecto = proyectoService.finalizarProyecto(id);
+  res.status(200).json(proyectoDTO.desde(proyecto));
 };

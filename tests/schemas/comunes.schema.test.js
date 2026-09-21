@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { z } from 'zod';
 import {
   enumDe,
+  idRequerido,
   listaDeIds,
   textoOpcional,
   textoRequerido,
@@ -58,6 +59,22 @@ describe('enumDe', () => {
 
   test('rechaza si falta', () => {
     expect(mensajeDe(enumDe(Tipo), undefined)).toBe('Es obligatorio');
+  });
+});
+
+describe('idRequerido', () => {
+  test('acepta un entero positivo', () => {
+    expect(idRequerido().parse(7)).toBe(7);
+  });
+
+  test.each([
+    ['falta', undefined, 'Es obligatorio'],
+    ['no es un número', '7', 'Debe ser un número'],
+    ['es decimal', 1.5, 'Debe ser un número entero'],
+    ['es cero', 0, 'Debe ser mayor a 0'],
+    ['es negativo', -4, 'Debe ser mayor a 0'],
+  ])('rechaza si %s', (_caso, valor, mensaje) => {
+    expect(mensajeDe(idRequerido(), valor)).toBe(mensaje);
   });
 });
 
