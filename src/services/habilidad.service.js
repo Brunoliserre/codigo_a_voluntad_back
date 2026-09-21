@@ -24,10 +24,6 @@ export const obtenerPorIds = (ids = []) => {
 };
 
 export const crearHabilidad = ({ titulo, descripcion }) => {
-  if (!titulo || !descripcion) {
-    throw new DatosInvalidosError('titulo y descripcion son requeridos');
-  }
-
   const codigo = titulo.toLowerCase().replace(/\s+/g, '_');
 
   if (habilidadesRepo.findByCodigo(codigo)) {

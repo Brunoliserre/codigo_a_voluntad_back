@@ -19,11 +19,11 @@ describe('crearHabilidad', () => {
     expect(habilidad.titulo).toBe('Desarrollador Backend');
   });
 
-  test('falla si falta el título', () => {
+  test('falla si ya existe una habilidad con el mismo código', () => {
+    habilidadService.crearHabilidad({ titulo: 'Desarrollo Web', descripcion: 'x' });
+
     expect(() =>
-      habilidadService.crearHabilidad({
-        descripcion: 'Desarrollador especializado en backend',
-      })
+      habilidadService.crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
     ).toThrow(DatosInvalidosError);
   });
 
