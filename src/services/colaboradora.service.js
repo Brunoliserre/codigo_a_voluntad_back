@@ -9,8 +9,7 @@ export const listarColaboradoras = () => colaboradorasRepo.findAll();
 
 export const obtenerColaboradora = (id) => {
   const colaboradora = colaboradorasRepo.findById(id);
-  if (!colaboradora)
-    throw new NotFoundError(`No existe la colaboradora con el id ${id}`, 'COLABORADORA_NOT_FOUND');
+  if (!colaboradora) throw new NotFoundError(`No existe la colaboradora con el id ${id}`);
   return colaboradora;
 };
 

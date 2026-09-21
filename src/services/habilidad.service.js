@@ -7,7 +7,7 @@ export const listarHabilidades = () => habilidadesRepo.findAll();
 
 export const obtenerHabilidad = (id) => {
   const habilidad = habilidadesRepo.findById(id);
-  if (!habilidad) throw new NotFoundError(`No existe la habilidad con el id ${id}`, 'HABILIDAD_NOT_FOUND');
+  if (!habilidad) throw new NotFoundError(`No existe la habilidad con el id ${id}`);
   return habilidad;
 };
 
@@ -17,8 +17,7 @@ export const obtenerPorIds = (ids = []) => {
     const idsEncontrados = habilidades.map((h) => h.id);
     const idsInexistentes = ids.filter((id) => !idsEncontrados.includes(id));
     throw new DatosInvalidosError(
-      `No existen las siguientes habilidades: ${idsInexistentes.join(', ')}`,
-      'HABILIDAD_INEXISTENTE'
+      `No existen las siguientes habilidades: ${idsInexistentes.join(', ')}`
     );
   }
   return habilidades;
@@ -32,10 +31,7 @@ export const crearHabilidad = ({ titulo, descripcion }) => {
   const codigo = titulo.toLowerCase().replace(/\s+/g, '_');
 
   if (habilidadesRepo.findByCodigo(codigo)) {
-    throw new DatosInvalidosError(
-      `Ya existe una habilidad con el código ${codigo}`,
-      'HABILIDAD_DUPLICADA'
-    );
+    throw new DatosInvalidosError(`Ya existe una habilidad con el código ${codigo}`);
   }
 
   const habilidad = new Habilidad({ titulo, codigo, descripcion });

@@ -11,8 +11,7 @@ export const listarProyectos = () => proyectosRepo.findAll();
 
 export const obtenerProyecto = (id) => {
   const proyecto = proyectosRepo.findById(id);
-  if (!proyecto)
-    throw new NotFoundError(`No existe el proyecto con el id ${id}`, 'PROYECTO_NOT_FOUND');
+  if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
   return proyecto;
 };
 

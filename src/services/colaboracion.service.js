@@ -11,7 +11,7 @@ export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
 export const obtenerColaboracion = (id) => {
   const colaboracion = colaboracionesRepo.findById(id);
-  if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`, 'COLABORACION_NOT_FOUND');
+  if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`);
   return colaboracion;
 };
 
