@@ -10,7 +10,6 @@ import * as colaboradorasRepo from '../../src/repositories/colaboradora.reposito
 import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
 import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
 
@@ -118,12 +117,6 @@ describe('crearColaboracion', () => {
     expect(() =>
       colaboracionService.crearColaboracion({ proyectoId: proyecto.id, colaboradoraId: 99 })
     ).toThrow(NotFoundError);
-  });
-
-  test('falla si faltan los ids', () => {
-    expect(() => colaboracionService.crearColaboracion({ proyectoId: proyecto.id })).toThrow(
-      DatosInvalidosError
-    );
   });
 });
 

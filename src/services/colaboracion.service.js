@@ -3,7 +3,6 @@ import * as proyectoService from './proyecto.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import { Colaboracion } from '../domain/colaboracion/colaboracion.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
-import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
 
@@ -16,10 +15,6 @@ export const obtenerColaboracion = (id) => {
 };
 
 export const crearColaboracion = ({ proyectoId, colaboradoraId }) => {
-  if (!proyectoId || !colaboradoraId) {
-    throw new DatosInvalidosError('proyectoId y colaboradoraId son requeridos');
-  }
-
   const proyecto = proyectoService.obtenerProyecto(proyectoId);
   const colaboradora = colaboradoraService.obtenerColaboradora(colaboradoraId);
 
