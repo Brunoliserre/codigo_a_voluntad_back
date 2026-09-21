@@ -58,9 +58,16 @@ beforeEach(async () => {
   });
 });
 
+const crearPythonista = () =>
+  colaboradoraService.crearColaboradora({
+    nickname: 'pythonista',
+    datoContacto: 'pythonista@mail.com',
+    habilidadIds: [python.id],
+  });
+
 describe('crearColaboracion', () => {
-  test('anota a la colaboradora cuando tiene una habilidad requerida', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
+  test('anota a la colaboradora cuando tiene una habilidad requerida', async () => {
+    const colaboracion = await colaboracionService.crearColaboracion({
       proyectoId: proyecto.id,
       colaboradoraId: colaboradora.id,
     });
@@ -71,8 +78,8 @@ describe('crearColaboracion', () => {
     expect(colaboracion.fechaInicio).toBeInstanceOf(Date);
   });
 
-  test('registra la colaboración en el proyecto y en la colaboradora', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
+  test('registra la colaboración en el proyecto y en la colaboradora', async () => {
+    const colaboracion = await colaboracionService.crearColaboracion({
       proyectoId: proyecto.id,
       colaboradoraId: colaboradora.id,
     });
@@ -82,47 +89,61 @@ describe('crearColaboracion', () => {
   });
 
   test('no permite anotarse si no tiene ninguna habilidad requerida', async () => {
-    const otraColaboradora = await colaboradoraService.crearColaboradora({
-      nickname: 'pythonista',
-      datoContacto: 'pythonista@mail.com',
-      habilidadIds: [python.id],
-    });
+    const otraColaboradora = await crearPythonista();
 
-    expect(() =>
+    await expect(
       colaboracionService.crearColaboracion({
         proyectoId: proyecto.id,
         colaboradoraId: otraColaboradora.id,
       })
-    ).toThrow(HabilidadIncompatibleError);
+    ).rejects.toThrow(HabilidadIncompatibleError);
   });
 
-  test('no permite anotarse a un proyecto finalizado', () => {
-    proyectoService.finalizarProyecto(proyecto.id);
+  test('no permite anotarse a un proyecto finalizado', async () => {
+    await proyectoService.finalizarProyecto(proyecto.id);
 
-    expect(() =>
+    await expect(
       colaboracionService.crearColaboracion({
         proyectoId: proyecto.id,
         colaboradoraId: colaboradora.id,
       })
-    ).toThrow(ProyectoFinalizadoError);
+    ).rejects.toThrow(ProyectoFinalizadoError);
   });
 
-  test('falla si el proyecto no existe', () => {
-    expect(() =>
+  test('un proyecto finalizado se informa antes que una habilidad incompatible', async () => {
+    const otraColaboradora = await crearPythonista();
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(
+      colaboracionService.crearColaboracion({
+        proyectoId: proyecto.id,
+        colaboradoraId: otraColaboradora.id,
+      })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('falla si el proyecto no existe', async () => {
+    await expect(
       colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: colaboradora.id })
-    ).toThrow(NotFoundError);
+    ).rejects.toThrow(NotFoundError);
   });
 
-  test('falla si la colaboradora no existe', () => {
-    expect(() =>
+  test('falla si la colaboradora no existe', async () => {
+    await expect(
       colaboracionService.crearColaboracion({ proyectoId: proyecto.id, colaboradoraId: 99 })
-    ).toThrow(NotFoundError);
+    ).rejects.toThrow(NotFoundError);
+  });
+
+  test('si no existen ni el proyecto ni la colaboradora, informa primero el proyecto', async () => {
+    await expect(
+      colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: 99 })
+    ).rejects.toThrow('No existe el proyecto');
   });
 });
 
 describe('obtenerContacto', () => {
-  test('devuelve el dato de contacto de la colaboradora', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
+  test('devuelve el dato de contacto de la colaboradora', async () => {
+    const colaboracion = await colaboracionService.crearColaboracion({
       proyectoId: proyecto.id,
       colaboradoraId: colaboradora.id,
     });

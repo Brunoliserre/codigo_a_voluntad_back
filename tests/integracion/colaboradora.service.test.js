@@ -68,24 +68,24 @@ describe('obtenerColaboradora', () => {
   test('devuelve la colaboradora creada', async () => {
     const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(colaboradoraService.obtenerColaboradora(creada.id)).toBe(creada);
+    expect(await colaboradoraService.obtenerColaboradora(creada.id)).toBe(creada);
   });
 
-  test('lanza NotFoundError si no existe', () => {
-    expect(() => colaboradoraService.obtenerColaboradora(99)).toThrow(NotFoundError);
+  test('lanza NotFoundError si no existe', async () => {
+    await expect(colaboradoraService.obtenerColaboradora(99)).rejects.toThrow(NotFoundError);
   });
 });
 
 describe('listarColaboradoras', () => {
-  test('devuelve lista vacía cuando no hay ninguna', () => {
-    expect(colaboradoraService.listarColaboradoras()).toEqual([]);
+  test('devuelve lista vacía cuando no hay ninguna', async () => {
+    expect(await colaboradoraService.listarColaboradoras()).toEqual([]);
   });
 
   test('devuelve todas las colaboradoras creadas', async () => {
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'unoA' }));
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'dosB' }));
 
-    const colaboradoras = colaboradoraService.listarColaboradoras();
+    const colaboradoras = await colaboradoraService.listarColaboradoras();
 
     expect(colaboradoras).toHaveLength(2);
     expect(colaboradoras.map((c) => c.nickname)).toEqual(['unoA', 'dosB']);

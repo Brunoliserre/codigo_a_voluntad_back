@@ -3,14 +3,17 @@ import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import { idParamsSchema } from '../schemas/id.schema.js';
 import { crearProyectoSchema } from '../schemas/proyecto.schema.js';
 
-export const listar = (req, res) => {
-  res.status(200).json(proyectoDTO.desdeLista(proyectoService.listarProyectos()));
-};
+// Los handlers devuelven la Promise: así Express 5 deriva al errorHandler si se rechaza
+export const listar = (req, res) =>
+  proyectoService.listarProyectos().then((proyectos) => {
+    res.status(200).json(proyectoDTO.desdeLista(proyectos));
+  });
 
 export const obtener = (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const proyecto = proyectoService.obtenerProyecto(id);
-  res.status(200).json(proyectoDTO.desde(proyecto));
+  return proyectoService.obtenerProyecto(id).then((proyecto) => {
+    res.status(200).json(proyectoDTO.desde(proyecto));
+  });
 };
 
 export const crear = (req, res) => {
@@ -22,6 +25,7 @@ export const crear = (req, res) => {
 
 export const finalizar = (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const proyecto = proyectoService.finalizarProyecto(id);
-  res.status(200).json(proyectoDTO.desde(proyecto));
+  return proyectoService.finalizarProyecto(id).then((proyecto) => {
+    res.status(200).json(proyectoDTO.desde(proyecto));
+  });
 };

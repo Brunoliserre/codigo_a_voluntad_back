@@ -8,11 +8,11 @@ import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 
 export const listarProyectos = () => proyectosRepo.findAll();
 
-export const obtenerProyecto = (id) => {
-  const proyecto = proyectosRepo.findById(id);
-  if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
-  return proyecto;
-};
+export const obtenerProyecto = (id) =>
+  proyectosRepo.findById(id).then((proyecto) => {
+    if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
+    return proyecto;
+  });
 
 export const crearProyecto = ({
   titulo,
@@ -35,22 +35,24 @@ export const crearProyecto = ({
         colectivoId: colectivo.id,
       });
 
-      proyectosRepo.save(proyecto);
-
-      colectivo.cargarProyecto(proyecto);
-      return colectivoService.guardar(colectivo).then(() => proyecto);
+      return proyectosRepo
+        .save(proyecto)
+        .then(() => {
+          colectivo.cargarProyecto(proyecto);
+          return colectivoService.guardar(colectivo);
+        })
+        .then(() => proyecto);
     })
   );
 
-export const finalizarProyecto = (id) => {
-  const proyecto = obtenerProyecto(id);
+export const finalizarProyecto = (id) =>
+  obtenerProyecto(id).then((proyecto) => {
+    if (proyecto.estaFinalizado()) {
+      throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
+    }
 
-  if (proyecto.estaFinalizado()) {
-    throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
-  }
-
-  proyecto.finalizar();
-  return proyectosRepo.save(proyecto);
-};
+    proyecto.finalizar();
+    return proyectosRepo.save(proyecto);
+  });
 
 export const guardar = (proyecto) => proyectosRepo.save(proyecto);

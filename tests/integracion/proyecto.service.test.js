@@ -5,8 +5,9 @@ import * as habilidadService from '../../src/services/habilidad.service.js';
 import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
 import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
 import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
-import { NotFoundError } from '../../src/errors/NotFoundError';
-import { Estado } from '../../src/domain/proyecto/estado';
+import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
+import { Estado } from '../../src/domain/proyecto/estado.js';
 
 let colectivo;
 
@@ -77,13 +78,22 @@ describe('finalizarProyecto', () => {
   test('marca el proyecto como finalizado', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    proyectoService.finalizarProyecto(proyecto.id);
+    await proyectoService.finalizarProyecto(proyecto.id);
 
     expect(proyecto.estaFinalizado()).toBe(true);
   });
 
-  test('lanza NotFoundError si el proyecto no existe', () => {
-    expect(() => proyectoService.finalizarProyecto(99)).toThrow(NotFoundError);
+  test('falla si el proyecto ya está finalizado', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+  });
+
+  test('lanza NotFoundError si el proyecto no existe', async () => {
+    await expect(proyectoService.finalizarProyecto(99)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -91,23 +101,25 @@ describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(proyectoService.obtenerProyecto(creado.id)).toBe(creado);
+    expect(await proyectoService.obtenerProyecto(creado.id)).toBe(creado);
   });
 
-  test('lanza NotFoundError si no existe', () => {
-    expect(() => proyectoService.obtenerProyecto(99)).toThrow(NotFoundError);
+  test('lanza NotFoundError si no existe', async () => {
+    await expect(proyectoService.obtenerProyecto(99)).rejects.toThrow(NotFoundError);
   });
 });
 
 describe('listarProyectos', () => {
-  test('devuelve lista vacía cuando no hay ninguno', () => {
-    expect(proyectoService.listarProyectos()).toEqual([]);
+  test('devuelve lista vacía cuando no hay ninguno', async () => {
+    expect(await proyectoService.listarProyectos()).toEqual([]);
   });
 
   test('devuelve todos los proyectos creados', async () => {
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
 
-    expect(proyectoService.listarProyectos().map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
+    const proyectos = await proyectoService.listarProyectos();
+
+    expect(proyectos.map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
   });
 });

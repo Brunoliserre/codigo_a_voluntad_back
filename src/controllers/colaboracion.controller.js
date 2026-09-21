@@ -15,6 +15,7 @@ export const obtener = (req, res) => {
 
 export const crear = (req, res) => {
   const datosColaboracion = crearColaboracionSchema.parse(req.body);
-  const colaboracion = colaboracionService.crearColaboracion(datosColaboracion);
-  res.status(201).json(colaboracionDTO.desde(colaboracion));
+  return colaboracionService.crearColaboracion(datosColaboracion).then((colaboracion) => {
+    res.status(201).json(colaboracionDTO.desde(colaboracion));
+  });
 };

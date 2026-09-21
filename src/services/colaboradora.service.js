@@ -6,11 +6,11 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 
 export const listarColaboradoras = () => colaboradorasRepo.findAll();
 
-export const obtenerColaboradora = (id) => {
-  const colaboradora = colaboradorasRepo.findById(id);
-  if (!colaboradora) throw new NotFoundError(`No existe la colaboradora con el id ${id}`);
-  return colaboradora;
-};
+export const obtenerColaboradora = (id) =>
+  colaboradorasRepo.findById(id).then((colaboradora) => {
+    if (!colaboradora) throw new NotFoundError(`No existe la colaboradora con el id ${id}`);
+    return colaboradora;
+  });
 
 export const crearColaboradora = ({ habilidadIds = [], pronombres = [], ...datos }) =>
   habilidadService.obtenerPorIds(habilidadIds).then((habilidades) => {
