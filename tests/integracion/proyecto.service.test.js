@@ -48,7 +48,7 @@ describe('crearProyecto', () => {
   });
 
   test('asocia las habilidades indicadas por id', async () => {
-    const react = habilidadService.crearHabilidad({
+    const react = await habilidadService.crearHabilidad({
       titulo: 'Desarrollo Web React',
       descripcion: 'React',
     });
@@ -64,6 +64,12 @@ describe('crearProyecto', () => {
     await expect(proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).rejects.toThrow(
       NotFoundError
     );
+  });
+
+  test('si no existen ni el colectivo ni las habilidades, informa primero el colectivo', async () => {
+    await expect(
+      proyectoService.crearProyecto(datosProyecto({ colectivoId: 99, habilidadIds: [99] }))
+    ).rejects.toThrow(NotFoundError);
   });
 });
 

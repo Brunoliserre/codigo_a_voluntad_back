@@ -22,23 +22,25 @@ export const crearProyecto = ({
   habilidadIds = [],
   colectivoId,
 }) =>
-  colectivoService.obtenerColectivo(colectivoId).then((colectivo) => {
-    const habilidades = habilidadService.obtenerPorIds(habilidadIds);
+  // Se encadena en secuencia (y no con Promise.all) para que, si fallan las dos búsquedas,
+  // siempre se informe primero el colectivo: con Promise.all el error dependería del timing.
+  colectivoService.obtenerColectivo(colectivoId).then((colectivo) =>
+    habilidadService.obtenerPorIds(habilidadIds).then((habilidades) => {
+      const proyecto = new Proyecto({
+        titulo,
+        descripcion,
+        compromiso: new Compromiso(compromiso),
+        modalidades,
+        habilidades,
+        colectivoId: colectivo.id,
+      });
 
-    const proyecto = new Proyecto({
-      titulo,
-      descripcion,
-      compromiso: new Compromiso(compromiso),
-      modalidades,
-      habilidades,
-      colectivoId: colectivo.id,
-    });
+      proyectosRepo.save(proyecto);
 
-    proyectosRepo.save(proyecto);
-
-    colectivo.cargarProyecto(proyecto);
-    return colectivoService.guardar(colectivo).then(() => proyecto);
-  });
+      colectivo.cargarProyecto(proyecto);
+      return colectivoService.guardar(colectivo).then(() => proyecto);
+    })
+  );
 
 export const finalizarProyecto = (id) => {
   const proyecto = obtenerProyecto(id);

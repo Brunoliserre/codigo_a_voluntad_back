@@ -3,6 +3,7 @@ import * as colaboradoraService from '../../src/services/colaboradora.service.js
 import * as habilidadService from '../../src/services/habilidad.service.js';
 import * as colaboradorasRepo from '../../src/repositories/colaboradora.repository.js';
 import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
+import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 
 const datosColaboradora = (extra = {}) => ({
@@ -17,16 +18,16 @@ beforeEach(() => {
 });
 
 describe('crearColaboradora', () => {
-  test('crea una colaboradora con los datos indicados', () => {
-    const colaboradora = colaboradoraService.crearColaboradora(datosColaboradora());
+  test('crea una colaboradora con los datos indicados', async () => {
+    const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
 
     expect(colaboradora.id).toBe(1);
     expect(colaboradora.nickname).toBe('superDev123');
     expect(colaboradora.habilidades).toEqual([]);
   });
 
-  test('permite registrarse con nombre y apellido en lugar de nickname', () => {
-    const colaboradora = colaboradoraService.crearColaboradora(
+  test('permite registrarse con nombre y apellido en lugar de nickname', async () => {
+    const colaboradora = await colaboradoraService.crearColaboradora(
       datosColaboradora({ nickname: undefined, nombre: 'Pepe', apellido: 'Lui' })
     );
 
@@ -34,21 +35,27 @@ describe('crearColaboradora', () => {
     expect(colaboradora.nickname).toBeNull();
   });
 
-  test('asocia las habilidades indicadas por id', () => {
-    const react = habilidadService.crearHabilidad({
+  test('asocia las habilidades indicadas por id', async () => {
+    const react = await habilidadService.crearHabilidad({
       titulo: 'Desarrollo Web React',
       descripcion: 'React',
     });
 
-    const colaboradora = colaboradoraService.crearColaboradora(
+    const colaboradora = await colaboradoraService.crearColaboradora(
       datosColaboradora({ habilidadIds: [react.id] })
     );
 
     expect(colaboradora.habilidades).toEqual([react]);
   });
 
-  test('construye los pronombres indicados', () => {
-    const colaboradora = colaboradoraService.crearColaboradora(
+  test('falla si alguna habilidad indicada no existe', async () => {
+    await expect(
+      colaboradoraService.crearColaboradora(datosColaboradora({ habilidadIds: [99] }))
+    ).rejects.toThrow(DatosInvalidosError);
+  });
+
+  test('construye los pronombres indicados', async () => {
+    const colaboradora = await colaboradoraService.crearColaboradora(
       datosColaboradora({ pronombres: [{ pronombre: 'EL' }] })
     );
 
@@ -58,8 +65,8 @@ describe('crearColaboradora', () => {
 });
 
 describe('obtenerColaboradora', () => {
-  test('devuelve la colaboradora creada', () => {
-    const creada = colaboradoraService.crearColaboradora(datosColaboradora());
+  test('devuelve la colaboradora creada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
 
     expect(colaboradoraService.obtenerColaboradora(creada.id)).toBe(creada);
   });
@@ -74,9 +81,9 @@ describe('listarColaboradoras', () => {
     expect(colaboradoraService.listarColaboradoras()).toEqual([]);
   });
 
-  test('devuelve todas las colaboradoras creadas', () => {
-    colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'unoA' }));
-    colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'dosB' }));
+  test('devuelve todas las colaboradoras creadas', async () => {
+    await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'unoA' }));
+    await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'dosB' }));
 
     const colaboradoras = colaboradoraService.listarColaboradoras();
 

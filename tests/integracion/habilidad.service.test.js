@@ -9,8 +9,8 @@ beforeEach(() => {
 });
 
 describe('crearHabilidad', () => {
-  test('crear una habilidad con los datos indicados', () => {
-    const habilidad = habilidadService.crearHabilidad({
+  test('crear una habilidad con los datos indicados', async () => {
+    const habilidad = await habilidadService.crearHabilidad({
       titulo: 'Desarrollador Backend',
       descripcion: 'Desarrollador especializado en backend',
     });
@@ -19,65 +19,67 @@ describe('crearHabilidad', () => {
     expect(habilidad.titulo).toBe('Desarrollador Backend');
   });
 
-  test('falla si ya existe una habilidad con el mismo código', () => {
-    habilidadService.crearHabilidad({ titulo: 'Desarrollo Web', descripcion: 'x' });
+  test('falla si ya existe una habilidad con el mismo código', async () => {
+    await habilidadService.crearHabilidad({ titulo: 'Desarrollo Web', descripcion: 'x' });
 
-    expect(() =>
+    await expect(
       habilidadService.crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
-    ).toThrow(DatosInvalidosError);
+    ).rejects.toThrow(DatosInvalidosError);
   });
 
-  test('obtengo la habilidad por id', () => {
-    const habilidad = habilidadService.crearHabilidad({
+  test('obtengo la habilidad por id', async () => {
+    const habilidad = await habilidadService.crearHabilidad({
       titulo: 'Desarrollador Backend',
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    const obtenido = habilidadService.obtenerHabilidad(habilidad.id);
+    const obtenido = await habilidadService.obtenerHabilidad(habilidad.id);
 
     expect(obtenido).toBe(habilidad);
   });
 
-  test('lanza NotFoundError si no existe', () => {
-    expect(() => habilidadService.obtenerHabilidad(99)).toThrow(NotFoundError);
+  test('lanza NotFoundError si no existe', async () => {
+    await expect(habilidadService.obtenerHabilidad(99)).rejects.toThrow(NotFoundError);
   });
 });
 
 describe('obtenerPorIds', () => {
-  test('obtengo varias habilidades por sus ids', () => {
-    const back = habilidadService.crearHabilidad({ titulo: 'A', descripcion: 'x' });
-    const front = habilidadService.crearHabilidad({ titulo: 'B', descripcion: 'y' });
+  test('obtengo varias habilidades por sus ids', async () => {
+    const back = await habilidadService.crearHabilidad({ titulo: 'A', descripcion: 'x' });
+    const front = await habilidadService.crearHabilidad({ titulo: 'B', descripcion: 'y' });
 
-    const obtenidas = habilidadService.obtenerPorIds([back.id, front.id]);
+    const obtenidas = await habilidadService.obtenerPorIds([back.id, front.id]);
 
     expect(obtenidas).toHaveLength(2);
     expect(obtenidas).toEqual([back, front]);
   });
 
-  test('lanza DatosInvalidosError si algún id no existe', () => {
-    const backend = habilidadService.crearHabilidad({
+  test('lanza DatosInvalidosError si algún id no existe', async () => {
+    const backend = await habilidadService.crearHabilidad({
       titulo: 'Desarrollador Backend',
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    expect(() => habilidadService.obtenerPorIds([backend.id, 99])).toThrow(DatosInvalidosError);
+    await expect(habilidadService.obtenerPorIds([backend.id, 99])).rejects.toThrow(
+      DatosInvalidosError
+    );
   });
 
-  test('devuelve lista vacía si no se pasan ids', () => {
-    expect(habilidadService.obtenerPorIds()).toEqual([]);
+  test('devuelve lista vacía si no se pasan ids', async () => {
+    expect(await habilidadService.obtenerPorIds()).toEqual([]);
   });
 });
 
 describe('listarHabilidades', () => {
-  test('devuelve lista vacía cuando no hay ninguna', () => {
-    expect(habilidadService.listarHabilidades()).toEqual([]);
+  test('devuelve lista vacía cuando no hay ninguna', async () => {
+    expect(await habilidadService.listarHabilidades()).toEqual([]);
   });
 
-  test('devuelve todas las habilidades creadas', () => {
-    habilidadService.crearHabilidad({ titulo: 'A', descripcion: 'x' });
-    habilidadService.crearHabilidad({ titulo: 'B', descripcion: 'y' });
+  test('devuelve todas las habilidades creadas', async () => {
+    await habilidadService.crearHabilidad({ titulo: 'A', descripcion: 'x' });
+    await habilidadService.crearHabilidad({ titulo: 'B', descripcion: 'y' });
 
-    const habilidades = habilidadService.listarHabilidades();
+    const habilidades = await habilidadService.listarHabilidades();
 
     expect(habilidades).toHaveLength(2);
     expect(habilidades.map((h) => h.titulo)).toEqual(['A', 'B']);

@@ -12,16 +12,15 @@ export const obtenerColaboradora = (id) => {
   return colaboradora;
 };
 
-export const crearColaboradora = ({ habilidadIds = [], pronombres = [], ...datos }) => {
-  const habilidades = habilidadService.obtenerPorIds(habilidadIds);
+export const crearColaboradora = ({ habilidadIds = [], pronombres = [], ...datos }) =>
+  habilidadService.obtenerPorIds(habilidadIds).then((habilidades) => {
+    const colaboradora = new Colaboradora({
+      ...datos,
+      habilidades,
+      pronombres: pronombres.map((p) => new Pronombre(p)),
+    });
 
-  const colaboradora = new Colaboradora({
-    ...datos,
-    habilidades,
-    pronombres: pronombres.map((p) => new Pronombre(p)),
+    return colaboradorasRepo.save(colaboradora);
   });
-
-  return colaboradorasRepo.save(colaboradora);
-};
 
 export const guardar = (colaboradora) => colaboradorasRepo.save(colaboradora);

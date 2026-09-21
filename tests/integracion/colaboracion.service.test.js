@@ -26,12 +26,12 @@ beforeEach(async () => {
   colectivosRepo._reset();
   habilidadesRepo._reset();
 
-  react = habilidadService.crearHabilidad({
+  react = await habilidadService.crearHabilidad({
     titulo: 'Desarrollo Web React',
     descripcion: 'React',
   });
 
-  python = habilidadService.crearHabilidad({
+  python = await habilidadService.crearHabilidad({
     titulo: 'Desarrollo Python',
     descripcion: 'Python',
   });
@@ -51,7 +51,7 @@ beforeEach(async () => {
     colectivoId: colectivo.id,
   });
 
-  colaboradora = colaboradoraService.crearColaboradora({
+  colaboradora = await colaboradoraService.crearColaboradora({
     nickname: 'superDev123',
     datoContacto: 'superdev@mail.com',
     habilidadIds: [react.id],
@@ -81,8 +81,8 @@ describe('crearColaboracion', () => {
     expect(colaboradora.colaboraciones).toEqual([colaboracion]);
   });
 
-  test('no permite anotarse si no tiene ninguna habilidad requerida', () => {
-    const otraColaboradora = colaboradoraService.crearColaboradora({
+  test('no permite anotarse si no tiene ninguna habilidad requerida', async () => {
+    const otraColaboradora = await colaboradoraService.crearColaboradora({
       nickname: 'pythonista',
       datoContacto: 'pythonista@mail.com',
       habilidadIds: [python.id],
