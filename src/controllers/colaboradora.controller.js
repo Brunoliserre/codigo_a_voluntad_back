@@ -1,28 +1,20 @@
 import * as colaboradoraService from '../services/colaboradora.service.js';
 import * as colaboradoraDTO from '../dtos/colaboradora.dto.js';
+import { idParamsSchema } from '../schemas/id.schema.js';
+import { crearColaboradoraSchema } from '../schemas/colaboradora.schema.js';
 
-export const listar = (req, res, next) => {
-  try {
-    res.status(200).json(colaboradoraDTO.desdeLista(colaboradoraService.listarColaboradoras()));
-  } catch (err) {
-    next(err);
-  }
+export const listar = (req, res) => {
+  res.status(200).json(colaboradoraDTO.desdeLista(colaboradoraService.listarColaboradoras()));
 };
 
-export const obtener = (req, res, next) => {
-  try {
-    const colaboradora = colaboradoraService.obtenerColaboradora(Number(req.params.id));
-    res.status(200).json(colaboradoraDTO.desde(colaboradora));
-  } catch (err) {
-    next(err);
-  }
+export const obtener = (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const colaboradora = colaboradoraService.obtenerColaboradora(id);
+  res.status(200).json(colaboradoraDTO.desde(colaboradora));
 };
 
-export const crear = (req, res, next) => {
-  try {
-    const colaboradora = colaboradoraService.crearColaboradora(req.body);
-    res.status(201).json(colaboradoraDTO.desde(colaboradora));
-  } catch (err) {
-    next(err);
-  }
+export const crear = (req, res) => {
+  const datosColaboradora = crearColaboradoraSchema.parse(req.body);
+  const colaboradora = colaboradoraService.crearColaboradora(datosColaboradora);
+  res.status(201).json(colaboradoraDTO.desde(colaboradora));
 };

@@ -3,7 +3,6 @@ import * as habilidadService from './habilidad.service.js';
 import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
 import { Pronombre } from '../domain/colaboradora/pronombre.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
-import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 
 export const listarColaboradoras = () => colaboradorasRepo.findAll();
 
@@ -14,13 +13,6 @@ export const obtenerColaboradora = (id) => {
 };
 
 export const crearColaboradora = ({ habilidadIds = [], pronombres = [], ...datos }) => {
-  if (!datos.nickname && (!datos.nombre || !datos.apellido)) {
-    throw new DatosInvalidosError('Se requiere al menos un nickname o un nombre y apellido');
-  }
-  if (!datos.datoContacto) {
-    throw new DatosInvalidosError('El dato de contacto es requerido');
-  }
-
   const habilidades = habilidadService.obtenerPorIds(habilidadIds);
 
   const colaboradora = new Colaboradora({

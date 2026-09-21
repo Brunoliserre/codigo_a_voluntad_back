@@ -4,7 +4,6 @@ import * as habilidadService from '../../src/services/habilidad.service.js';
 import * as colaboradorasRepo from '../../src/repositories/colaboradora.repository.js';
 import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 
 const datosColaboradora = (extra = {}) => ({
   nickname: 'superDev123',
@@ -33,18 +32,6 @@ describe('crearColaboradora', () => {
 
     expect(colaboradora.nombre).toBe('Pepe');
     expect(colaboradora.nickname).toBeNull();
-  });
-
-  test('falla si no se indica ni nickname ni nombre', () => {
-    expect(() =>
-      colaboradoraService.crearColaboradora(datosColaboradora({ nickname: undefined }))
-    ).toThrow(DatosInvalidosError);
-  });
-
-  test('falla si no se indica el dato de contacto', () => {
-    expect(() =>
-      colaboradoraService.crearColaboradora(datosColaboradora({ datoContacto: undefined }))
-    ).toThrow(DatosInvalidosError);
   });
 
   test('asocia las habilidades indicadas por id', () => {

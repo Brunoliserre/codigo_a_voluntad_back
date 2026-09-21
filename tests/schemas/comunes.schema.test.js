@@ -1,6 +1,11 @@
 import { describe, expect, test } from '@jest/globals';
 import { z } from 'zod';
-import { enumDe, textoOpcional, textoRequerido } from '../../src/schemas/comunes.schema.js';
+import {
+  enumDe,
+  listaDeIds,
+  textoOpcional,
+  textoRequerido,
+} from '../../src/schemas/comunes.schema.js';
 
 const mensajeDe = (schema, valor) => {
   const resultado = schema.safeParse(valor);
@@ -53,6 +58,32 @@ describe('enumDe', () => {
 
   test('rechaza si falta', () => {
     expect(mensajeDe(enumDe(Tipo), undefined)).toBe('Es obligatorio');
+  });
+});
+
+describe('listaDeIds', () => {
+  test.each([
+    ['una lista con ids', [1, 2, 3]],
+    ['una lista vacía', []],
+  ])('acepta %s', (_caso, ids) => {
+    expect(listaDeIds().parse(ids)).toEqual(ids);
+  });
+
+  test.each([
+    ['algo que no es una lista', 5, 'Debe ser una lista'],
+    ['un id que no es número', [1, 'a'], 'Debe ser un número'],
+    ['un id decimal', [1.5], 'Debe ser un número entero'],
+    ['un id en cero', [0], 'Debe ser mayor a 0'],
+    ['un id negativo', [-1], 'Debe ser mayor a 0'],
+    ['ids repetidos', [1, 2, 1], 'No puede tener ids repetidos'],
+  ])('rechaza %s', (_caso, ids, mensaje) => {
+    expect(mensajeDe(listaDeIds(), ids)).toBe(mensaje);
+  });
+
+  test('informa la posición del id inválido', () => {
+    const resultado = listaDeIds().safeParse([1, 'a']);
+
+    expect(resultado.error.issues[0].path).toEqual([1]);
   });
 });
 
