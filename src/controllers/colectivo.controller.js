@@ -1,28 +1,20 @@
 import * as colectivoService from '../services/colectivo.service.js';
 import * as colectivoDTO from '../dtos/colectivo.dto.js';
+import { idParamsSchema } from '../schemas/id.schema.js';
+import { crearColectivoSchema } from '../schemas/colectivo.schema.js';
 
-export const listar = (req, res, next) => {
-  try {
-    res.status(200).json(colectivoDTO.desdeLista(colectivoService.listarColectivos()));
-  } catch (err) {
-    next(err);
-  }
+export const listar = (req, res) => {
+  res.status(200).json(colectivoDTO.desdeLista(colectivoService.listarColectivos()));
 };
 
-export const obtener = (req, res, next) => {
-  try {
-    const colectivo = colectivoService.obtenerColectivo(Number(req.params.id));
-    res.status(200).json(colectivoDTO.desde(colectivo));
-  } catch (err) {
-    next(err);
-  }
+export const obtener = (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const colectivo = colectivoService.obtenerColectivo(id);
+  res.status(200).json(colectivoDTO.desde(colectivo));
 };
 
-export const crear = (req, res, next) => {
-  try {
-    const colectivo = colectivoService.crearColectivo(req.body);
-    res.status(201).json(colectivoDTO.desde(colectivo));
-  } catch (err) {
-    next(err);
-  }
+export const crear = (req, res) => {
+  const datosColectivo = crearColectivoSchema.parse(req.body);
+  const colectivo = colectivoService.crearColectivo(datosColectivo);
+  res.status(201).json(colectivoDTO.desde(colectivo));
 };

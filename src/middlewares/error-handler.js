@@ -1,6 +1,15 @@
 import { ZodError } from 'zod';
 import { AppError } from '../errors/AppError.js';
 
+// Nombre del campo con error. Con strictObject, un campo desconocido llega con el path del objeto que lo contiene
+// y su nombre en issue.keys (ej: path ['compromiso'] + keys ['extra'] => 'compromiso.extra')
+const campoDe = (issue) => {
+  if (issue.code !== 'unrecognized_keys') {
+    return issue.path.join('.');
+  }
+  return issue.keys.map((clave) => [...issue.path, clave].join('.')).join(', ');
+};
+
 // Express reconoce el middleware de errores por tener 4 parámetros (err, req, res, next)
 export const errorHandler = (err, req, res, next) => {
   // Si la respuesta ya empezó a enviarse no se puede responder de nuevo, se delega al handler por defecto de Express
@@ -13,11 +22,13 @@ export const errorHandler = (err, req, res, next) => {
   // Error de validación (Zod): message con el primer error y errores[] con todos
   if (err instanceof ZodError) {
     const [primero] = err.issues;
+    const campo = campoDe(primero);
     return res.status(400).json({
       status: 'fail',
-      message: `Error en el campo '${primero.path.join('.')}': ${primero.message}`,
+      // Si el error no es de un campo puntual (ej: no llegó body) no se nombra ningún campo
+      message: campo ? `Error en el campo '${campo}': ${primero.message}` : primero.message,
       errores: err.issues.map((issue) => ({
-        campo: issue.path.join('.'),
+        campo: campoDe(issue),
         mensaje: issue.message,
       })),
       timestamp,

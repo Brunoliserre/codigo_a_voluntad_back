@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from '@jest/globals';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 
 beforeEach(() => {
@@ -18,15 +17,6 @@ describe('crearColectivo', () => {
 
     expect(colectivo.id).toBe(1);
     expect(colectivo.nombre).toBe('Almas Caritativas');
-  });
-
-  test('falla si falta el nombre', () => {
-    expect(() =>
-      colectivoService.crearColectivo({
-        descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
-        tipoColectivo: 'ONG',
-      })
-    ).toThrow(DatosInvalidosError);
   });
 
   test('obtengo el colectivo por id', () => {
