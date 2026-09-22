@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { UnidadCompromiso } from '../domain/compromiso/unidad-compromiso.js';
 import { Modalidad } from '../domain/proyecto/modalidad.js';
 import { enumDe, idRequerido, listaDeIds, textoRequerido } from './comunes.schema.js';
+import { Estado } from '../domain/proyecto/estado.js';
 
 // El objeto anidado también es strict: strictObject solo protege el nivel donde se declara.
 // El error personalizado solo cubre "falta" o "no es un objeto"; para el resto de los problemas
@@ -33,4 +34,9 @@ export const crearProyectoSchema = z.strictObject({
   modalidades: z.array(enumDe(Modalidad), 'Debe ser una lista').default([]),
   habilidadIds: listaDeIds().default([]),
   colectivoId: idRequerido(),
+});
+
+// Actualizar estado de proyecto, por ahora solo finalizar
+export const actualizarProyectoSchema = z.strictObject({
+  estado: z.literal(Estado.FINALIZADO),
 });

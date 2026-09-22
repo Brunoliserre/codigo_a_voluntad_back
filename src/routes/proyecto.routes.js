@@ -6,6 +6,6 @@ const router = Router();
 router.get('/', proyectoController.listar);
 router.get('/:id', proyectoController.obtener);
 router.post('/', proyectoController.crear);
-router.patch('/:id/finalizar', proyectoController.finalizar);
+router.patch('/:id', proyectoController.actualizar);
 
 export default router;
