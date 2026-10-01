@@ -3,6 +3,47 @@ import * as habilidadController from '../controllers/habilidad.controller.js';
 
 const router = Router();
 
+/**
+ * @openapi
+ * /habilidades:
+ *   get:
+ *     tags: [Habilidades]
+ *     summary: Lista todas las habilidades
+ *     responses:
+ *       200:
+ *         description: Listado de habilidades
+ *   post:
+ *     tags: [Habilidades]
+ *     summary: Crea una nueva habilidad
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/habilidades_body'
+ *     responses:
+ *       201:
+ *         description: Habilidad creada exitosamente
+ *       400:
+ *         description: Faltan datos requeridos
+ *
+ * /habilidades/{id}:
+ *   get:
+ *     tags: [Habilidades]
+ *     summary: Obtiene una habilidad por id
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Habilidad encontrada
+ *       404:
+ *         description: No existe la habilidad
+ */
 router.get('/', habilidadController.listar);
 router.get('/:id', habilidadController.obtener);
 router.post('/', habilidadController.crear);
