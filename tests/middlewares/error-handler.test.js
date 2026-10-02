@@ -1,6 +1,7 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, jest, test, beforeEach } from '@jest/globals';
 import { z } from 'zod';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
+import { NotFoundError } from '../../src/errors/NotFoundError.js';
 
 const schema = z.strictObject({
   titulo: z.string(),
@@ -64,5 +65,76 @@ describe('errorHandler con errores de validación (ZodError)', () => {
 
     expect(cuerpo.message).not.toMatch(/^Error en el campo/);
     expect(cuerpo.message).not.toBe('');
+  });
+});
+
+describe('errorHandler con errores de negocio (AppError)', () => {
+  test('responde con el status code del error y su mensaje', () => {
+    const { codigo, cuerpo } = responderA(new NotFoundError('No existe el proyecto con el id 99'));
+
+    expect(codigo).toBe(404);
+    expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
+    expect(new Date(cuerpo.timestamp).toISOString()).toBe(cuerpo.timestamp);
+  });
+
+  test('no incluye errores[] porque no es un error de validación', () => {
+    const { cuerpo } = responderA(new NotFoundError('No existe'));
+
+    expect(cuerpo.errores).toBeUndefined();
+  });
+});
+
+describe('errorHandler con errores HTTP de librerías', () => {
+  test('un JSON malformado responde 400', () => {
+    // Así llega el error que tira express.json() con un body roto
+    const error = Object.assign(new SyntaxError('Unexpected token'), {
+      status: 400,
+      type: 'entity.parse.failed',
+    });
+
+    const { codigo, cuerpo } = responderA(error);
+
+    expect(codigo).toBe(400);
+    expect(cuerpo.status).toBe('fail');
+  });
+});
+
+describe('errorHandler con errores inesperados', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  test('responde 500 con status error', () => {
+    const { codigo, cuerpo } = responderA(new TypeError('Cannot read properties of undefined'));
+
+    expect(codigo).toBe(500);
+    expect(cuerpo.status).toBe('error');
+  });
+
+  test('no revela el mensaje ni el stack del error original', () => {
+    const { cuerpo } = responderA(new TypeError('Cannot read properties of undefined'));
+
+    expect(cuerpo.message).not.toMatch(/Cannot read properties/);
+    expect(JSON.stringify(cuerpo)).not.toMatch(/at .*\.js/);
+  });
+
+  test('loguea el error para poder diagnosticarlo', () => {
+    responderA(new Error('algo raro'));
+
+    expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe('errorHandler con la respuesta ya enviada', () => {
+  test('delega en Express en vez de intentar responder de nuevo', () => {
+    const res = { headersSent: true, status: jest.fn(), json: jest.fn() };
+    const next = jest.fn();
+    const error = new Error('falló a mitad de la respuesta');
+
+    errorHandler(error, {}, res, next);
+
+    expect(next).toHaveBeenCalledWith(error);
+    expect(res.status).not.toHaveBeenCalled();
   });
 });
