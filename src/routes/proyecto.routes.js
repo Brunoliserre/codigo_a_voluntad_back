@@ -43,11 +43,10 @@ const router = Router();
  *         description: Proyecto encontrado
  *       404:
  *         description: No existe el proyecto
- *
- * /proyectos/{id}/finalizar:
  *   patch:
  *     tags: [Proyectos]
- *     summary: Marca un proyecto como finalizado
+ *     summary: Actualiza parcialmente un proyecto
+ *     description: Por ahora la única actualización admitida es finalizarlo. Una vez finalizado, no se pueden anotar nuevas personas colaboradoras.
  *     parameters:
  *       - name: id
  *         in: path
@@ -55,13 +54,28 @@ const router = Router();
  *         schema:
  *           type: integer
  *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [estado]
+ *             properties:
+ *               estado:
+ *                 type: string
+ *                 enum: [FINALIZADO]
+ *           example:
+ *             estado: FINALIZADO
  *     responses:
  *       200:
- *         description: Proyecto finalizado con éxito
+ *         description: Proyecto finalizado
  *       400:
- *         description: El proyecto ya estaba finalizado o hubo un error de negocio
+ *         description: El body es inválido
  *       404:
  *         description: No existe el proyecto
+ *       409:
+ *         description: El proyecto ya estaba finalizado
  */
 router.get('/', proyectoController.listar);
 router.get('/:id', proyectoController.obtener);
