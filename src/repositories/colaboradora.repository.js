@@ -18,4 +18,7 @@ export const cargarDatosIniciales = (datosIniciales) => {
   nextId = colaboradoras.length + 1;
 };
 
-export const _reset = () => { colaboradoras = []; nextId = 1; };
+export const _reset = () => {
+  colaboradoras = [];
+  nextId = 1;
+};

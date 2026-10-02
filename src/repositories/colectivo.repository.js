@@ -18,4 +18,7 @@ export const cargarDatosIniciales = (datosIniciales) => {
   nextId = colectivos.length + 1;
 };
 
-export const _reset = () => { colectivos = []; nextId = 1; };
+export const _reset = () => {
+  colectivos = [];
+  nextId = 1;
+};

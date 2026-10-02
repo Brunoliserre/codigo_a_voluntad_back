@@ -22,9 +22,8 @@ const colaboradoraService = await import('../../src/services/colaboradora.servic
 const colaboracionService = await import('../../src/services/colaboracion.service.js');
 
 const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
-const { HabilidadIncompatibleError } = await import(
-  '../../src/errors/HabilidadIncompatibleError.js'
-);
+const { HabilidadIncompatibleError } =
+  await import('../../src/errors/HabilidadIncompatibleError.js');
 
 const react = { id: 1, codigo: 'desarrollo_web_react' };
 const python = { id: 2, codigo: 'desarrollo_python' };

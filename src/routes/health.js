@@ -1,7 +1,7 @@
-import { Router } from "express";
- 
+import { Router } from 'express';
+
 const router = Router();
- 
+
 /**
  * @openapi
  * /healthcheck:
@@ -12,11 +12,11 @@ const router = Router();
  *       200:
  *         description: El servicio responde correctamente
  */
-router.get("/healthcheck", (req, res) => {
+router.get('/healthcheck', (req, res) => {
   res.status(200).json({
-    status: "ok",
+    status: 'ok',
     timestamp: new Date().toISOString(),
   });
 });
- 
+
 export default router;

@@ -23,4 +23,7 @@ export const cargarDatosIniciales = (datosIniciales) => {
 export const findByCodigo = (codigo) =>
   Promise.resolve(habilidades.find((h) => h.codigo === codigo) ?? null);
 
-export const _reset = () => { habilidades = []; nextId = 1; };
+export const _reset = () => {
+  habilidades = [];
+  nextId = 1;
+};

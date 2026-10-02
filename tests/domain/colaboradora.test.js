@@ -3,7 +3,10 @@ import { Colaboradora } from '../../src/domain/colaboradora/colaboradora.js';
 
 describe('Colaboradora', () => {
   test('arranca sin habilidades, pronombres ni colaboraciones si no se indican', () => {
-    const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+    const colaboradora = new Colaboradora({
+      nickname: 'superDev123',
+      datoContacto: 'dev@mail.com',
+    });
 
     expect(colaboradora.habilidades).toEqual([]);
     expect(colaboradora.pronombres).toEqual([]);
@@ -44,7 +47,10 @@ describe('Colaboradora', () => {
 
   describe('asignarId', () => {
     test('asigna el id indicado', () => {
-      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+      const colaboradora = new Colaboradora({
+        nickname: 'superDev123',
+        datoContacto: 'dev@mail.com',
+      });
 
       colaboradora.asignarId(7);
 
@@ -54,7 +60,10 @@ describe('Colaboradora', () => {
 
   describe('cargarColaboracion', () => {
     test('agrega la colaboración a la lista', () => {
-      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+      const colaboradora = new Colaboradora({
+        nickname: 'superDev123',
+        datoContacto: 'dev@mail.com',
+      });
       const colaboracion = { id: 1 };
 
       colaboradora.cargarColaboracion(colaboracion);
@@ -63,7 +72,10 @@ describe('Colaboradora', () => {
     });
 
     test('conserva el orden de carga al agregar varias colaboraciones', () => {
-      const colaboradora = new Colaboradora({ nickname: 'superDev123', datoContacto: 'dev@mail.com' });
+      const colaboradora = new Colaboradora({
+        nickname: 'superDev123',
+        datoContacto: 'dev@mail.com',
+      });
       const primera = { id: 1 };
       const segunda = { id: 2 };
 

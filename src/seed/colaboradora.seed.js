@@ -6,7 +6,7 @@ export const colaboradorasSeed = [
     id: 1,
     nickname: 'devAnonima',
     datoContacto: 'dev@mail.com',
-    habilidades: [habilidadesSeed[0]], 
+    habilidades: [habilidadesSeed[0]],
   }),
   new Colaboradora({
     id: 2,

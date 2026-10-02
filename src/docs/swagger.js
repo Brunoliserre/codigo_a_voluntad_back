@@ -13,8 +13,14 @@ const options = {
     tags: [
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
-      { name: 'Habilidades', description: 'Habilidades de desarrollo precargadas por el equipo administrativo' },
-      { name: 'Colaboradoras', description: 'Personas del ámbito del desarrollo que ofrecen sus conocimientos' },
+      {
+        name: 'Habilidades',
+        description: 'Habilidades de desarrollo precargadas por el equipo administrativo',
+      },
+      {
+        name: 'Colaboradoras',
+        description: 'Personas del ámbito del desarrollo que ofrecen sus conocimientos',
+      },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],

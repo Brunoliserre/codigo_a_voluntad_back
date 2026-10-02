@@ -1,18 +1,18 @@
-import { Router } from "express";
-import healthRoutes from "./health.js";
-import colectivoRoutes from "./colectivo.routes.js";
-import colaboradoraRoutes from "./colaboradora.routes.js";
-import habilidadRoutes from "./habilidad.routes.js";
-import proyectoRoutes from "./proyecto.routes.js";
-import colaboracionRoutes from "./colaboracion.routes.js";
+import { Router } from 'express';
+import healthRoutes from './health.js';
+import colectivoRoutes from './colectivo.routes.js';
+import colaboradoraRoutes from './colaboradora.routes.js';
+import habilidadRoutes from './habilidad.routes.js';
+import proyectoRoutes from './proyecto.routes.js';
+import colaboracionRoutes from './colaboracion.routes.js';
 
 const router = Router();
 
 router.use(healthRoutes);
-router.use("/colectivos", colectivoRoutes);
-router.use("/colaboradoras", colaboradoraRoutes);
-router.use("/habilidades", habilidadRoutes);
-router.use("/proyectos", proyectoRoutes);
-router.use("/colaboraciones", colaboracionRoutes);
+router.use('/colectivos', colectivoRoutes);
+router.use('/colaboradoras', colaboradoraRoutes);
+router.use('/habilidades', habilidadRoutes);
+router.use('/proyectos', proyectoRoutes);
+router.use('/colaboraciones', colaboracionRoutes);
 
 export default router;
