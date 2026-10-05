@@ -7,7 +7,8 @@ export class Colaboradora {
     cuentaGithub = null,
     cuentaGitlab = null,
     presentacion = null,
-    datoContacto,
+    mediosDeContacto = [],
+    aceptaMensajesInternos = false,
     pronombres = [],
     habilidades = [],
     colaboraciones = [],
@@ -19,7 +20,8 @@ export class Colaboradora {
     this.cuentaGithub = cuentaGithub;
     this.cuentaGitlab = cuentaGitlab;
     this.presentacion = presentacion;
-    this.datoContacto = datoContacto;
+    this.mediosDeContacto = mediosDeContacto;
+    this.aceptaMensajesInternos = aceptaMensajesInternos;
     this.pronombres = pronombres;
     this.habilidades = habilidades;
     this.colaboraciones = colaboraciones;
@@ -35,5 +37,13 @@ export class Colaboradora {
 
   cargarColaboracion(colaboracion) {
     this.colaboraciones.push(colaboracion);
+  }
+
+  puedeRecibirMensajes() {
+    return this.aceptaMensajesInternos;
+  }
+
+  cambiarPreferenciaDeMensajes(acepta) {
+    this.aceptaMensajesInternos = acepta;
   }
 }

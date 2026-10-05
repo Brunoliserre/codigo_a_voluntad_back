@@ -1,14 +1,15 @@
 import { describe, expect, test } from '@jest/globals';
 import { Proyecto } from '../../src/domain/proyecto/proyecto.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
-import { Compromiso } from '../../src/domain/compromiso/compromiso.js';
 
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  compromiso: new Compromiso({ unidad: 'HORAS_SEMANALES', cantidad: 5 }),
   ...extra,
 });
+
+const perfil = (id, descripcion) => ({ id, descripcion });
+const logro = (porcentajeConcrecion, fecha) => ({ porcentajeConcrecion, fecha });
 
 describe('Proyecto', () => {
   test('se crea en estado ACTIVO por defecto', () => {
@@ -18,12 +19,12 @@ describe('Proyecto', () => {
     expect(proyecto.estaFinalizado()).toBe(false);
   });
 
-  test('arranca sin habilidades, modalidades ni colaboraciones si no se indican', () => {
+  test('arranca sin perfiles, colaboraciones ni logros si no se indican', () => {
     const proyecto = new Proyecto(datosProyecto());
 
-    expect(proyecto.habilidades).toEqual([]);
-    expect(proyecto.modalidades).toEqual([]);
+    expect(proyecto.perfiles).toEqual([]);
     expect(proyecto.colaboraciones).toEqual([]);
+    expect(proyecto.logros).toEqual([]);
   });
 
   describe('finalizar', () => {
@@ -43,6 +44,18 @@ describe('Proyecto', () => {
       proyecto.finalizar();
 
       expect(proyecto.estado).toBe(Estado.FINALIZADO);
+    });
+  });
+
+  describe('estaFinalizado', () => {
+    test('devuelve false para un proyecto recién creado', () => {
+      expect(new Proyecto(datosProyecto()).estaFinalizado()).toBe(false);
+    });
+
+    test('devuelve true si se crea directamente con estado FINALIZADO (ej: datos de seed)', () => {
+      const proyecto = new Proyecto(datosProyecto({ estado: Estado.FINALIZADO }));
+
+      expect(proyecto.estaFinalizado()).toBe(true);
     });
   });
 
@@ -78,17 +91,100 @@ describe('Proyecto', () => {
     });
   });
 
-  describe('estaFinalizado', () => {
-    test('devuelve false para un proyecto recién creado', () => {
+  describe('cargarPerfil', () => {
+    test('agrega el perfil a la lista', () => {
       const proyecto = new Proyecto(datosProyecto());
+      const tester = perfil(1, 'Tester');
 
-      expect(proyecto.estaFinalizado()).toBe(false);
+      proyecto.cargarPerfil(tester);
+
+      expect(proyecto.perfiles).toEqual([tester]);
     });
 
-    test('devuelve true si se crea directamente con estado FINALIZADO (ej: datos de seed)', () => {
-      const proyecto = new Proyecto(datosProyecto({ estado: Estado.FINALIZADO }));
+    test('un proyecto puede tener varios perfiles', () => {
+      const proyecto = new Proyecto(datosProyecto());
+      const tester = perfil(1, 'Tester');
+      const analista = perfil(2, 'Analista de datos');
 
-      expect(proyecto.estaFinalizado()).toBe(true);
+      proyecto.cargarPerfil(tester);
+      proyecto.cargarPerfil(analista);
+
+      expect(proyecto.perfiles).toEqual([tester, analista]);
+    });
+  });
+
+  describe('buscarPerfil', () => {
+    test('devuelve el perfil con el id indicado', () => {
+      const tester = perfil(1, 'Tester');
+      const analista = perfil(2, 'Analista de datos');
+      const proyecto = new Proyecto(datosProyecto({ perfiles: [tester, analista] }));
+
+      expect(proyecto.buscarPerfil(2)).toBe(analista);
+    });
+
+    test('devuelve null si el perfil no existe', () => {
+      const proyecto = new Proyecto(datosProyecto({ perfiles: [perfil(1, 'Tester')] }));
+
+      expect(proyecto.buscarPerfil(99)).toBeNull();
+    });
+
+    test('devuelve null si el proyecto no tiene perfiles', () => {
+      expect(new Proyecto(datosProyecto()).buscarPerfil(1)).toBeNull();
+    });
+  });
+
+  describe('quitarPerfil', () => {
+    test('saca el perfil indicado y conserva los demás', () => {
+      const tester = perfil(1, 'Tester');
+      const analista = perfil(2, 'Analista de datos');
+      const proyecto = new Proyecto(datosProyecto({ perfiles: [tester, analista] }));
+
+      proyecto.quitarPerfil(1);
+
+      expect(proyecto.perfiles).toEqual([analista]);
+    });
+
+    test('no cambia nada si el perfil no existe', () => {
+      const tester = perfil(1, 'Tester');
+      const proyecto = new Proyecto(datosProyecto({ perfiles: [tester] }));
+
+      proyecto.quitarPerfil(99);
+
+      expect(proyecto.perfiles).toEqual([tester]);
+    });
+  });
+
+  describe('cargarLogro', () => {
+    test('agrega el logro a la lista', () => {
+      const proyecto = new Proyecto(datosProyecto());
+      const primerLogro = logro(30, new Date('2026-03-01'));
+
+      proyecto.cargarLogro(primerLogro);
+
+      expect(proyecto.logros).toEqual([primerLogro]);
+    });
+  });
+
+  describe('porcentajeActual', () => {
+    test('es 0 si todavía no se cargó ningún logro', () => {
+      expect(new Proyecto(datosProyecto()).porcentajeActual()).toBe(0);
+    });
+
+    test('devuelve el porcentaje del único logro cargado', () => {
+      const proyecto = new Proyecto(datosProyecto());
+
+      proyecto.cargarLogro(logro(30, new Date('2026-03-01')));
+
+      expect(proyecto.porcentajeActual()).toBe(30);
+    });
+
+    test('devuelve el porcentaje del logro más reciente', () => {
+      const proyecto = new Proyecto(datosProyecto());
+
+      proyecto.cargarLogro(logro(30, new Date('2026-03-01')));
+      proyecto.cargarLogro(logro(65, new Date('2026-04-15')));
+
+      expect(proyecto.porcentajeActual()).toBe(65);
     });
   });
 });

@@ -5,22 +5,24 @@ export class Proyecto {
     id = null,
     titulo,
     descripcion,
-    compromiso,
-    modalidades = [],
     estado = Estado.ACTIVO,
-    habilidades = [],
+    perfiles = [],
     colectivoId = null,
     colaboraciones = [],
+    logros = [],
+    enlaceSistema = null,
+    enlaceCodigoFuente = null,
   }) {
     this.id = id;
     this.titulo = titulo;
     this.descripcion = descripcion;
-    this.compromiso = compromiso;
-    this.modalidades = modalidades;
     this.estado = estado;
-    this.habilidades = habilidades;
+    this.perfiles = perfiles;
     this.colectivoId = colectivoId;
     this.colaboraciones = colaboraciones;
+    this.logros = logros;
+    this.enlaceSistema = enlaceSistema;
+    this.enlaceCodigoFuente = enlaceCodigoFuente;
   }
 
   asignarId(id) {
@@ -29,6 +31,28 @@ export class Proyecto {
 
   cargarColaboracion(colaboracion) {
     this.colaboraciones.push(colaboracion);
+  }
+
+  cargarPerfil(perfil) {
+    this.perfiles.push(perfil);
+  }
+
+  buscarPerfil(perfilId) {
+    return this.perfiles.find((p) => p.id === perfilId) ?? null;
+  }
+
+  quitarPerfil(perfilId) {
+    this.perfiles = this.perfiles.filter((p) => p.id !== perfilId);
+  }
+
+  cargarLogro(logro) {
+    this.logros.push(logro);
+  }
+
+  porcentajeActual() {
+    if (this.logros.length === 0) return 0;
+
+    return this.logros.at(-1).porcentajeConcrecion;
   }
 
   finalizar() {
