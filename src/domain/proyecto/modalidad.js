@@ -1,0 +1,5 @@
+export const Modalidad = Object.freeze({
+  GRATUITA: 'GRATUITA',
+  CON_INCENTIVO: 'CON_INCENTIVO',
+  CONTRATACION_EVENTUAL: 'CONTRATACION_EVENTUAL',
+});

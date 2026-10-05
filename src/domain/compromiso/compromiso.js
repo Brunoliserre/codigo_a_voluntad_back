@@ -1,0 +1,6 @@
+export class Compromiso {
+  constructor({ unidad, cantidad }) {
+    this.unidad = unidad;
+    this.cantidad = cantidad;
+  }
+}
