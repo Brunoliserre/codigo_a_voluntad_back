@@ -1,4 +1,4 @@
-import app from "./app.js";
+import app from './app.js';
 import { seedInicial } from './seed/index.seed.js';
 
 const port = process.env.PORT || 3000;

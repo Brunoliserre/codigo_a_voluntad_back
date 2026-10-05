@@ -1,16 +1,16 @@
 let colaboradoras = [];
 let nextId = 1;
 
-export const findAll = () => [...colaboradoras];
+export const findAll = () => Promise.resolve([...colaboradoras]);
 
-export const findById = (id) => colaboradoras.find((c) => c.id === id) ?? null;
+export const findById = (id) => Promise.resolve(colaboradoras.find((c) => c.id === id) ?? null);
 
 export const save = (colaboradora) => {
   if (colaboradora.id === null) {
     colaboradora.asignarId(nextId++);
     colaboradoras.push(colaboradora);
   }
-  return colaboradora;
+  return Promise.resolve(colaboradora);
 };
 
 export const cargarDatosIniciales = (datosIniciales) => {
@@ -18,4 +18,7 @@ export const cargarDatosIniciales = (datosIniciales) => {
   nextId = colaboradoras.length + 1;
 };
 
-export const _reset = () => { colaboradoras = []; nextId = 1; };
+export const _reset = () => {
+  colaboradoras = [];
+  nextId = 1;
+};

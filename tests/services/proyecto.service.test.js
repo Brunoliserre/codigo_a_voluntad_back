@@ -1,112 +1,69 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
-import * as proyectoService from '../../src/services/proyecto.service.js';
-import * as colectivoService from '../../src/services/colectivo.service.js';
-import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError';
-import { NotFoundError } from '../../src/errors/NotFoundError';
-import { Estado } from '../../src/domain/proyecto/estado';
+import { jest, beforeEach, describe, expect, test } from '@jest/globals';
+import { z } from 'zod';
+import { errorHandler } from '../../src/middlewares/error-handler.js';
+import { NotFoundError } from '../../src/errors/NotFoundError.js';
 
-let colectivo;
+const resFalso = () => {
+  const res = {};
+  res.status = jest.fn().mockReturnValue(res);
+  res.json = jest.fn().mockReturnValue(res);
+  return res;
+};
 
 beforeEach(() => {
-  proyectosRepo._reset();
-  colectivosRepo._reset();
-  habilidadesRepo._reset();
-
-  colectivo = colectivoService.crearColectivo({
-    nombre: 'Almas Caritativas',
-    descripcion: 'Ayudamos sin pedir nada a cambio',
-    tipoColectivo: 'ONG',
-  });
+  jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-const datosProyecto = (extra = {}) => ({
-  titulo: 'Sitio web institucional',
-  descripcion: 'Necesitamos una web para difundir la causa',
-  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-  modalidades: ['GRATUITA'],
-  colectivoId: colectivo.id,
-  ...extra,
-});
+describe('errorHandler', () => {
+  test('un ZodError responde 400 con el detalle de los errores', () => {
+    const res = resFalso();
+    const { error } = z.strictObject({ titulo: z.string() }).safeParse({});
 
-describe('crearProyecto', () => {
-  test('crea un proyecto con los datos indicados', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
+    errorHandler(error, {}, res, jest.fn());
 
-    expect(proyecto.id).toBe(1);
-    expect(proyecto.titulo).toBe('Sitio web institucional');
-    expect(proyecto.estado).toBe(Estado.ACTIVO);
-    expect(proyecto.colectivoId).toBe(colectivo.id);
+    expect(res.status).toHaveBeenCalledWith(400);
+    const cuerpo = res.json.mock.calls[0][0];
+    expect(cuerpo.status).toBe('fail');
+    expect(Array.isArray(cuerpo.errores)).toBe(true);
+    expect(cuerpo.errores.length).toBeGreaterThan(0);
   });
 
-  test('carga el proyecto en el colectivo', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
+  test('un AppError responde con su propio status code', () => {
+    const res = resFalso();
 
-    expect(colectivo.proyectos).toEqual([proyecto]);
+    errorHandler(new NotFoundError('No existe el proyecto con el id 99'), {}, res, jest.fn());
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    const cuerpo = res.json.mock.calls[0][0];
+    expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
+    expect(cuerpo.timestamp).toBeDefined();
   });
 
-  test('asocia las habilidades indicadas por id', () => {
-    const react = habilidadService.crearHabilidad({
-      titulo: 'Desarrollo Web React',
-      descripcion: 'React',
-    });
+  test('un error HTTP de librería usa su status', () => {
+    const res = resFalso();
+    const error = Object.assign(new SyntaxError('JSON malformado'), { status: 400 });
 
-    const proyecto = proyectoService.crearProyecto(datosProyecto({ habilidadIds: [react.id] }));
+    errorHandler(error, {}, res, jest.fn());
 
-    expect(proyecto.habilidades).toEqual([react]);
+    expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  test('falla si falta el título', () => {
-    expect(() => proyectoService.crearProyecto(datosProyecto({ titulo: undefined }))).toThrow(
-      DatosInvalidosError
-    );
+  test('un error inesperado responde 500 sin revelar detalles', () => {
+    const res = resFalso();
+
+    errorHandler(new TypeError('Cannot read properties of undefined'), {}, res, jest.fn());
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    const cuerpo = res.json.mock.calls[0][0];
+    expect(cuerpo.status).toBe('error');
+    expect(cuerpo.message).not.toMatch(/Cannot read properties/);
+    expect(cuerpo.stack).toBeUndefined();
   });
 
-  test('falla si el colectivo no existe', () => {
-    expect(() => proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).toThrow(
-      NotFoundError
-    );
-  });
-});
+  test('loguea los errores inesperados', () => {
+    errorHandler(new Error('algo raro'), {}, resFalso(), jest.fn());
 
-describe('finalizarProyecto', () => {
-  test('marca el proyecto como finalizado', () => {
-    const proyecto = proyectoService.crearProyecto(datosProyecto());
-
-    proyectoService.finalizarProyecto(proyecto.id);
-
-    expect(proyecto.estaFinalizado()).toBe(true);
-  });
-
-  test('lanza NotFoundError si el proyecto no existe', () => {
-    expect(() => proyectoService.finalizarProyecto(99)).toThrow(NotFoundError);
-  });
-});
-
-describe('obtenerProyecto', () => {
-  test('devuelve el proyecto creado', () => {
-    const creado = proyectoService.crearProyecto(datosProyecto());
-
-    expect(proyectoService.obtenerProyecto(creado.id)).toBe(creado);
-  });
-
-  test('lanza NotFoundError si no existe', () => {
-    expect(() => proyectoService.obtenerProyecto(99)).toThrow(NotFoundError);
-  });
-});
-
-describe('listarProyectos', () => {
-  test('devuelve lista vacía cuando no hay ninguno', () => {
-    expect(proyectoService.listarProyectos()).toEqual([]);
-  });
-
-  test('devuelve todos los proyectos creados', () => {
-    proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
-    proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
-
-    expect(proyectoService.listarProyectos().map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
+    expect(console.error).toHaveBeenCalled();
   });
 });

@@ -1,10 +1,20 @@
-import { Router } from "express";
+import { Router } from 'express';
 
 const router = Router();
 
-router.get("/healthcheck", (req, res) => {
+/**
+ * @openapi
+ * /healthcheck:
+ *   get:
+ *     tags: [Sistema]
+ *     summary: Verifica que el servicio esté operativo
+ *     responses:
+ *       200:
+ *         description: El servicio responde correctamente
+ */
+router.get('/healthcheck', (req, res) => {
   res.status(200).json({
-    status: "ok",
+    status: 'ok',
     timestamp: new Date().toISOString(),
   });
 });

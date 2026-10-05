@@ -1,149 +1,101 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
-import * as colaboracionService from '../../src/services/colaboracion.service.js';
-import * as proyectoService from '../../src/services/proyecto.service.js';
-import * as colaboradoraService from '../../src/services/colaboradora.service.js';
-import * as colectivoService from '../../src/services/colectivo.service.js';
-import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
-import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
-import * as colaboradorasRepo from '../../src/repositories/colaboradora.repository.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
-import { NotFoundError } from '../../src/errors/NotFoundError.js';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
-import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
-import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
+import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
-let colectivo;
-let react;
-let python;
-let proyecto;
-let colaboradora;
+jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
+  findAll: jest.fn(),
+  findById: jest.fn(),
+  save: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
+  obtenerProyecto: jest.fn(),
+  guardar: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/colaboradora.service.js', () => ({
+  obtenerColaboradora: jest.fn(),
+  guardar: jest.fn(),
+}));
+
+const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
+const proyectoService = await import('../../src/services/proyecto.service.js');
+const colaboradoraService = await import('../../src/services/colaboradora.service.js');
+const colaboracionService = await import('../../src/services/colaboracion.service.js');
+
+const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
+const { HabilidadIncompatibleError } =
+  await import('../../src/errors/HabilidadIncompatibleError.js');
+
+const react = { id: 1, codigo: 'desarrollo_web_react' };
+const python = { id: 2, codigo: 'desarrollo_python' };
+
+const proyectoFalso = (extra = {}) => ({
+  id: 10,
+  habilidades: [react],
+  colaboraciones: [],
+  estaFinalizado: () => false,
+  cargarColaboracion: jest.fn(),
+  ...extra,
+});
+
+const colaboradoraFalsa = (habilidades = [react]) => ({
+  id: 20,
+  habilidades,
+  colaboraciones: [],
+  cargarColaboracion: jest.fn(),
+});
 
 beforeEach(() => {
-  colaboracionesRepo._reset();
-  proyectosRepo._reset();
-  colaboradorasRepo._reset();
-  colectivosRepo._reset();
-  habilidadesRepo._reset();
-
-  react = habilidadService.crearHabilidad({
-    titulo: 'Desarrollo Web React',
-    descripcion: 'React',
-  });
-
-  python = habilidadService.crearHabilidad({
-    titulo: 'Desarrollo Python',
-    descripcion: 'Python',
-  });
-
-  colectivo = colectivoService.crearColectivo({
-    nombre: 'Almas Caritativas',
-    descripcion: 'Ayudamos sin pedir nada a cambio',
-    tipoColectivo: 'ONG',
-  });
-
-  proyecto = proyectoService.crearProyecto({
-    titulo: 'Sitio web institucional',
-    descripcion: 'Necesitamos una web para difundir la causa',
-    compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-    modalidades: ['GRATUITA'],
-    habilidadIds: [react.id],
-    colectivoId: colectivo.id,
-  });
-
-  colaboradora = colaboradoraService.crearColaboradora({
-    nickname: 'superDev123',
-    datoContacto: 'superdev@mail.com',
-    habilidadIds: [react.id],
-  });
+  jest.clearAllMocks();
+  colaboracionesRepo.save.mockImplementation((c) => Promise.resolve(c));
+  proyectoService.guardar.mockResolvedValue(undefined);
+  colaboradoraService.guardar.mockResolvedValue(undefined);
 });
 
 describe('crearColaboracion', () => {
-  test('anota a la colaboradora cuando tiene una habilidad requerida', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
+  test('crea la colaboración cuando hay una habilidad en común', async () => {
+    proyectoService.obtenerProyecto.mockResolvedValue(proyectoFalso());
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(colaboradoraFalsa());
+
+    const colaboracion = await colaboracionService.crearColaboracion({
+      proyectoId: 10,
+      colaboradoraId: 20,
     });
 
-    expect(colaboracion.id).toBe(1);
-    expect(colaboracion.proyecto).toBe(proyecto);
-    expect(colaboracion.colaboradora).toBe(colaboradora);
-    expect(colaboracion.fechaInicio).toBeInstanceOf(Date);
+    expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
   });
 
-  test('registra la colaboración en el proyecto y en la colaboradora', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
-    });
-
-    expect(proyecto.colaboraciones).toEqual([colaboracion]);
-    expect(colaboradora.colaboraciones).toEqual([colaboracion]);
-  });
-
-  test('no permite anotarse si no tiene ninguna habilidad requerida', () => {
-    const otraColaboradora = colaboradoraService.crearColaboradora({
-      nickname: 'pythonista',
-      datoContacto: 'pythonista@mail.com',
-      habilidadIds: [python.id],
-    });
-
-    expect(() =>
-      colaboracionService.crearColaboracion({
-        proyectoId: proyecto.id,
-        colaboradoraId: otraColaboradora.id,
-      })
-    ).toThrow(HabilidadIncompatibleError);
-  });
-
-  test('no permite anotarse a un proyecto finalizado', () => {
-    proyectoService.finalizarProyecto(proyecto.id);
-
-    expect(() =>
-      colaboracionService.crearColaboracion({
-        proyectoId: proyecto.id,
-        colaboradoraId: colaboradora.id,
-      })
-    ).toThrow(ProyectoFinalizadoError);
-  });
-
-  test('falla si el proyecto no existe', () => {
-    expect(() =>
-      colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: colaboradora.id })
-    ).toThrow(NotFoundError);
-  });
-
-  test('falla si la colaboradora no existe', () => {
-    expect(() =>
-      colaboracionService.crearColaboracion({ proyectoId: proyecto.id, colaboradoraId: 99 })
-    ).toThrow(NotFoundError);
-  });
-
-  test('falla si faltan los ids', () => {
-    expect(() => colaboracionService.crearColaboracion({ proyectoId: proyecto.id })).toThrow(
-      DatosInvalidosError
+  test('rechaza si el proyecto está finalizado y no guarda nada', async () => {
+    proyectoService.obtenerProyecto.mockResolvedValue(
+      proyectoFalso({ estaFinalizado: () => true })
     );
-  });
-});
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(colaboradoraFalsa());
 
-describe('obtenerContacto', () => {
-  test('devuelve el dato de contacto de la colaboradora', () => {
-    const colaboracion = colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
-    });
+    await expect(
+      colaboracionService.crearColaboracion({ proyectoId: 10, colaboradoraId: 20 })
+    ).rejects.toThrow(ProyectoFinalizadoError);
 
-    expect(colaboracionService.obtenerContacto(colaboracion.id)).toBe('superdev@mail.com');
+    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
   });
 
-  test('lanza NotFoundError si la colaboración no existe', () => {
-    expect(() => colaboracionService.obtenerContacto(99)).toThrow(NotFoundError);
-  });
-});
+  test('rechaza si no comparte ninguna habilidad requerida', async () => {
+    proyectoService.obtenerProyecto.mockResolvedValue(proyectoFalso());
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(colaboradoraFalsa([python]));
 
-describe('listarColaboraciones', () => {
-  test('devuelve lista vacía cuando no hay ninguna', () => {
-    expect(colaboracionService.listarColaboraciones()).toEqual([]);
+    await expect(
+      colaboracionService.crearColaboracion({ proyectoId: 10, colaboradoraId: 20 })
+    ).rejects.toThrow(HabilidadIncompatibleError);
+
+    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('informa primero el proyecto si no existen ni el proyecto ni la colaboradora', async () => {
+    proyectoService.obtenerProyecto.mockRejectedValue(new Error('No existe el proyecto'));
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(
+      new Error('No existe la colaboradora')
+    );
+
+    await expect(
+      colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: 99 })
+    ).rejects.toThrow('No existe el proyecto');
   });
 });

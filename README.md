@@ -15,8 +15,9 @@ personas colaboradoras del ámbito del desarrollo.
 ## Stack
 
 - Node.js 22 + Express 5
+- Zod para la validación de la entrada
 - Jest para testing
-- Swagger (OpenAPI 3.0) para documentación
+- Swagger (OpenAPI 3.0) con `swagger-jsdoc` para documentación
 - Docker y Docker Compose
 
 ## Cómo levantarlo
@@ -36,11 +37,12 @@ npm run dev
 
 En ambos casos la API queda en `http://localhost:3000`.
 
-Está disponible el endpoint `/healthcheck` que verifica que el servicio esté operativo
+Está disponible el endpoint `/healthcheck` que verifica que el servicio esté operativo.
 
 ## Documentación de la API
 
-La especificación OpenAPI está en [`docs/openapi.yaml`](docs/openapi.yaml).
+La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta. 
+Con el proyecto corriendo, está disponible en `http://localhost:3000/api-docs`.
 
 Con el proyecto corriendo, la documentación interactiva está en
 `http://localhost:3000/api-docs`.
@@ -54,21 +56,28 @@ principales, incluyendo los casos de error.
 npm test
 ```
 
-Cubren la capa de servicios y la de dominio. 
-Los casos centrales son las dos reglas de negocio del enunciado: que una persona no pueda anotarse a un proyecto sin contar con alguna de las habilidades requeridas, y que no se puedan generar colaboraciones en un proyecto finalizado.
+- `tests/services/` — unitarios de cada service, con sus dependencias mockeadas
+- `tests/integracion/` — services con repositorios reales, para verificar que las capas encajan
+- `tests/schemas/` — validaciones de entrada con Zod
+- `tests/middlewares/` — manejo de errores
+- `tests/domain/` — métodos propios de las entidades
 
 ## Arquitectura
 
+```
 src/
-├── routes/ mapean URL + verbo a un controller
-├── controllers/ capa de presentación: traducen HTTP ↔ dominio
-├── services/ lógica de negocio y orquestación de casos de uso
-├── repositories/ persistencia (en memoria en esta entrega)
-├── domain/ entidades del dominio y sus enums
-├── dtos/ representación de salida hacia el cliente
-├── errors/ errores tipificados
-├── middlewares/ manejo de errores y rutas inexistentes
-└── seed/ datos iniciales de prueba
+├── routes/         mapean URL + verbo a un controller
+├── controllers/    capa de presentación: traducen HTTP ↔ dominio
+├── schemas/        validación de la entrada con Zod
+├── services/       lógica de negocio y orquestación de casos de uso
+├── repositories/   persistencia (en memoria en esta entrega)
+├── domain/         entidades del dominio y sus enums
+├── dtos/           representación de salida hacia el cliente
+├── errors/         errores tipificados
+├── docs/           documentación
+├── middlewares/    manejo de errores y rutas inexistentes
+└── seed/           datos iniciales de prueba
+```
 
 ### Modelo de dominio
 
@@ -78,6 +87,22 @@ conservan métodos que consultan o modifican su propio estado —
 entre el modelo anémico y el enriquecido: mover esas consultas al service
 habría implicado repetir la comparación contra la representación interna del
 estado en cada lugar que la necesite.
+
+### Manejo de errores
+
+Los controllers validan la entrada con Zod. Los services lanzan errores
+tipificados (subclases de `AppError`) que no conocen códigos HTTP. 
+Un único middleware traduce cada error a una respuesta con el formato:
+
+    { "status": "fail", "message": "...", "timestamp": "..." }
+
+`status` vale `fail` para errores 4xx y `error` para 5xx. Los errores de
+validación agregan `errores[]` con el detalle de cada campo.
+
+### Flujo asíncrono
+
+Repositories, services y controllers devuelven Promises. Los controllers
+devuelven la cadena, así Express 5 deriva cualquier rechazo al manejador de errores sin necesidad de `try/catch`.
 
 #### Diagrama de clases
 
@@ -212,4 +237,3 @@ classDiagram
 Cada repositorio mantiene un array en memoria y un contador de ids. Al
 reiniciar la aplicación o el contenedor se pierde todo lo creado durante la
 sesión; solo persisten los datos de la seed, que se cargan en cada arranque.
-

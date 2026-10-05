@@ -5,7 +5,7 @@ export class ProyectoFinalizadoError extends AppError {
     proyectoId,
     message = 'El proyecto está finalizado y no acepta nuevas colaboraciones'
   ) {
-    super(message, 'PROYECTO_FINALIZADO', 409);
+    super(message, 409);
     this.proyectoId = proyectoId;
   }
 }

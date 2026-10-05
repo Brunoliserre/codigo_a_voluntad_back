@@ -1,28 +1,24 @@
 import * as colaboracionService from '../services/colaboracion.service.js';
 import * as colaboracionDTO from '../dtos/colaboracion.dto.js';
+import { idParamsSchema } from '../schemas/id.schema.js';
+import { crearColaboracionSchema } from '../schemas/colaboracion.schema.js';
 
-export const listar = (req, res, next) => {
-  try {
-    res.status(200).json(colaboracionDTO.desdeLista(colaboracionService.listarColaboraciones()));
-  } catch (err) {
-    next(err);
-  }
-};
+// Los handlers devuelven la Promise: así Express 5 deriva al errorHandler si se rechaza
+export const listar = (req, res) =>
+  colaboracionService.listarColaboraciones().then((colaboraciones) => {
+    res.status(200).json(colaboracionDTO.desdeLista(colaboraciones));
+  });
 
-export const obtener = (req, res, next) => {
-  try {
-    const colaboracion = colaboracionService.obtenerColaboracion(Number(req.params.id));
+export const obtener = (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  return colaboracionService.obtenerColaboracion(id).then((colaboracion) => {
     res.status(200).json(colaboracionDTO.desde(colaboracion));
-  } catch (err) {
-    next(err);
-  }
+  });
 };
 
-export const crear = (req, res, next) => {
-  try {
-    const colaboracion = colaboracionService.crearColaboracion(req.body);
+export const crear = (req, res) => {
+  const datosColaboracion = crearColaboracionSchema.parse(req.body);
+  return colaboracionService.crearColaboracion(datosColaboracion).then((colaboracion) => {
     res.status(201).json(colaboracionDTO.desde(colaboracion));
-  } catch (err) {
-    next(err);
-  }
+  });
 };
