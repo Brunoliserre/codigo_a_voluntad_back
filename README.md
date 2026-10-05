@@ -109,72 +109,114 @@ devuelven la cadena, así Express 5 deriva cualquier rechazo al manejador de err
 ```mermaid
 classDiagram
     class Colectivo {
-        +number id
+        +string id
         +string nombre
         +string descripcion
-        +string ubicacion
+        +Ubicacion ubicacion
         +TipoColectivo tipoColectivo
         +Proyecto[] proyectos
-        +asignarId(id)
         +cargarProyecto(proyecto)
     }
 
+    class Ubicacion {
+        +string provinciaId
+        +string provinciaNombre
+        +string localidadId
+        +string localidadNombre
+        +string municipioId
+        +string municipioNombre
+        +esNacional() boolean
+    }
+
     class Proyecto {
-        +number id
+        +string id
         +string titulo
         +string descripcion
-        +Compromiso compromiso
-        +Modalidad[] modalidades
         +Estado estado
-        +Habilidad[] habilidades
-        +number colectivoId
+        +string colectivoId
+        +Perfil[] perfiles
         +Colaboracion[] colaboraciones
-        +asignarId(id)
+        +Logro[] logros
+        +string enlaceSistema
+        +string enlaceCodigoFuente
         +cargarColaboracion(colaboracion)
         +finalizar()
         +estaFinalizado() boolean
+        +porcentajeActual() number
+    }
+
+    class Perfil {
+        +string id
+        +string descripcion
+        +Habilidad[] habilidadesRequeridas
+        +Habilidad[] habilidadesOpcionales
+        +Compromiso compromiso
+        +Modalidad[] modalidades
+    }
+
+    class Logro {
+        +string id
+        +Date fecha
+        +number porcentajeConcrecion
+        +string descripcion
     }
 
     class Colaboradora {
-        +number id
+        +string id
         +string nombre
         +string apellido
         +string nickname
         +string cuentaGithub
         +string cuentaGitlab
         +string presentacion
-        +string datoContacto
+        +MedioDeContacto[] mediosDeContacto
+        +boolean aceptaMensajesInternos
         +Pronombre[] pronombres
         +Habilidad[] habilidades
         +Colaboracion[] colaboraciones
         +nombreVisible() string
-        +asignarId(id)
         +cargarColaboracion(colaboracion)
     }
 
     class Colaboracion {
-        +number id
+        +string id
         +Proyecto proyecto
+        +Perfil perfil
         +Colaboradora colaboradora
         +Date fechaInicio
-        +asignarId(id)
+        +boolean anonima
+    }
+
+    class MensajeInterno {
+        +string id
+        +string colectivoId
+        +string colaboradoraId
+        +string proyectoId
+        +string perfilId
+        +string contenido
+        +Date fecha
+        +boolean leido
+    }
+
+    class MedioDeContacto {
+        +TipoMedioDeContacto tipo
+        +string valor
     }
 
     class Habilidad {
-        +number id
+        +string id
         +string titulo
         +string codigo
         +string descripcion
-        +asignarId(id)
     }
 
     class Compromiso {
-        +string unidad
+        +UnidadCompromiso unidad
         +number cantidad
     }
 
     class Pronombre {
-        +string pronombre
+        +TipoPronombre pronombre
         +string otroPronombre
         +esOtroPronombre() boolean
     }
@@ -217,20 +259,42 @@ classDiagram
         OTRO
     }
 
+    class TipoMedioDeContacto {
+        <<enumeration>>
+        EMAIL
+        WHATSAPP
+        SMS
+    }
+
+    Colectivo "1" *-- "0..1" Ubicacion
     Colectivo "1" o-- "*" Proyecto : cargarProyecto()
-    Proyecto "1" *-- "1" Compromiso
-    Proyecto "*" o-- "*" Habilidad : requiere
+
+    Proyecto "1" *-- "1..*" Perfil
+    Proyecto "1" *-- "0..*" Logro
+    Perfil "1" *-- "1" Compromiso
+    Perfil "*" o-- "1..*" Habilidad : requeridas
+    Perfil "*" o-- "*" Habilidad : opcionales
+
     Colaboradora "*" o-- "*" Habilidad : posee
     Colaboradora "1" *-- "*" Pronombre
+    Colaboradora "1" *-- "0..*" MedioDeContacto
+
     Proyecto "1" o-- "*" Colaboracion : cargarColaboracion()
     Colaboradora "1" o-- "*" Colaboracion : cargarColaboracion()
+    Colaboracion "*" --> "1" Perfil
+
+    MensajeInterno "*" --> "1" Colaboradora : destinataria
+    MensajeInterno "*" --> "1" Colectivo : remitente
+    MensajeInterno "*" --> "1" Perfil : sobre
 
     Proyecto ..> Estado
-    Proyecto ..> Modalidad
+    Perfil ..> Modalidad
     Colectivo ..> TipoColectivo
     Compromiso ..> UnidadCompromiso
     Pronombre ..> TipoPronombre
+    MedioDeContacto ..> TipoMedioDeContacto
 ```
+
 
 ### Persistencia
 
