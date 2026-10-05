@@ -1,21 +1,21 @@
 let colectivos = [];
 let nextId = 1;
 
-export const findAll = () => Promise.resolve([...colectivos]);
+export const findAll = async () => [...colectivos];
 
-export const findById = (id) => Promise.resolve(colectivos.find((c) => c.id === id) ?? null);
+export const findById = async (id) => colectivos.find((c) => c.id === id) ?? null;
 
-export const save = (colectivo) => {
+export const save = async (colectivo) => {
   if (colectivo.id === null) {
     colectivo.asignarId(nextId++);
     colectivos.push(colectivo);
   }
-  return Promise.resolve(colectivo);
+  return colectivo;
 };
 
 export const cargarDatosIniciales = (datosIniciales) => {
   colectivos = [...datosIniciales];
-  nextId = colectivos.length + 1;
+  nextId = Math.max(0, ...colectivos.map((c) => c.id)) + 1;
 };
 
 export const _reset = () => {

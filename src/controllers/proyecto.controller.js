@@ -3,31 +3,28 @@ import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import { idParamsSchema } from '../schemas/id.schema.js';
 import { crearProyectoSchema, actualizarProyectoSchema } from '../schemas/proyecto.schema.js';
 
-// Los handlers devuelven la Promise: así Express 5 deriva al errorHandler si se rechaza
-export const listar = (req, res) =>
-  proyectoService.listarProyectos().then((proyectos) => {
-    res.status(200).json(proyectoDTO.desdeLista(proyectos));
-  });
-
-export const obtener = (req, res) => {
-  const { id } = idParamsSchema.parse(req.params);
-  return proyectoService.obtenerProyecto(id).then((proyecto) => {
-    res.status(200).json(proyectoDTO.desde(proyecto));
-  });
+export const listar = async (req, res) => {
+  const proyectos = await proyectoService.listarProyectos();
+  res.status(200).json(proyectoDTO.desdeLista(proyectos));
 };
 
-export const crear = (req, res) => {
+export const obtener = async (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const proyecto = await proyectoService.obtenerProyecto(id);
+  res.status(200).json(proyectoDTO.desde(proyecto));
+};
+
+export const crear = async (req, res) => {
   const datosProyecto = crearProyectoSchema.parse(req.body);
-  return proyectoService.crearProyecto(datosProyecto).then((proyecto) => {
-    res.status(201).json(proyectoDTO.desde(proyecto));
-  });
+  const proyecto = await proyectoService.crearProyecto(datosProyecto);
+  res.status(201).json(proyectoDTO.desde(proyecto));
 };
 
-export const actualizar = (req, res) => {
+export const actualizar = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
+  // Por ahora la única actualización admitida es { estado: 'FINALIZADO' }
   actualizarProyectoSchema.parse(req.body);
 
-  return proyectoService.finalizarProyecto(id).then((proyecto) => {
-    res.status(200).json(proyectoDTO.desde(proyecto));
-  });
+  const proyecto = await proyectoService.finalizarProyecto(id);
+  res.status(200).json(proyectoDTO.desde(proyecto));
 };

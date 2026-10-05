@@ -8,42 +8,41 @@ import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
-export const obtenerColaboracion = (id) =>
-  colaboracionesRepo.findById(id).then((colaboracion) => {
-    if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`);
-    return colaboracion;
-  });
+export const obtenerColaboracion = async (id) => {
+  const colaboracion = await colaboracionesRepo.findById(id);
+  if (!colaboracion) throw new NotFoundError(`No existe la colaboración con el id ${id}`);
+  return colaboracion;
+};
 
-export const crearColaboracion = ({ proyectoId, colaboradoraId }) =>
-  // En secuencia (y no con Promise.all): si no existen ni el proyecto ni la colaboradora,
-  // siempre se informa primero el proyecto, sin depender del timing.
-  proyectoService.obtenerProyecto(proyectoId).then((proyecto) =>
-    colaboradoraService.obtenerColaboradora(colaboradoraId).then((colaboradora) => {
-      if (proyecto.estaFinalizado()) {
-        throw new ProyectoFinalizadoError(proyecto.id);
-      }
+export const crearColaboracion = async ({ proyectoId, colaboradoraId }) => {
+  const proyecto = await proyectoService.obtenerProyecto(proyectoId);
+  const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
 
-      const tieneHabilidad = proyecto.habilidades.some((hp) =>
-        colaboradora.habilidades.some((hc) => hc.codigo === hp.codigo)
-      );
-      if (!tieneHabilidad) {
-        throw new HabilidadIncompatibleError(proyecto.habilidades);
-      }
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(proyecto.id);
+  }
 
-      const colaboracion = new Colaboracion({ proyecto, colaboradora });
-      return colaboracionesRepo
-        .save(colaboracion)
-        .then(() => {
-          proyecto.cargarColaboracion(colaboracion);
-          return proyectoService.guardar(proyecto);
-        })
-        .then(() => {
-          colaboradora.cargarColaboracion(colaboracion);
-          return colaboradoraService.guardar(colaboradora);
-        })
-        .then(() => colaboracion);
-    })
+  const tieneHabilidad = proyecto.habilidades.some((hp) =>
+    colaboradora.habilidades.some((hc) => hc.codigo === hp.codigo)
   );
 
-export const obtenerContacto = (id) =>
-  obtenerColaboracion(id).then((colaboracion) => colaboracion.colaboradora.datoContacto);
+  if (!tieneHabilidad) {
+    throw new HabilidadIncompatibleError(proyecto.habilidades);
+  }
+
+  const colaboracion = new Colaboracion({ proyecto, colaboradora });
+  await colaboracionesRepo.save(colaboracion);
+
+  proyecto.cargarColaboracion(colaboracion);
+  await proyectoService.guardar(proyecto);
+
+  colaboradora.cargarColaboracion(colaboracion);
+  await colaboradoraService.guardar(colaboradora);
+
+  return colaboracion;
+};
+
+export const obtenerContacto = async (id) => {
+  const colaboracion = await obtenerColaboracion(id);
+  return colaboracion.colaboradora.datoContacto;
+};
