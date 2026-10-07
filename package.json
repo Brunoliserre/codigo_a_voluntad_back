@@ -17,6 +17,7 @@
   "type": "module",
   "dependencies": {
     "express": "^5.2.1",
+    "mongoose": "^9.11.1",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "yaml": "^2.9.1",
