@@ -40,3 +40,5 @@ export const enumDe = (constantes) => {
       issue.input === undefined ? 'Es obligatorio' : `Debe ser uno de: ${valores.join(', ')}`,
   });
 };
+
+export const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');

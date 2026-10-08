@@ -1,30 +1,27 @@
 import { z } from 'zod';
+import { objectIdSchema } from './comunes.schema.js';
+import { TipoMedioDeContacto } from '../domain/colaboradora/tipo-medio-de-contacto.js';
 import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
-import { enumDe, listaDeIds, textoOpcional, textoRequerido } from './comunes.schema.js';
 
-// Los objetos anidados también son strict: strictObject solo protege el nivel donde se declara
-const pronombreSchema = z.strictObject({
-  pronombre: enumDe(TipoPronombre),
-  otroPronombre: textoOpcional(),
+const medioDeContactoSchema = z.strictObject({
+  tipo: z.enum(Object.values(TipoMedioDeContacto)),
+  valor: z.string().min(1),
 });
 
-export const crearColaboradoraSchema = z
-  .strictObject({
-    nickname: textoOpcional(),
-    nombre: textoOpcional(),
-    apellido: textoOpcional(),
-    cuentaGithub: textoOpcional(),
-    cuentaGitlab: textoOpcional(),
-    presentacion: textoOpcional(),
-    datoContacto: textoRequerido(),
-    pronombres: z.array(pronombreSchema, 'Debe ser una lista').default([]),
-    habilidadIds: listaDeIds().default([]),
-  })
-  // Regla entre campos: se identifica con un nickname, o con nombre y apellido.
-  // "when" hace que corra aunque otros campos tengan errores, para informar todos los errores juntos
-  // (es seguro porque la regla solo mira si los valores existen, no su tipo).
-  .refine(({ nickname, nombre, apellido }) => Boolean(nickname || (nombre && apellido)), {
-    error: 'Se requiere al menos un nickname o un nombre y apellido',
-    path: ['nickname'],
-    when: () => true,
-  });
+const pronombreSchema = z.strictObject({
+  pronombre: z.enum(Object.values(TipoPronombre)),
+  otroPronombre: z.string().min(1).optional(),
+});
+
+export const crearColaboradoraSchema = z.strictObject({
+  nombre: z.string().min(1).optional(),
+  apellido: z.string().min(1).optional(),
+  nickname: z.string().min(1).optional(),
+  cuentaGithub: z.string().min(1).optional(),
+  cuentaGitlab: z.string().min(1).optional(),
+  presentacion: z.string().min(1).optional(),
+  mediosDeContacto: z.array(medioDeContactoSchema).default([]),
+  aceptaMensajesInternos: z.boolean().default(false),
+  pronombres: z.array(pronombreSchema).default([]),
+  habilidadIds: z.array(objectIdSchema).default([]),
+});

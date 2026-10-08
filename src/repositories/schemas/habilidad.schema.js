@@ -6,4 +6,4 @@ const habilidadSchema = new mongoose.Schema({
   descripcion: { type: String, required: true },
 });
 
-export const HabilidadModel = mongoose.model('Habilidad', habilidadSchema);
+export const HabilidadModel = mongoose.model('Habilidad', habilidadSchema, 'habilidades');
