@@ -1,27 +1,42 @@
 import { z } from 'zod';
-import { objectIdSchema } from './comunes.schema.js';
+import { enumDe, listaDeIds, textoOpcional, textoRequerido } from './comunes.schema.js';
 import { TipoMedioDeContacto } from '../domain/colaboradora/tipo-medio-de-contacto.js';
 import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
 
 const medioDeContactoSchema = z.strictObject({
-  tipo: z.enum(Object.values(TipoMedioDeContacto)),
-  valor: z.string().min(1),
+  tipo: enumDe(TipoMedioDeContacto),
+  valor: textoRequerido(),
 });
 
 const pronombreSchema = z.strictObject({
-  pronombre: z.enum(Object.values(TipoPronombre)),
-  otroPronombre: z.string().min(1).optional(),
+  pronombre: enumDe(TipoPronombre),
+  otroPronombre: textoOpcional(),
 });
 
-export const crearColaboradoraSchema = z.strictObject({
-  nombre: z.string().min(1).optional(),
-  apellido: z.string().min(1).optional(),
-  nickname: z.string().min(1).optional(),
-  cuentaGithub: z.string().min(1).optional(),
-  cuentaGitlab: z.string().min(1).optional(),
-  presentacion: z.string().min(1).optional(),
-  mediosDeContacto: z.array(medioDeContactoSchema).default([]),
-  aceptaMensajesInternos: z.boolean().default(false),
-  pronombres: z.array(pronombreSchema).default([]),
-  habilidadIds: z.array(objectIdSchema).default([]),
-});
+export const crearColaboradoraSchema = z
+  .strictObject({
+    nombre: textoOpcional(),
+    apellido: textoOpcional(),
+    nickname: textoOpcional(),
+    cuentaGithub: textoOpcional(),
+    cuentaGitlab: textoOpcional(),
+    presentacion: textoOpcional(),
+    mediosDeContacto: z.array(medioDeContactoSchema).default([]),
+    aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
+    pronombres: z.array(pronombreSchema).default([]),
+    habilidadIds: listaDeIds().default([]),
+  })
+  // Una colaboradora se identifica con un nickname o con nombre y apellido completos.
+  // Es una regla entre campos, así que no puede vivir en ninguno de ellos por separado.
+  .superRefine((datos, ctx) => {
+    const tieneNickname = Boolean(datos.nickname);
+    const tieneNombreCompleto = Boolean(datos.nombre && datos.apellido);
+
+    if (!tieneNickname && !tieneNombreCompleto) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nickname'],
+        message: 'Se requiere al menos un nickname o un nombre y apellido',
+      });
+    }
+  });
