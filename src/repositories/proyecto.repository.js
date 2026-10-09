@@ -1,21 +1,21 @@
 let proyectos = [];
 let nextId = 1;
 
-export const findAll = () => Promise.resolve([...proyectos]);
+export const findAll = async () => [...proyectos];
 
-export const findById = (id) => Promise.resolve(proyectos.find((p) => p.id === id) ?? null);
+export const findById = async (id) => proyectos.find((p) => p.id === id) ?? null;
 
-export const save = (proyecto) => {
+export const save = async (proyecto) => {
   if (proyecto.id === null) {
     proyecto.asignarId(nextId++);
     proyectos.push(proyecto);
   }
-  return Promise.resolve(proyecto);
+  return proyecto;
 };
 
 export const cargarDatosIniciales = (datosIniciales) => {
   proyectos = [...datosIniciales];
-  nextId = proyectos.length + 1;
+  nextId = Math.max(0, ...proyectos.map((p) => p.id)) + 1;
 };
 
 export const _reset = () => {

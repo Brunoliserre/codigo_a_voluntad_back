@@ -3,6 +3,7 @@ import * as habilidadService from '../../src/services/habilidad.service';
 import * as habilidadRepo from '../../src/repositories/habilidad.repository';
 import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError';
 import { NotFoundError } from '../../src/errors/NotFoundError';
+import { HabilidadDuplicadaError } from '../../src/errors/HabilidadDuplicadaError';
 
 beforeEach(() => {
   habilidadRepo._reset();
@@ -24,7 +25,7 @@ describe('crearHabilidad', () => {
 
     await expect(
       habilidadService.crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
-    ).rejects.toThrow(DatosInvalidosError);
+    ).rejects.toThrow(HabilidadDuplicadaError);
   });
 
   test('obtengo la habilidad por id', async () => {
