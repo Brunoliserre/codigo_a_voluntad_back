@@ -9,7 +9,11 @@ export const desde = (colaboradora) => ({
   cuentaGithub: colaboradora.cuentaGithub,
   cuentaGitlab: colaboradora.cuentaGitlab,
   presentacion: colaboradora.presentacion,
-  datoContacto: colaboradora.datoContacto,
+  aceptaMensajesInternos: colaboradora.aceptaMensajesInternos,
+  mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({
+    tipo: m.tipo,
+    valor: m.valor,
+  })),
   pronombres: colaboradora.pronombres.map((p) => ({
     pronombre: p.pronombre,
     otroPronombre: p.otroPronombre,
@@ -19,6 +23,8 @@ export const desde = (colaboradora) => ({
     id: c.id,
     proyectoId: c.proyecto.id,
     proyectoTitulo: c.proyecto.titulo,
+    perfilDescripcion: c.perfil?.descripcion ?? null,
+    anonima: c.anonima,
     fechaInicio: c.fechaInicio.toISOString(),
   })),
 });

@@ -16,21 +16,14 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
-// Id de otro recurso (ej: colectivoId): un entero positivo obligatorio.
 export const idRequerido = () =>
   z
-    .number({
-      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un número'),
+    .string({
+      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un texto'),
     })
-    .int('Debe ser un número entero')
-    .positive('Debe ser mayor a 0');
+    .regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
 
-// Lista de ids de otros recursos (ej: habilidadIds): enteros positivos y sin repetidos.
-// Los repetidos se rechazan acá porque el service los interpretaría como ids inexistentes.
-export const listaDeIds = () =>
-  z
-    .array(idRequerido(), 'Debe ser una lista')
-    .refine((ids) => new Set(ids).size === ids.length, 'No puede tener ids repetidos');
+export const listaDeIds = () => z.array(idRequerido(), 'Debe ser una lista');
 
 // Enum construido a partir de las constantes del dominio (ej: TipoColectivo), para tener una única fuente de verdad.
 export const enumDe = (constantes) => {

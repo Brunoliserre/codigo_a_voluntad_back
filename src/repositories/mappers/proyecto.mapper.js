@@ -1,7 +1,7 @@
 import { Proyecto } from '../../domain/proyecto/proyecto.js';
 import { Perfil } from '../../domain/perfil/perfil.js';
 import { Compromiso } from '../../domain/compromiso/compromiso.js';
-import { Logro } from '../../domain/logro/logro.js';
+import { Logro } from '../../domain/proyecto/logro.js';
 import { aEntidad as habilidadAEntidad } from './habilidad.mapper.js';
 
 export const aDocumento = (proyecto) => ({
