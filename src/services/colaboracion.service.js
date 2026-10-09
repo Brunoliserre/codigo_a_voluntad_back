@@ -43,16 +43,20 @@ export const crearColaboracion = async ({
   const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
   await colaboracionesRepo.save(colaboracion);
 
-  proyecto.cargarColaboracion(colaboracion);
-  await proyectoService.guardar(proyecto);
-
-  colaboradora.cargarColaboracion(colaboracion);
-  await colaboradoraService.guardar(colaboradora);
-
   return colaboracion;
 };
 
 export const obtenerContacto = async (id) => {
   const colaboracion = await obtenerColaboracion(id);
-  return colaboracion.colaboradora.datoContacto;
+  return colaboracion.colaboradora.mediosDeContacto;
+};
+
+export const listarPorProyecto = async (proyectoId) => {
+  await proyectoService.obtenerProyecto(proyectoId);
+  return colaboracionesRepo.findByProyectoId(proyectoId);
+};
+
+export const listarPorColaboradora = async (colaboradoraId) => {
+  await colaboradoraService.obtenerColaboradora(colaboradoraId);
+  return colaboracionesRepo.findByColaboradora(colaboradoraId);
 };

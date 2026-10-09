@@ -12,6 +12,7 @@ export const aDocumento = (proyecto) => ({
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
   perfiles: proyecto.perfiles.map((p) => ({
+    ...(p.id && { _id: p.id }),
     descripcion: p.descripcion,
     compromiso: { unidad: p.compromiso.unidad, cantidad: p.compromiso.cantidad },
     modalidades: p.modalidades,
@@ -19,6 +20,7 @@ export const aDocumento = (proyecto) => ({
     habilidadesOpcionalesIds: p.habilidadesOpcionales.map((h) => h.id),
   })),
   logros: proyecto.logros.map((l) => ({
+    ...(l.id && { _id: l.id }),
     descripcion: l.descripcion,
     porcentajeConcrecion: l.porcentajeConcrecion,
     fecha: l.fecha,

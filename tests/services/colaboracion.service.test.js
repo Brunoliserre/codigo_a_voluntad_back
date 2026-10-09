@@ -91,21 +91,6 @@ describe('crearColaboracion', () => {
     expect(colaboracion.anonima).toBe(false);
   });
 
-  test('registra la colaboración en el proyecto y en la colaboradora', async () => {
-    const proyecto = crearProyecto();
-    const colaboradora = crearColaboradora();
-    dadoQueExisten(proyecto, colaboradora);
-
-    const colaboracion = await crear();
-
-    expect(proyecto.colaboraciones).toHaveLength(1);
-    expect(proyecto.colaboraciones[0]).toBe(colaboracion);
-    expect(colaboradora.colaboraciones).toHaveLength(1);
-    expect(colaboradora.colaboraciones[0]).toBe(colaboracion);
-    expect(proyectoService.guardar).toHaveBeenCalledWith(proyecto);
-    expect(colaboradoraService.guardar).toHaveBeenCalledWith(colaboradora);
-  });
-
   test('crea la colaboración como anónima cuando se pide', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
 
