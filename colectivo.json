@@ -1,0 +1,16 @@
+// Colección: Colectivo
+
+{
+  "_id": "507f1f77bcf86cd799433211",
+  "nombre": "Sonrisas",
+  "descripcion": "Fundación ABC",
+  "ubicacion": {
+    "provinciaId": "02",
+    "provinciaNombre": "Ciudad Autónoma de Buenos Aires",
+    "localidadId": "0208401002",
+    "localidadNombre": "Saavedra",
+    "municipioId": "022084",
+    "municipioNombre": "Comuna 12"
+  },
+  "tipoColectivo": "FUNDACION"
+}
