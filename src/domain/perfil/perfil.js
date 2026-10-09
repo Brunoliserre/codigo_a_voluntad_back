@@ -15,6 +15,11 @@ export class Perfil {
     this.habilidadesOpcionales = habilidadesOpcionales;
   }
 
+  esCubiertoPor(colaboradora) {
+    const codigos = colaboradora.habilidades.map((hab) => hab.codigo);
+    return this.habilidadesRequeridas.some((req => codigos.includes(req.codigo)))
+  }
+  
   asignarId(id) {
     this.id = id;
   }

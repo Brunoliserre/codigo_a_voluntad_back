@@ -6,13 +6,6 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
 
-// Una sola definición de "encajar en un perfil", compartida con las búsquedas:
-// alcanza con tener al menos una de las habilidades requeridas.
-export const encajaEnPerfil = (colaboradora, perfil) =>
-  perfil.habilidadesRequeridas.some((hr) =>
-    colaboradora.habilidades.some((h) => h.codigo === hr.codigo)
-  );
-
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
 export const obtenerColaboracion = async (id) => {
@@ -43,7 +36,7 @@ export const crearColaboracion = async ({
     throw new ProyectoFinalizadoError(proyecto.id);
   }
 
-  if (!encajaEnPerfil(colaboradora, perfil)) {
+  if (!perfil.esCubiertoPor(colaboradora)) {
     throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
   }
 

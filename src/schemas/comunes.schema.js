@@ -23,7 +23,10 @@ export const idRequerido = () =>
     })
     .regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
 
-export const listaDeIds = () => z.array(idRequerido(), 'Debe ser una lista');
+export const listaDeIds = () =>
+  z
+    .array(idRequerido(), { error: 'Debe ser una lista' })
+    .refine((ids) => new Set(ids).size === ids.length, 'No puede tener ids repetidos');
 
 // Enum construido a partir de las constantes del dominio (ej: TipoColectivo), para tener una única fuente de verdad.
 export const enumDe = (constantes) => {
