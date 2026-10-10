@@ -1,11 +1,28 @@
 import * as colaboradoraService from '../services/colaboradora.service.js';
 import * as colaboradoraDTO from '../dtos/colaboradora.dto.js';
 import { idParamsSchema } from '../schemas/id.schema.js';
-import { crearColaboradoraSchema } from '../schemas/colaboradora.schema.js';
+import {
+  crearColaboradoraSchema,
+  buscarColaboradorasQuerySchema,
+} from '../schemas/colaboradora.schema.js';
 
-export const listar = async (req, res) => {
-  const colaboradoras = await colaboradoraService.listarColaboradoras();
-  res.status(200).json(colaboradoraDTO.desdeLista(colaboradoras));
+export const listar = async (req, res, next) => {
+  try {
+    const { proyectoId, perfilId } = buscarColaboradorasQuerySchema.parse(req.query);
+
+    if (proyectoId && perfilId) {
+      const candidatas = await colaboradoraService.buscarPotencialesParaPerfil(
+        proyectoId,
+        perfilId
+      );
+      return res.status(200).json(colaboradoraDTO.desdeLista(candidatas));
+    }
+
+    const colaboradoras = await colaboradoraService.listarColaboradoras();
+    res.status(200).json(colaboradoraDTO.desdeLista(colaboradoras));
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const obtener = async (req, res) => {

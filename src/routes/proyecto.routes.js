@@ -82,4 +82,16 @@ router.get('/:id', proyectoController.obtener);
 router.post('/', proyectoController.crear);
 router.patch('/:id', proyectoController.actualizar);
 
+// Rutas de perfiles
+router.get('/:id/perfiles', proyectoController.listarPerfiles);
+router.get('/:id/perfiles/:perfilId', proyectoController.obtenerPerfil);
+router.post('/:id/perfiles', proyectoController.agregarPerfil);
+router.delete('/:id/perfiles/:perfilId', proyectoController.eliminarPerfil);
+
+// Rutas de logros
+router.get('/:id/logros', proyectoController.listarLogros);
+router.post('/:id/logros', proyectoController.agregarLogro);
+router.delete('/:id/logros/:logroId', proyectoController.eliminarLogro);
+
+
 export default router;

@@ -17,3 +17,7 @@ export const crearProyectoSchema = z.strictObject({
 export const actualizarProyectoSchema = z.strictObject({
   estado: z.literal(Estado.FINALIZADO),
 });
+
+export const buscarProyectosQuerySchema = z.strictObject({
+  colaboradoraId: idRequerido().optional(),
+});

@@ -45,6 +45,14 @@ export class Proyecto {
     this.perfiles = this.perfiles.filter((p) => p.id !== perfilId);
   }
 
+  buscarLogro(logroId) {
+  return this.logros.find((l) => l.id === logroId) ?? null;
+  }
+
+  quitarLogro(logroId) {
+  this.logros = this.logros.filter((l) => l.id !== logroId);
+  }
+
   cargarLogro(logro) {
     this.logros.push(logro);
   }

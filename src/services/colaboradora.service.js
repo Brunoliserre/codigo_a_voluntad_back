@@ -1,5 +1,6 @@
 import * as colaboradorasRepo from '../repositories/colaboradora.repository.js';
 import * as habilidadService from './habilidad.service.js';
+import * as proyectoService from './proyecto.service.js';
 import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
 import { Pronombre } from '../domain/colaboradora/pronombre.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
@@ -22,6 +23,13 @@ export const crearColaboradora = async ({ habilidadIds = [], pronombres = [], ..
   });
 
   return colaboradorasRepo.save(colaboradora);
+};
+
+export const buscarPotencialesParaPerfil = async (proyectoId, perfilId) => {
+  const perfil = await proyectoService.obtenerPerfil(proyectoId, perfilId);
+  const colaboradoras = await colaboradorasRepo.findAll();
+
+  return colaboradoras.filter((c) => perfil.esCubiertoPor(c));
 };
 
 export const guardar = async (colaboradora) => colaboradorasRepo.save(colaboradora);
