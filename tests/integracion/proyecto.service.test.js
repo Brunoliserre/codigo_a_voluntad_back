@@ -1,20 +1,27 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as proyectoService from '../../src/services/proyecto.service.js';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
+
+const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
 
 let colectivo;
+let react;
+
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
 
 beforeEach(async () => {
-  proyectosRepo._reset();
-  colectivosRepo._reset();
-  habilidadesRepo._reset();
+  await limpiarColecciones();
+
+  react = await habilidadService.crearHabilidad({
+    titulo: 'Desarrollo Web React',
+    descripcion: 'React',
+  });
 
   colectivo = await colectivoService.crearColectivo({
     nombre: 'Almas Caritativas',
@@ -23,12 +30,20 @@ beforeEach(async () => {
   });
 });
 
+const datosPerfil = (extra = {}) => ({
+  descripcion: 'Desarrollo del frontend',
+  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+  modalidades: ['GRATUITA'],
+  habilidadesRequeridasIds: [react.id],
+  habilidadesOpcionalesIds: [],
+  ...extra,
+});
+
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-  modalidades: ['GRATUITA'],
   colectivoId: colectivo.id,
+  perfiles: [datosPerfil()],
   ...extra,
 });
 
@@ -36,50 +51,49 @@ describe('crearProyecto', () => {
   test('crea un proyecto con los datos indicados', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(proyecto.id).toBe(1);
+    expect(proyecto.id).toMatch(/^[0-9a-f]{24}$/);
     expect(proyecto.titulo).toBe('Sitio web institucional');
     expect(proyecto.estado).toBe(Estado.ACTIVO);
     expect(proyecto.colectivoId).toBe(colectivo.id);
   });
 
-  test('carga el proyecto en el colectivo', async () => {
+  test('un proyecto nuevo arranca sin logros y con cero por ciento de avance', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(colectivo.proyectos).toEqual([proyecto]);
+    expect(proyecto.logros).toEqual([]);
+    expect(proyecto.porcentajeActual()).toBe(0);
   });
 
-  test('asocia las habilidades indicadas por id', async () => {
-    const react = await habilidadService.crearHabilidad({
-      titulo: 'Desarrollo Web React',
-      descripcion: 'React',
-    });
+  test('crea los perfiles con sus habilidades requeridas', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    const proyecto = await proyectoService.crearProyecto(
-      datosProyecto({ habilidadIds: [react.id] })
-    );
-
-    expect(proyecto.habilidades).toEqual([react]);
+    expect(proyecto.perfiles).toHaveLength(1);
+    expect(proyecto.perfiles[0].id).toMatch(/^[0-9a-f]{24}$/);
+    expect(proyecto.perfiles[0].habilidadesRequeridas).toEqual([react]);
   });
 
   test('falla si el colectivo no existe', async () => {
-    await expect(proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).rejects.toThrow(
-      NotFoundError
-    );
+    await expect(
+      proyectoService.crearProyecto(datosProyecto({ colectivoId: ID_INEXISTENTE }))
+    ).rejects.toThrow(NotFoundError);
   });
 
-  test('si no existen ni el colectivo ni las habilidades, informa primero el colectivo', async () => {
-    await expect(
-      proyectoService.crearProyecto(datosProyecto({ colectivoId: 99, habilidadIds: [99] }))
-    ).rejects.toThrow(NotFoundError);
+  test('falla si una habilidad de un perfil no existe', async () => {
+    const datos = datosProyecto({
+      perfiles: [datosPerfil({ habilidadesRequeridasIds: [ID_INEXISTENTE] })],
+    });
+
+    await expect(proyectoService.crearProyecto(datos)).rejects.toThrow();
   });
 });
 
 describe('finalizarProyecto', () => {
   test('marca el proyecto como finalizado', async () => {
-    const proyecto = await proyectoService.crearProyecto(datosProyecto());
+    const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    await proyectoService.finalizarProyecto(proyecto.id);
+    await proyectoService.finalizarProyecto(creado.id);
 
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
     expect(proyecto.estaFinalizado()).toBe(true);
   });
 
@@ -93,7 +107,7 @@ describe('finalizarProyecto', () => {
   });
 
   test('lanza NotFoundError si el proyecto no existe', async () => {
-    await expect(proyectoService.finalizarProyecto(99)).rejects.toThrow(NotFoundError);
+    await expect(proyectoService.finalizarProyecto(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -101,11 +115,11 @@ describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(await proyectoService.obtenerProyecto(creado.id)).toBe(creado);
+    expect((await proyectoService.obtenerProyecto(creado.id)).id).toBe(creado.id);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(proyectoService.obtenerProyecto(99)).rejects.toThrow(NotFoundError);
+    await expect(proyectoService.obtenerProyecto(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -120,6 +134,7 @@ describe('listarProyectos', () => {
 
     const proyectos = await proyectoService.listarProyectos();
 
-    expect(proyectos.map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
+    expect(proyectos).toHaveLength(2);
+    expect(proyectos.map((proyecto) => proyecto.titulo).sort()).toEqual(['Dos', 'Uno']);
   });
 });

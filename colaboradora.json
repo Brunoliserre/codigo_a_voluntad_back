@@ -1,0 +1,30 @@
+{
+  "_id": "507f1f77bcf86cd799433211",
+  "nombre": "Juan",
+  "apellido": "Pérez",
+  "nickname": "Juancitoperez",
+  "cuentaGithub": "juanpe12",
+  "cuentaGitlab": "pepe12",
+  "presentacion": "Estudiante de Ing. en Sistemas de la Información UTN.BA",
+  "mediosDeContacto": [
+    {
+      "tipo": "SMS",
+      "valor": "+541123324212"
+    },
+    {
+      "tipo": "EMAIL",
+      "valor": "juanpe@gmail.com"
+    }
+  ],
+  "aceptaMensajesInternos": false,
+  "pronombres": [
+    {
+      "pronombre": "EL",
+      "otroPronombre": null
+    }
+  ],
+  "habilidadIds": [
+    "50121f77bcf86cd799433211",
+    "507f1f77bcf86cd799433211"
+  ]
+}

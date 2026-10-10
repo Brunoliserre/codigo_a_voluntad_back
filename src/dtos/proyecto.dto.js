@@ -1,21 +1,42 @@
+// src/dtos/proyecto.dto.js
 import * as habilidadDTO from './habilidad.dto.js';
+
+const perfilADTO = (perfil) => ({
+  id: perfil.id,
+  descripcion: perfil.descripcion,
+  compromiso: {
+    unidad: perfil.compromiso.unidad,
+    cantidad: perfil.compromiso.cantidad,
+  },
+  modalidades: perfil.modalidades,
+  habilidadesRequeridas: habilidadDTO.desdeLista(perfil.habilidadesRequeridas),
+  habilidadesOpcionales: habilidadDTO.desdeLista(perfil.habilidadesOpcionales),
+});
+
+const logroADTO = (logro) => ({
+  id: logro.id,
+  descripcion: logro.descripcion,
+  porcentajeConcrecion: logro.porcentajeConcrecion,
+  fecha: logro.fecha.toISOString(),
+});
 
 export const desde = (proyecto) => ({
   id: proyecto.id,
   titulo: proyecto.titulo,
   descripcion: proyecto.descripcion,
   estado: proyecto.estado,
-  modalidades: proyecto.modalidades,
-  compromiso: proyecto.compromiso
-    ? { unidad: proyecto.compromiso.unidad, cantidad: proyecto.compromiso.cantidad }
-    : null,
   colectivoId: proyecto.colectivoId,
-  habilidades: habilidadDTO.desdeLista(proyecto.habilidades),
+  enlaceSistema: proyecto.enlaceSistema,
+  enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
+  porcentajeActual: proyecto.porcentajeActual(),
+  perfiles: proyecto.perfiles.map(perfilADTO),
+  logros: proyecto.logros.map(logroADTO),
   colaboraciones: proyecto.colaboraciones.map((c) => ({
     id: c.id,
-    colaboradoraId: c.colaboradora.id,
-    nombreVisible: c.colaboradora.nombreVisible,
-    datoContacto: c.colaboradora.datoContacto,
+    perfilId: c.perfil?.id ?? null,
+    colaboradora: c.anonima
+      ? null
+      : { id: c.colaboradora.id, nombreVisible: c.colaboradora.nombreVisible },
     fechaInicio: c.fechaInicio.toISOString(),
   })),
 });

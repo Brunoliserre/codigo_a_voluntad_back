@@ -14,35 +14,49 @@ export const obtenerColaboracion = async (id) => {
   return colaboracion;
 };
 
-export const crearColaboracion = async ({ proyectoId, colaboradoraId }) => {
+export const crearColaboracion = async ({
+  proyectoId,
+  perfilId,
+  colaboradoraId,
+  anonima = false,
+}) => {
+  // En secuencia (y no con Promise.all): si no existen ni el proyecto ni la colaboradora,
+  // siempre se informa primero el proyecto, sin depender del timing.
   const proyecto = await proyectoService.obtenerProyecto(proyectoId);
   const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
+
+  const perfil = proyecto.buscarPerfil(perfilId);
+  if (!perfil) {
+    throw new NotFoundError(
+      `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
+    );
+  }
 
   if (proyecto.estaFinalizado()) {
     throw new ProyectoFinalizadoError(proyecto.id);
   }
 
-  const tieneHabilidad = proyecto.habilidades.some((hp) =>
-    colaboradora.habilidades.some((hc) => hc.codigo === hp.codigo)
-  );
-
-  if (!tieneHabilidad) {
-    throw new HabilidadIncompatibleError(proyecto.habilidades);
+  if (!perfil.esCubiertoPor(colaboradora)) {
+    throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
   }
 
-  const colaboracion = new Colaboracion({ proyecto, colaboradora });
+  const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
   await colaboracionesRepo.save(colaboracion);
-
-  proyecto.cargarColaboracion(colaboracion);
-  await proyectoService.guardar(proyecto);
-
-  colaboradora.cargarColaboracion(colaboracion);
-  await colaboradoraService.guardar(colaboradora);
 
   return colaboracion;
 };
 
 export const obtenerContacto = async (id) => {
   const colaboracion = await obtenerColaboracion(id);
-  return colaboracion.colaboradora.datoContacto;
+  return colaboracion.colaboradora.mediosDeContacto;
+};
+
+export const listarPorProyecto = async (proyectoId) => {
+  await proyectoService.obtenerProyecto(proyectoId);
+  return colaboracionesRepo.findByProyectoId(proyectoId);
+};
+
+export const listarPorColaboradora = async (colaboradoraId) => {
+  await colaboradoraService.obtenerColaboradora(colaboradoraId);
+  return colaboracionesRepo.findByColaboradora(colaboradoraId);
 };

@@ -3,10 +3,13 @@ import { crearColaboradoraSchema } from '../../src/schemas/colaboradora.schema.j
 
 const MENSAJE_IDENTIFICACION = 'Se requiere al menos un nickname o un nombre y apellido';
 
+const ID_A = '507f1f77bcf86cd799439011';
+const ID_B = '507f191e810c19729de860ea';
+
 const datosColaboradora = (extra = {}) => ({
   nickname: 'superDev123',
-  datoContacto: 'superdev@mail.com',
-  habilidadIds: [1],
+  mediosDeContacto: [{ tipo: 'EMAIL', valor: 'superdev@mail.com' }],
+  habilidadIds: [ID_A],
   ...extra,
 });
 
@@ -21,6 +24,7 @@ describe('crearColaboradoraSchema', () => {
     expect(crearColaboradoraSchema.parse(datosColaboradora())).toEqual({
       ...datosColaboradora(),
       pronombres: [],
+      aceptaMensajesInternos: false,
     });
   });
 
@@ -33,7 +37,7 @@ describe('crearColaboradoraSchema', () => {
     expect(colaboradora.apellido).toBe('Pérez');
   });
 
-  test('acepta todos los campos opcionales y pronombres', () => {
+  test('acepta todos los campos opcionales', () => {
     const datos = datosColaboradora({
       nombre: 'Ana',
       apellido: 'Pérez',
@@ -41,19 +45,27 @@ describe('crearColaboradoraSchema', () => {
       cuentaGitlab: 'anaperez',
       presentacion: 'Backend con ganas de colaborar',
       pronombres: [{ pronombre: 'ELLA' }, { pronombre: 'OTRO', otroPronombre: 'Xe' }],
+      mediosDeContacto: [
+        { tipo: 'EMAIL', valor: 'ana@mail.com' },
+        { tipo: 'WHATSAPP', valor: '1122334455' },
+      ],
+      habilidadIds: [ID_A, ID_B],
+      aceptaMensajesInternos: true,
     });
 
     expect(crearColaboradoraSchema.parse(datos)).toEqual(datos);
   });
 
-  test('si se omiten, pronombres y habilidadIds quedan como listas vacías', () => {
-    const colaboradora = crearColaboradoraSchema.parse({
-      nickname: 'superDev123',
-      datoContacto: 'superdev@mail.com',
-    });
+  test('si se omiten, pronombres, medios de contacto y habilidadIds quedan como listas vacías', () => {
+    const colaboradora = crearColaboradoraSchema.parse({ nickname: 'superDev123' });
 
     expect(colaboradora.pronombres).toEqual([]);
+    expect(colaboradora.mediosDeContacto).toEqual([]);
     expect(colaboradora.habilidadIds).toEqual([]);
+  });
+
+  test('por defecto no acepta mensajes internos', () => {
+    expect(crearColaboradoraSchema.parse(datosColaboradora()).aceptaMensajesInternos).toBe(false);
   });
 
   test('recorta los espacios de los textos', () => {
@@ -74,22 +86,13 @@ describe('crearColaboradoraSchema', () => {
     ]);
   });
 
-  test('falla si falta el dato de contacto', () => {
-    expect(erroresDe(datosColaboradora({ datoContacto: undefined }))).toEqual([
-      ['datoContacto', 'Es obligatorio'],
-    ]);
+  test('informa el error de la regla entre campos cuando no hay identificación', () => {
+    expect(erroresDe({})).toEqual([['nickname', MENSAJE_IDENTIFICACION]]);
   });
 
-  test('falla si el dato de contacto está vacío', () => {
-    expect(erroresDe(datosColaboradora({ datoContacto: '  ' }))).toEqual([
-      ['datoContacto', 'No puede estar vacío'],
-    ]);
-  });
-
-  test('informa juntos el error de campo y el de la regla entre campos', () => {
-    expect(erroresDe({})).toEqual([
-      ['datoContacto', 'Es obligatorio'],
-      ['nickname', MENSAJE_IDENTIFICACION],
+  test('falla si aceptaMensajesInternos no es un booleano', () => {
+    expect(erroresDe(datosColaboradora({ aceptaMensajesInternos: 'si' }))).toEqual([
+      ['aceptaMensajesInternos', 'Debe ser verdadero o falso'],
     ]);
   });
 
@@ -109,22 +112,70 @@ describe('crearColaboradoraSchema', () => {
     expect(resultado.error.issues[0].keys).toEqual(['extra']);
   });
 
-  test('falla si habilidadIds tiene ids repetidos', () => {
-    expect(erroresDe(datosColaboradora({ habilidadIds: [1, 1] }))).toEqual([
-      ['habilidadIds', 'No puede tener ids repetidos'],
+  test('falla si el tipo de un medio de contacto no existe y lista los válidos', () => {
+    expect(
+      erroresDe(datosColaboradora({ mediosDeContacto: [{ tipo: 'PALOMA', valor: 'x' }] }))
+    ).toEqual([['mediosDeContacto.0.tipo', 'Debe ser uno de: EMAIL, WHATSAPP, SMS']]);
+  });
+
+  test('falla si falta el valor de un medio de contacto', () => {
+    expect(erroresDe(datosColaboradora({ mediosDeContacto: [{ tipo: 'EMAIL' }] }))).toEqual([
+      ['mediosDeContacto.0.valor', 'Es obligatorio'],
     ]);
+  });
+
+  test('falla si el valor de un medio de contacto está vacío', () => {
+    expect(
+      erroresDe(datosColaboradora({ mediosDeContacto: [{ tipo: 'EMAIL', valor: '  ' }] }))
+    ).toEqual([['mediosDeContacto.0.valor', 'No puede estar vacío']]);
+  });
+
+  test('informa la posición del medio de contacto que tiene el error', () => {
+    const datos = datosColaboradora({
+      mediosDeContacto: [
+        { tipo: 'EMAIL', valor: 'ana@mail.com' },
+        { tipo: 'SMS', valor: '' },
+      ],
+    });
+
+    expect(erroresDe(datos)).toEqual([['mediosDeContacto.1.valor', 'No puede estar vacío']]);
+  });
+
+  test('rechaza campos no declarados dentro de un medio de contacto', () => {
+    const resultado = crearColaboradoraSchema.safeParse(
+      datosColaboradora({ mediosDeContacto: [{ tipo: 'EMAIL', valor: 'x', extra: true }] })
+    );
+
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    expect(resultado.error.issues[0].path).toEqual(['mediosDeContacto', 0]);
+    expect(resultado.error.issues[0].keys).toEqual(['extra']);
   });
 
   test('falla si un id de habilidadIds no es válido', () => {
     expect(erroresDe(datosColaboradora({ habilidadIds: ['1'] }))).toEqual([
-      ['habilidadIds.0', 'Debe ser un número'],
+      ['habilidadIds.0', 'Debe ser un id válido'],
+    ]);
+  });
+
+  test('falla si habilidadIds tiene ids repetidos', () => {
+    expect(erroresDe(datosColaboradora({ habilidadIds: [ID_A, ID_A] }))).toEqual([
+      ['habilidadIds', 'No puede tener ids repetidos'],
     ]);
   });
 
   test('rechaza una clave mal escrita como "habilidades" en lugar de habilidadIds', () => {
-    const resultado = crearColaboradoraSchema.safeParse(datosColaboradora({ habilidades: ['1'] }));
+    const resultado = crearColaboradoraSchema.safeParse(datosColaboradora({ habilidades: [ID_A] }));
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['habilidades']);
+  });
+
+  test('rechaza el campo viejo datoContacto', () => {
+    const resultado = crearColaboradoraSchema.safeParse(
+      datosColaboradora({ datoContacto: 'superdev@mail.com' })
+    );
+
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    expect(resultado.error.issues[0].keys).toEqual(['datoContacto']);
   });
 });

@@ -1,28 +1,36 @@
-let habilidades = [];
-let nextId = 1;
+import { HabilidadModel } from "./schemas/habilidad.schema.js";
+import { aDocumento, aEntidad } from "./mappers/habilidad.mapper.js";
 
-export const findAll = async () => [...habilidades];
+export const findAll = async () => {
+  const docs = await HabilidadModel.find()
+  return docs.map(aEntidad)
+};
 
-export const findById = async (id) => habilidades.find((h) => h.id === id) ?? null;
+export const findById = async (id) => {
+  const doc = await HabilidadModel.findById(id)
+  return doc ? aEntidad(doc) : null
+}
 
-export const findByIds = async (ids) => habilidades.filter((h) => ids.includes(h.id));
 
-export const findByCodigo = async (codigo) => habilidades.find((h) => h.codigo === codigo) ?? null;
+export const findByIds = async (ids) => {
+  const docs = await HabilidadModel.find({ _id: { $in: ids } });
+  return docs.map(aEntidad);
+};
+
+export const findByCodigo = async (codigo) => {
+  const doc = await HabilidadModel.findOne({ codigo });
+  return doc ? aEntidad(doc) : null;
+};
 
 export const save = async (habilidad) => {
   if (habilidad.id === null) {
-    habilidad.asignarId(nextId++);
-    habilidades.push(habilidad);
+    const doc = await HabilidadModel.create(aDocumento(habilidad));
+    habilidad.asignarId(doc._id.toString());
+    return habilidad;
   }
+
+  await HabilidadModel.findByIdAndUpdate(habilidad.id, aDocumento(habilidad));
   return habilidad;
 };
 
-export const cargarDatosIniciales = (datosIniciales) => {
-  habilidades = [...datosIniciales];
-  nextId = Math.max(0, ...habilidades.map((h) => h.id)) + 1;
-};
-
-export const _reset = () => {
-  habilidades = [];
-  nextId = 1;
-};
+export const _reset = async () => HabilidadModel.deleteMany({});

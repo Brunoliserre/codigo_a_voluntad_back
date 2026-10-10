@@ -1,45 +1,44 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as colectivoService from '../../src/services/colectivo.service.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-beforeEach(() => {
-  colectivosRepo._reset();
+const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+
+const datosColectivo = (extra = {}) => ({
+  nombre: 'Almas Caritativas',
+  descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
+  tipoColectivo: 'ONG',
+  ...extra,
 });
+
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
+beforeEach(limpiarColecciones);
 
 describe('crearColectivo', () => {
   test('crea un colectivo con los datos indicados', async () => {
-    const colectivo = await colectivoService.crearColectivo({
-      nombre: 'Almas Caritativas',
-      descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
-      tipoColectivo: 'ONG',
-    });
+    const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    expect(colectivo.id).toBe(1);
+    expect(colectivo.id).toMatch(/^[0-9a-f]{24}$/);
     expect(colectivo.nombre).toBe('Almas Caritativas');
   });
 
   test('obtengo el colectivo por id', async () => {
-    const colectivo = await colectivoService.crearColectivo({
-      nombre: 'Almas Caritativas',
-      descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
-      tipoColectivo: 'ONG',
-    });
+    const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    const obtenido = await colectivoService.obtenerColectivo(colectivo.id);
-
-    expect(obtenido).toBe(colectivo);
+    expect(await colectivoService.obtenerColectivo(colectivo.id)).toEqual(colectivo);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(colectivoService.obtenerColectivo(99)).rejects.toThrow(NotFoundError);
+    await expect(colectivoService.obtenerColectivo(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 
   test('el error se informa como Promise rechazada y no como excepción síncrona', () => {
     let resultado;
 
     expect(() => {
-      resultado = colectivoService.obtenerColectivo(99);
+      resultado = colectivoService.obtenerColectivo(ID_INEXISTENTE);
     }).not.toThrow();
     expect(resultado).toBeInstanceOf(Promise);
 
@@ -53,16 +52,14 @@ describe('listarColectivos', () => {
   });
 
   test('devuelve todos los colectivos creados', async () => {
-    await colectivoService.crearColectivo({ nombre: 'A', descripcion: 'x', tipoColectivo: 'ONG' });
-    await colectivoService.crearColectivo({
-      nombre: 'B',
-      descripcion: 'y',
-      tipoColectivo: 'ASAMBLEA',
-    });
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'A' }));
+    await colectivoService.crearColectivo(
+      datosColectivo({ nombre: 'B', tipoColectivo: 'ASAMBLEA' })
+    );
 
     const colectivos = await colectivoService.listarColectivos();
 
     expect(colectivos).toHaveLength(2);
-    expect(colectivos.map((c) => c.nombre)).toEqual(['A', 'B']);
+    expect(colectivos.map((colectivo) => colectivo.nombre).sort()).toEqual(['A', 'B']);
   });
 });

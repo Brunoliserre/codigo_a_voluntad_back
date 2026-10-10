@@ -1,8 +1,13 @@
 import { z } from 'zod';
-import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
 import { enumDe, listaDeIds, textoOpcional, textoRequerido } from './comunes.schema.js';
+import { TipoMedioDeContacto } from '../domain/colaboradora/tipo-medio-de-contacto.js';
+import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
 
-// Los objetos anidados también son strict: strictObject solo protege el nivel donde se declara
+const medioDeContactoSchema = z.strictObject({
+  tipo: enumDe(TipoMedioDeContacto),
+  valor: textoRequerido(),
+});
+
 const pronombreSchema = z.strictObject({
   pronombre: enumDe(TipoPronombre),
   otroPronombre: textoOpcional(),
@@ -10,21 +15,28 @@ const pronombreSchema = z.strictObject({
 
 export const crearColaboradoraSchema = z
   .strictObject({
-    nickname: textoOpcional(),
     nombre: textoOpcional(),
     apellido: textoOpcional(),
+    nickname: textoOpcional(),
     cuentaGithub: textoOpcional(),
     cuentaGitlab: textoOpcional(),
     presentacion: textoOpcional(),
-    datoContacto: textoRequerido(),
-    pronombres: z.array(pronombreSchema, 'Debe ser una lista').default([]),
+    mediosDeContacto: z.array(medioDeContactoSchema).default([]),
+    aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
+    pronombres: z.array(pronombreSchema).default([]),
     habilidadIds: listaDeIds().default([]),
   })
-  // Regla entre campos: se identifica con un nickname, o con nombre y apellido.
-  // "when" hace que corra aunque otros campos tengan errores, para informar todos los errores juntos
-  // (es seguro porque la regla solo mira si los valores existen, no su tipo).
-  .refine(({ nickname, nombre, apellido }) => Boolean(nickname || (nombre && apellido)), {
-    error: 'Se requiere al menos un nickname o un nombre y apellido',
-    path: ['nickname'],
-    when: () => true,
+  // Una colaboradora se identifica con un nickname o con nombre y apellido completos.
+  // Es una regla entre campos, así que no puede vivir en ninguno de ellos por separado.
+  .superRefine((datos, ctx) => {
+    const tieneNickname = Boolean(datos.nickname);
+    const tieneNombreCompleto = Boolean(datos.nombre && datos.apellido);
+
+    if (!tieneNickname && !tieneNombreCompleto) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nickname'],
+        message: 'Se requiere al menos un nickname o un nombre y apellido',
+      });
+    }
   });
