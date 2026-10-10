@@ -38,3 +38,9 @@ export const enumDe = (constantes) => {
 };
 
 export const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
+
+export const geoId = z
+  .string({
+    error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un texto'),
+  })
+  .regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id de localidad válido');

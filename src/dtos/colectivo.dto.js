@@ -1,14 +1,18 @@
+const ubicacionADTO = (ubicacion) => ({
+  provincia: { id: ubicacion.provinciaId, nombre: ubicacion.provinciaNombre },
+  municipio: ubicacion.municipioId
+    ? { id: ubicacion.municipioId, nombre: ubicacion.municipioNombre }
+    : null,
+  localidad: { id: ubicacion.localidadId, nombre: ubicacion.localidadNombre },
+});
+
 export const desde = (colectivo) => ({
   id: colectivo.id,
   nombre: colectivo.nombre,
   descripcion: colectivo.descripcion,
-  ubicacion: colectivo.ubicacion,
   tipoColectivo: colectivo.tipoColectivo,
-  proyectos: colectivo.proyectos.map((p) => ({
-    id: p.id,
-    titulo: p.titulo,
-    estado: p.estado,
-  })),
+  ubicacion: colectivo.ubicacion ? ubicacionADTO(colectivo.ubicacion) : null,
+  alcanceNacional: colectivo.ubicacion?.esNacional() ?? true,
 });
 
 export const desdeLista = (colectivos) => colectivos.map(desde);
