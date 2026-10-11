@@ -1,20 +1,20 @@
 import { Colectivo } from '../../domain/colectivo/colectivo.js';
 import { Ubicacion } from '../../domain/colectivo/ubicacion.js';
 
+const ubicacionADocumento = (ubicacion) => ({
+  provinciaId: ubicacion.provinciaId,
+  provinciaNombre: ubicacion.provinciaNombre,
+  municipioId: ubicacion.municipioId,
+  municipioNombre: ubicacion.municipioNombre,
+  localidadId: ubicacion.localidadId,
+  localidadNombre: ubicacion.localidadNombre,
+});
+
 export const aDocumento = (colectivo) => ({
   nombre: colectivo.nombre,
   descripcion: colectivo.descripcion,
   tipoColectivo: colectivo.tipoColectivo,
-  ubicacion: colectivo.ubicacion
-    ? {
-        provinciaId: colectivo.ubicacion.provinciaId,
-        provinciaNombre: colectivo.ubicacion.provinciaNombre,
-        localidadId: colectivo.ubicacion.localidadId,
-        localidadNombre: colectivo.ubicacion.localidadNombre,
-        municipioId: colectivo.ubicacion.municipioId,
-        municipioNombre: colectivo.ubicacion.municipioNombre,
-      }
-    : null,
+  ubicacion: colectivo.ubicacion ? ubicacionADocumento(colectivo.ubicacion) : null,
 });
 
 export const aEntidad = (doc) =>
@@ -23,5 +23,14 @@ export const aEntidad = (doc) =>
     nombre: doc.nombre,
     descripcion: doc.descripcion,
     tipoColectivo: doc.tipoColectivo,
-    ubicacion: doc.ubicacion ? new Ubicacion(doc.ubicacion) : null,
+    ubicacion: doc.ubicacion
+      ? new Ubicacion({
+          provinciaId: doc.ubicacion.provinciaId,
+          provinciaNombre: doc.ubicacion.provinciaNombre,
+          municipioId: doc.ubicacion.municipioId,
+          municipioNombre: doc.ubicacion.municipioNombre,
+          localidadId: doc.ubicacion.localidadId,
+          localidadNombre: doc.ubicacion.localidadNombre,
+        })
+      : null,
   });
