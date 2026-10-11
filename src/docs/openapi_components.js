@@ -121,4 +121,28 @@
  *         colaboradoraId:
  *           type: integer
  *           example: 1
+ *     mensajes_body:
+ *       type: object
+ *       required: [proyectoId, contenido]
+ *       properties:
+ *         proyectoId:
+ *           type: string
+ *           description: Proyecto desde el cual se envía; su colectivo es el remitente
+ *           example: 6ac69263c572246614386fa9
+ *         perfilId:
+ *           type: string
+ *           description: Perfil del proyecto por el que se contacta a la colaboradora (opcional)
+ *           example: 6ac69263c572246614386fb1
+ *         contenido:
+ *           type: string
+ *           maxLength: 1000
+ *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *     mensajes_leido_body:
+ *       type: object
+ *       required: [leido]
+ *       properties:
+ *         leido:
+ *           type: boolean
+ *           enum: [true]
+ *           example: true
  */

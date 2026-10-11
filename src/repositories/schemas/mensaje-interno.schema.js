@@ -1,0 +1,20 @@
+import mongoose from 'mongoose';
+
+const mensajeInternoSchema = new mongoose.Schema({
+  colectivoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Colectivo', required: true },
+  colaboradoraId: { type: mongoose.Schema.Types.ObjectId, ref: 'Colaboradora', required: true },
+  proyectoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Proyecto', required: true },
+  perfilId: { type: mongoose.Schema.Types.ObjectId, default: null },
+  contenido: { type: String, required: true },
+  fecha: { type: Date, required: true },
+  leido: { type: Boolean, default: false },
+});
+
+// La bandeja de una colaboradora se lista siempre por destinataria, del más nuevo al más viejo
+mensajeInternoSchema.index({ colaboradoraId: 1, fecha: -1 });
+
+export const MensajeInternoModel = mongoose.model(
+  'MensajeInterno',
+  mensajeInternoSchema,
+  'mensajes_internos'
+);

@@ -1,0 +1,231 @@
+import { jest, beforeEach, describe, expect, test } from '@jest/globals';
+
+jest.unstable_mockModule('../../src/repositories/mensaje-interno.repository.js', () => ({
+  findById: jest.fn(),
+  findByColaboradoraId: jest.fn(),
+  save: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
+  obtenerProyecto: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/colaboradora.service.js', () => ({
+  obtenerColaboradora: jest.fn(),
+}));
+
+const mensajesRepo = await import('../../src/repositories/mensaje-interno.repository.js');
+const proyectoService = await import('../../src/services/proyecto.service.js');
+const colaboradoraService = await import('../../src/services/colaboradora.service.js');
+const mensajeService = await import('../../src/services/mensaje-interno.service.js');
+
+const { Proyecto } = await import('../../src/domain/proyecto/proyecto.js');
+const { Perfil } = await import('../../src/domain/perfil/perfil.js');
+const { Colaboradora } = await import('../../src/domain/colaboradora/colaboradora.js');
+const { Habilidad } = await import('../../src/domain/habilidad/habilidad.js');
+const { MensajeInterno } = await import('../../src/domain/mensajeria/mensaje-interno.js');
+const { Estado } = await import('../../src/domain/proyecto/estado.js');
+
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
+const { MensajeriaNoAceptadaError } = await import('../../src/errors/MensajeriaNoAceptadaError.js');
+
+const COLECTIVO_ID = '507f1f77bcf86cd799439011';
+const PROYECTO_ID = '507f191e810c19729de860ea';
+const PERFIL_ID = '65f0a1b2c3d4e5f607182931';
+const COLABORADORA_ID = '65f0a1b2c3d4e5f607182930';
+const MENSAJE_ID = '6ac8368eb9e0b812efcc0001';
+const OTRO_ID = '6ac8368eb9e0b812efccffff';
+
+const react = new Habilidad({ titulo: 'React', codigo: 'desarrollo_web_react' });
+
+const crearProyecto = ({ estado = Estado.ACTIVO } = {}) =>
+  new Proyecto({
+    id: PROYECTO_ID,
+    titulo: 'Sistema de turnos',
+    descripcion: 'Para el centro de salud',
+    estado,
+    colectivoId: COLECTIVO_ID,
+    perfiles: [
+      new Perfil({
+        id: PERFIL_ID,
+        descripcion: 'Frontend',
+        habilidadesRequeridas: [react],
+        habilidadesOpcionales: [],
+      }),
+    ],
+  });
+
+const crearColaboradora = ({ aceptaMensajesInternos = true } = {}) =>
+  new Colaboradora({
+    id: COLABORADORA_ID,
+    nombre: 'Ana',
+    apellido: 'Pérez',
+    aceptaMensajesInternos,
+  });
+
+const crearMensaje = (extra = {}) =>
+  new MensajeInterno({
+    id: MENSAJE_ID,
+    colectivoId: COLECTIVO_ID,
+    colaboradoraId: COLABORADORA_ID,
+    proyectoId: PROYECTO_ID,
+    contenido: 'Hola, ¿te sumás?',
+    ...extra,
+  });
+
+const dadoQueExisten = (proyecto, colaboradora) => {
+  proyectoService.obtenerProyecto.mockResolvedValue(proyecto);
+  colaboradoraService.obtenerColaboradora.mockResolvedValue(colaboradora);
+};
+
+const enviar = (extra = {}) =>
+  mensajeService.enviarMensaje(COLABORADORA_ID, {
+    proyectoId: PROYECTO_ID,
+    contenido: 'Hola, ¿te sumás?',
+    ...extra,
+  });
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  mensajesRepo.save.mockImplementation((m) => Promise.resolve(m));
+});
+
+describe('enviarMensaje', () => {
+  test('guarda el mensaje con el colectivo dueño del proyecto como remitente', async () => {
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+
+    const mensaje = await enviar();
+
+    expect(mensajesRepo.save).toHaveBeenCalledTimes(1);
+    expect(mensaje.colectivoId).toBe(COLECTIVO_ID);
+    expect(mensaje.colaboradoraId).toBe(COLABORADORA_ID);
+    expect(mensaje.proyectoId).toBe(PROYECTO_ID);
+    expect(mensaje.contenido).toBe('Hola, ¿te sumás?');
+    expect(mensaje.leido).toBe(false);
+  });
+
+  test('sin perfilId, el mensaje no apunta a ningún perfil', async () => {
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+
+    expect((await enviar()).perfilId).toBeNull();
+  });
+
+  test('con un perfilId del proyecto, lo guarda en el mensaje', async () => {
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+
+    expect((await enviar({ perfilId: PERFIL_ID })).perfilId).toBe(PERFIL_ID);
+  });
+
+  test('rechaza con 422 si la colaboradora no aceptó mensajes y no guarda nada', async () => {
+    dadoQueExisten(crearProyecto(), crearColaboradora({ aceptaMensajesInternos: false }));
+
+    await expect(enviar()).rejects.toThrow(MensajeriaNoAceptadaError);
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('rechaza si el perfil no pertenece al proyecto y no guarda nada', async () => {
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+
+    await expect(enviar({ perfilId: OTRO_ID })).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('rechaza si el proyecto está finalizado y no guarda nada', async () => {
+    dadoQueExisten(crearProyecto({ estado: Estado.FINALIZADO }), crearColaboradora());
+
+    await expect(enviar()).rejects.toThrow(ProyectoFinalizadoError);
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('informa el proyecto finalizado antes que la falta de consentimiento', async () => {
+    dadoQueExisten(
+      crearProyecto({ estado: Estado.FINALIZADO }),
+      crearColaboradora({ aceptaMensajesInternos: false })
+    );
+
+    await expect(enviar()).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('rechaza si la colaboradora no existe y no guarda nada', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(enviar()).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('informa primero la colaboradora si no existen ni ella ni el proyecto', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(
+      new Error('No existe la colaboradora')
+    );
+    proyectoService.obtenerProyecto.mockRejectedValue(new Error('No existe el proyecto'));
+
+    await expect(enviar()).rejects.toThrow('No existe la colaboradora');
+  });
+
+  test('rechaza si el proyecto no existe y no guarda nada', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    proyectoService.obtenerProyecto.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(enviar()).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('listarMensajes', () => {
+  test('devuelve la bandeja de la colaboradora pasando los filtros al repositorio', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([crearMensaje()]);
+
+    const mensajes = await mensajeService.listarMensajes(COLABORADORA_ID, { leido: false });
+
+    expect(mensajes).toHaveLength(1);
+    expect(mensajesRepo.findByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
+      leido: false,
+    });
+  });
+
+  test('falla si la colaboradora no existe y no consulta mensajes', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(mensajeService.listarMensajes(COLABORADORA_ID)).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.findByColaboradoraId).not.toHaveBeenCalled();
+  });
+});
+
+describe('marcarComoLeido', () => {
+  test('marca el mensaje como leído y lo guarda', async () => {
+    mensajesRepo.findById.mockResolvedValue(crearMensaje());
+
+    const mensaje = await mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID);
+
+    expect(mensaje.leido).toBe(true);
+    expect(mensajesRepo.save).toHaveBeenCalledWith(mensaje);
+  });
+
+  test('falla con 404 si el mensaje no existe y no guarda nada', async () => {
+    mensajesRepo.findById.mockResolvedValue(null);
+
+    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+      NotFoundError
+    );
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('falla con 404 si el mensaje es de otra colaboradora y no guarda nada', async () => {
+    mensajesRepo.findById.mockResolvedValue(crearMensaje({ colaboradoraId: OTRO_ID }));
+
+    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+      NotFoundError
+    );
+
+    expect(mensajesRepo.save).not.toHaveBeenCalled();
+  });
+});

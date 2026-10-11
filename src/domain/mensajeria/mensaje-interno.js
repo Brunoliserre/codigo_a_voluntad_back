@@ -26,4 +26,8 @@ export class MensajeInterno {
   marcarLeido() {
     this.leido = true;
   }
+
+  perteneceA(colaboradoraId) {
+    return this.colaboradoraId === colaboradoraId;
+  }
 }
