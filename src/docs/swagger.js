@@ -22,6 +22,10 @@ const options = {
         description: 'Personas del ámbito del desarrollo que ofrecen sus conocimientos',
       },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
+      {
+        name: 'Mensajes',
+        description: 'Mensajes internos de los colectivos a colaboradoras que aceptaron recibirlos',
+      },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],
   },

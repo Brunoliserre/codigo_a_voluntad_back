@@ -1,0 +1,119 @@
+import { describe, expect, test } from '@jest/globals';
+import {
+  LARGO_MAXIMO_MENSAJE,
+  enviarMensajeSchema,
+  listarMensajesQuerySchema,
+  marcarLeidoSchema,
+  mensajeParamsSchema,
+  mensajesParamsSchema,
+} from '../../src/schemas/mensaje-interno.schema.js';
+
+const ID = '507f1f77bcf86cd799439011';
+const OTRO_ID = '65f0a1b2c3d4e5f607182930';
+
+const mensajeValido = (extra = {}) => ({ proyectoId: ID, contenido: 'Hola, ¿te sumás?', ...extra });
+
+describe('enviarMensajeSchema', () => {
+  test('acepta un mensaje sin perfilId', () => {
+    expect(enviarMensajeSchema.parse(mensajeValido())).toEqual(mensajeValido());
+  });
+
+  test('acepta un mensaje con perfilId', () => {
+    const datos = mensajeValido({ perfilId: OTRO_ID });
+
+    expect(enviarMensajeSchema.parse(datos).perfilId).toBe(OTRO_ID);
+  });
+
+  test('recorta los espacios del contenido', () => {
+    expect(enviarMensajeSchema.parse(mensajeValido({ contenido: '  Hola  ' })).contenido).toBe(
+      'Hola'
+    );
+  });
+
+  test('rechaza si falta proyectoId', () => {
+    expect(() => enviarMensajeSchema.parse({ contenido: 'Hola' })).toThrow();
+  });
+
+  test('rechaza si falta contenido', () => {
+    expect(() => enviarMensajeSchema.parse({ proyectoId: ID })).toThrow();
+  });
+
+  test.each(['', '   '])('rechaza un contenido vacío o de solo espacios (%j)', (contenido) => {
+    expect(() => enviarMensajeSchema.parse(mensajeValido({ contenido }))).toThrow();
+  });
+
+  test('acepta un contenido de exactamente el largo máximo', () => {
+    const contenido = 'a'.repeat(LARGO_MAXIMO_MENSAJE);
+
+    expect(enviarMensajeSchema.parse(mensajeValido({ contenido })).contenido).toBe(contenido);
+  });
+
+  test('rechaza un contenido que supera el largo máximo', () => {
+    const contenido = 'a'.repeat(LARGO_MAXIMO_MENSAJE + 1);
+
+    expect(() => enviarMensajeSchema.parse(mensajeValido({ contenido }))).toThrow();
+  });
+
+  test('rechaza un proyectoId mal formado', () => {
+    expect(() => enviarMensajeSchema.parse(mensajeValido({ proyectoId: '123' }))).toThrow();
+  });
+
+  test('rechaza un perfilId mal formado', () => {
+    expect(() => enviarMensajeSchema.parse(mensajeValido({ perfilId: 'abc' }))).toThrow();
+  });
+
+  test('rechaza campos desconocidos, como colectivoId: el remitente sale del proyecto', () => {
+    expect(() => enviarMensajeSchema.parse(mensajeValido({ colectivoId: ID }))).toThrow();
+  });
+});
+
+describe('listarMensajesQuerySchema', () => {
+  test('convierte "true" a booleano', () => {
+    expect(listarMensajesQuerySchema.parse({ leido: 'true' })).toEqual({ leido: true });
+  });
+
+  test('convierte "false" a booleano', () => {
+    expect(listarMensajesQuerySchema.parse({ leido: 'false' })).toEqual({ leido: false });
+  });
+
+  test('sin leido, no filtra', () => {
+    expect(listarMensajesQuerySchema.parse({})).toEqual({});
+  });
+
+  test('rechaza valores que no son true ni false', () => {
+    expect(() => listarMensajesQuerySchema.parse({ leido: 'si' })).toThrow();
+  });
+
+  test('rechaza parámetros desconocidos', () => {
+    expect(() => listarMensajesQuerySchema.parse({ otro: 'x' })).toThrow();
+  });
+});
+
+describe('marcarLeidoSchema', () => {
+  test('acepta { leido: true }', () => {
+    expect(marcarLeidoSchema.parse({ leido: true })).toEqual({ leido: true });
+  });
+
+  test.each([{ leido: false }, {}, { leido: 'true' }, { leido: true, otro: 1 }])(
+    'rechaza %j',
+    (body) => {
+      expect(() => marcarLeidoSchema.parse(body)).toThrow();
+    }
+  );
+});
+
+describe('params', () => {
+  test('mensajesParamsSchema acepta un id válido y rechaza uno inválido', () => {
+    expect(mensajesParamsSchema.parse({ id: ID })).toEqual({ id: ID });
+    expect(() => mensajesParamsSchema.parse({ id: '1' })).toThrow();
+  });
+
+  test('mensajeParamsSchema exige ambos ids válidos', () => {
+    expect(mensajeParamsSchema.parse({ id: ID, mensajeId: OTRO_ID })).toEqual({
+      id: ID,
+      mensajeId: OTRO_ID,
+    });
+    expect(() => mensajeParamsSchema.parse({ id: ID, mensajeId: 'x' })).toThrow();
+    expect(() => mensajeParamsSchema.parse({ id: ID })).toThrow();
+  });
+});
