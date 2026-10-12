@@ -34,6 +34,12 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/habilidades_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 titulo: Testing E2E con Cypress
+ *                 descripcion: Pruebas end to end automatizadas
  *     responses:
  *       201:
  *         description: Habilidad creada

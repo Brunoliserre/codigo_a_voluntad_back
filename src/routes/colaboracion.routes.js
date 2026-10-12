@@ -35,6 +35,14 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/colaboraciones_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 proyectoId: 6ac69263c572246614386fa9
+ *                 perfilId: 6ac69263c572246614386fb1
+ *                 colaboradoraId: 6ac69263c572246614386fc2
+ *                 anonima: false
  *     responses:
  *       201:
  *         description: Colaboración establecida

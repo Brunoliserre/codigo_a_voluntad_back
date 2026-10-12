@@ -61,6 +61,13 @@ const router = Router({ mergeParams: true });
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/mensajes_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 proyectoId: 6ac69263c572246614386fa9
+ *                 perfilId: 6ac69263c572246614386fb1
+ *                 contenido: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
  *     responses:
  *       201:
  *         description: Mensaje enviado
@@ -105,6 +112,11 @@ const router = Router({ mergeParams: true });
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/mensajes_leido_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 leido: true
  *     responses:
  *       200:
  *         description: Mensaje marcado como leído

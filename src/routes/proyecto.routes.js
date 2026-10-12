@@ -50,6 +50,25 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/proyectos_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 titulo: Sitio web institucional
+ *                 descripcion: Necesitamos una web para difundir la causa
+ *                 perfiles:
+ *                 - descripcion: Tester
+ *                   compromiso:
+ *                     unidad: HORAS_MENSUALES
+ *                     cantidad: 5
+ *                   modalidades:
+ *                   - GRATUITA
+ *                   habilidadesRequeridasIds:
+ *                   - 6ac69263c572246614386fd3
+ *                   habilidadesOpcionalesIds: []
+ *                 enlaceSistema: https://sitio.example.org
+ *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
+ *                 colectivoId: 6ac69263c572246614386fa8
  *     responses:
  *       201:
  *         description: Proyecto creado
@@ -100,6 +119,11 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/proyectos_estado_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 estado: FINALIZADO
  *     responses:
  *       200:
  *         description: Proyecto finalizado
@@ -153,6 +177,19 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/perfiles_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 descripcion: Tester
+ *                 compromiso:
+ *                   unidad: HORAS_MENSUALES
+ *                   cantidad: 5
+ *                 modalidades:
+ *                 - GRATUITA
+ *                 habilidadesRequeridasIds:
+ *                 - 6ac69263c572246614386fd3
+ *                 habilidadesOpcionalesIds: []
  *     responses:
  *       201:
  *         description: Perfil agregado
@@ -257,6 +294,12 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/logros_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 descripcion: Primer prototipo funcionando
+ *                 porcentajeConcrecion: 30
  *     responses:
  *       201:
  *         description: Logro cargado

@@ -59,6 +59,22 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/colaboradoras_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 nickname: superDev123
+ *                 presentacion: Desarrollo backend con Node
+ *                 mediosDeContacto:
+ *                 - tipo: EMAIL
+ *                   valor: superdev@mail.com
+ *                 aceptaMensajesInternos: true
+ *                 aceptaNotificacionesExternas: true
+ *                 medioPreferido: EMAIL
+ *                 pronombres:
+ *                 - pronombre: ELLA
+ *                 habilidadIds:
+ *                 - 6ac69263c572246614386fd3
  *     responses:
  *       201:
  *         description: Colaboradora registrada
@@ -108,6 +124,12 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/colaboradoras_preferencias_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 aceptaNotificacionesExternas: true
+ *                 medioPreferido: WHATSAPP
  *     responses:
  *       200:
  *         description: Colaboradora actualizada

@@ -34,14 +34,14 @@ const router = Router();
  *           schema:
  *             $ref: '#/components/schemas/colectivos_body'
  *           examples:
- *             completo:
+ *             ejemplo:
  *               summary: Colectivo con todos los datos
  *               value:
  *                 nombre: Comedor Alegre
  *                 descripcion: Comedor infantil ubicado en el barrio de Liniers
  *                 localidadId: '1401401002'
  *                 tipoColectivo: ASOCIACION_BARRIAL
- *             faltanDatos:
+ *             invalidoFaltanDatos:
  *               summary: Body incompleto (devuelve 400)
  *               value:
  *                 nombre: Comedor Alegre
