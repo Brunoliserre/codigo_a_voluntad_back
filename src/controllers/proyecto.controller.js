@@ -1,7 +1,7 @@
 import * as proyectoService from '../services/proyecto.service.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import * as colaboradoraDTO from '../dtos/colaboradora.dto.js';
-import { idParamsSchema, perfilParamsSchema } from '../schemas/id.schema.js';
+import { idParamsSchema, perfilParamsSchema, logroParamsSchema } from '../schemas/id.schema.js';
 import { crearPerfilSchema } from '../schemas/perfil.schema.js';
 import { crearLogroSchema } from '../schemas/logro.schema.js';
 import {
@@ -53,7 +53,7 @@ export const actualizar = async (req, res) => {
 
 export const listarPerfiles = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { id } = idParamsSchema.parse(req.params);
     const perfiles = await proyectoService.listarPerfiles(id);
     res.status(200).json(proyectoDTO.desdeListaPerfiles(perfiles));
   } catch (error) {
@@ -63,7 +63,7 @@ export const listarPerfiles = async (req, res, next) => {
 
 export const obtenerPerfil = async (req, res, next) => {
   try {
-    const { id, perfilId } = req.params;
+    const { id, perfilId } = perfilParamsSchema.parse(req.params);
     const perfil = await proyectoService.obtenerPerfil(id, perfilId);
     res.status(200).json(proyectoDTO.desdePerfil(perfil));
   } catch (error) {
@@ -73,7 +73,7 @@ export const obtenerPerfil = async (req, res, next) => {
 
 export const agregarPerfil = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { id } = idParamsSchema.parse(req.params);
     const datosValidados = crearPerfilSchema.parse(req.body);
     const perfil = await proyectoService.agregarPerfil(id, datosValidados);
     res.status(201).json(proyectoDTO.desdePerfil(perfil));
@@ -84,7 +84,7 @@ export const agregarPerfil = async (req, res, next) => {
 
 export const eliminarPerfil = async (req, res, next) => {
   try {
-    const { id, perfilId } = req.params;
+    const { id, perfilId } = perfilParamsSchema.parse(req.params);
     await proyectoService.quitarPerfil(id, perfilId);
     res.status(204).send();
   } catch (error) {
@@ -106,7 +106,7 @@ export const buscarPotencialesColaboradoras = async (req, res, next) => {
 
 export const listarLogros = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { id } = idParamsSchema.parse(req.params);
     const logros = await proyectoService.listarLogros(id);
     res.status(200).json(proyectoDTO.desdeListaLogros(logros));
   } catch (error) {
@@ -116,7 +116,7 @@ export const listarLogros = async (req, res, next) => {
 
 export const agregarLogro = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { id } = idParamsSchema.parse(req.params);
     const datosValidados = crearLogroSchema.parse(req.body);
     const logro = await proyectoService.agregarLogro(id, datosValidados);
     res.status(201).json(proyectoDTO.desdeLogro(logro));
@@ -127,7 +127,7 @@ export const agregarLogro = async (req, res, next) => {
 
 export const eliminarLogro = async (req, res, next) => {
   try {
-    const { id, logroId } = req.params;
+    const { id, logroId } = logroParamsSchema.parse(req.params);
     await proyectoService.quitarLogro(id, logroId);
     res.status(204).send();
   } catch (error) {
