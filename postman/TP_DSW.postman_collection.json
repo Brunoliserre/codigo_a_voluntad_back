@@ -1314,7 +1314,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras?proyectoId={{proyActivoId}}&perfilId={{perfilActivoId}}",
+              "raw": "{{baseUrl}}/colaboradoras?potencialesParaProyectoId={{proyActivoId}}&potencialesParaPerfilId={{perfilActivoId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1323,11 +1323,11 @@
               ],
               "query": [
                 {
-                  "key": "proyectoId",
+                  "key": "potencialesParaProyectoId",
                   "value": "{{proyActivoId}}"
                 },
                 {
-                  "key": "perfilId",
+                  "key": "potencialesParaPerfilId",
                   "value": "{{perfilActivoId}}"
                 }
               ]
@@ -1805,7 +1805,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/proyectos?colaboradoraId={{colabReactId}}",
+              "raw": "{{baseUrl}}/proyectos?potencialesParaColaboradoraId={{colabReactId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1814,7 +1814,7 @@
               ],
               "query": [
                 {
-                  "key": "colaboradoraId",
+                  "key": "potencialesParaColaboradoraId",
                   "value": "{{colabReactId}}"
                 }
               ]

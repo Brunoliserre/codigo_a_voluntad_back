@@ -12,11 +12,11 @@ import {
 
 export const listar = async (req, res, next) => {
   try {
-    const { colaboradoraId } = buscarProyectosQuerySchema.parse(req.query);
+    const { potencialesParaColaboradoraId } = buscarProyectosQuerySchema.parse(req.query);
 
-    if (colaboradoraId) {
+    if (potencialesParaColaboradoraId) {
       const proyectos = await proyectoService.buscarPotencialesParaColaboradora(
-        colaboradoraId
+        potencialesParaColaboradoraId
       );
       return res.status(200).json(proyectoDTO.desdeLista(proyectos));
     }
