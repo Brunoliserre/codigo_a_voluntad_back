@@ -1,14 +1,21 @@
 import * as colaboradoraService from '../services/colaboradora.service.js';
 
-export const seedColaboradoras = async ({ react, python }) => {
+export const seedColaboradoras = async ({ react, node, python }) => {
+  // Acepta mensajes internos y notificaciones externas, con WhatsApp como medio preferido
   const devAnonima = await colaboradoraService.crearColaboradora({
     nickname: 'devAnonima',
     presentacion: 'Frontend con ganas de colaborar',
-    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'dev@mail.com' }],
+    mediosDeContacto: [
+      { tipo: 'EMAIL', valor: 'dev@mail.com' },
+      { tipo: 'WHATSAPP', valor: '+5491155550101' },
+    ],
     aceptaMensajesInternos: true,
+    aceptaNotificacionesExternas: true,
+    medioPreferido: 'WHATSAPP',
     habilidadIds: [react.id],
   });
 
+  // No acepta nada: sirve para mostrar el rechazo 422 al enviarle un mensaje
   const devSinMatch = await colaboradoraService.crearColaboradora({
     nombre: 'Ana',
     apellido: 'Pérez',
@@ -21,5 +28,14 @@ export const seedColaboradoras = async ({ react, python }) => {
     habilidadIds: [python.id],
   });
 
-  return { devAnonima, devSinMatch };
+  // Acepta mensajes internos pero no notificaciones externas: no hay réplica por otro medio
+  const devSoloInterna = await colaboradoraService.crearColaboradora({
+    nickname: 'devSoloInterna',
+    presentacion: 'Backend, prefiere que la contacten solo dentro de la plataforma',
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'solointerna@mail.com' }],
+    aceptaMensajesInternos: true,
+    habilidadIds: [node.id],
+  });
+
+  return { devAnonima, devSinMatch, devSoloInterna };
 };
