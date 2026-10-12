@@ -24,6 +24,8 @@ export const crearColaboradoraSchema = z
     presentacion: textoOpcional(),
     mediosDeContacto: z.array(medioDeContactoSchema).default([]),
     aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
+    aceptaNotificacionesExternas: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
+    medioPreferido: enumDe(TipoMedioDeContacto).optional(),
     pronombres: z.array(pronombreSchema).default([]),
     habilidadIds: listaDeIds().default([]),
   })
@@ -40,6 +42,35 @@ export const crearColaboradoraSchema = z
         message: 'Se requiere al menos un nickname o un nombre y apellido',
       });
     }
+
+    // Lo externo replica los mensajes internos, y necesita al menos un medio por donde salir.
+    if (datos.aceptaNotificacionesExternas && !datos.aceptaMensajesInternos) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['aceptaNotificacionesExternas'],
+        message: 'Para aceptar notificaciones externas hay que aceptar mensajes internos',
+      });
+    }
+
+    if (datos.aceptaNotificacionesExternas && datos.mediosDeContacto.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['aceptaNotificacionesExternas'],
+        message:
+          'Para aceptar notificaciones externas hay que registrar al menos un medio de contacto',
+      });
+    }
+
+    if (
+      datos.medioPreferido &&
+      !datos.mediosDeContacto.some((medio) => medio.tipo === datos.medioPreferido)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['medioPreferido'],
+        message: 'Debe ser un tipo de medio de contacto registrado',
+      });
+    }
   });
 
   export const buscarColaboradorasQuerySchema = z
@@ -54,3 +85,15 @@ export const crearColaboradoraSchema = z
       message: 'Se deben proporcionar tanto proyectoId como perfilId para buscar por perfil',
     }
   );
+
+// Los medios guardados no se conocen acá: las reglas que dependen de ellos las valida el service
+// sobre el estado resultante. medioPreferido en null borra el medio preferido.
+export const actualizarColaboradoraSchema = z
+  .strictObject({
+    aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    aceptaNotificacionesExternas: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    medioPreferido: enumDe(TipoMedioDeContacto).nullable().optional(),
+  })
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: 'Se debe indicar al menos un campo',
+  });

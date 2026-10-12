@@ -1,0 +1,185 @@
+import { jest, beforeEach, describe, expect, test } from '@jest/globals';
+
+jest.unstable_mockModule('../../src/repositories/colaboradora.repository.js', () => ({
+  findAll: jest.fn(),
+  findById: jest.fn(),
+  save: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
+  obtenerPorIds: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
+  obtenerPerfil: jest.fn(),
+}));
+
+const colaboradorasRepo = await import('../../src/repositories/colaboradora.repository.js');
+const colaboradoraService = await import('../../src/services/colaboradora.service.js');
+
+const { Colaboradora } = await import('../../src/domain/colaboradora/colaboradora.js');
+const { MedioDeContacto } = await import('../../src/domain/colaboradora/medio-de-contacto.js');
+const { TipoMedioDeContacto } =
+  await import('../../src/domain/colaboradora/tipo-medio-de-contacto.js');
+
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { ConsentimientoInconsistenteError } =
+  await import('../../src/errors/ConsentimientoInconsistenteError.js');
+const { SinMediosDeContactoError } = await import('../../src/errors/SinMediosDeContactoError.js');
+const { MedioPreferidoNoRegistradoError } =
+  await import('../../src/errors/MedioPreferidoNoRegistradoError.js');
+
+const { EMAIL, WHATSAPP, SMS } = TipoMedioDeContacto;
+
+const COLABORADORA_ID = '65f0a1b2c3d4e5f607182930';
+
+const medio = (tipo, valor) => new MedioDeContacto({ tipo, valor });
+
+const crearColaboradora = (extra = {}) =>
+  new Colaboradora({
+    id: COLABORADORA_ID,
+    nickname: 'ana',
+    mediosDeContacto: [medio(EMAIL, 'ana@mail.com'), medio(WHATSAPP, '+5491123324212')],
+    ...extra,
+  });
+
+const dadaLaColaboradora = (colaboradora) =>
+  colaboradorasRepo.findById.mockResolvedValue(colaboradora);
+
+const actualizar = (cambios) =>
+  colaboradoraService.actualizarPreferencias(COLABORADORA_ID, cambios);
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  colaboradorasRepo.save.mockImplementation((c) => Promise.resolve(c));
+});
+
+describe('actualizarPreferencias', () => {
+  test('activa los mensajes internos y guarda', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({ aceptaMensajesInternos: true });
+
+    expect(colaboradora.aceptaMensajesInternos).toBe(true);
+    expect(colaboradorasRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('activa las notificaciones externas si acepta lo interno y tiene medios', async () => {
+    dadaLaColaboradora(crearColaboradora({ aceptaMensajesInternos: true }));
+
+    const colaboradora = await actualizar({ aceptaNotificacionesExternas: true });
+
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(true);
+    expect(colaboradorasRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('puede aceptar lo interno y lo externo en el mismo pedido', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({
+      aceptaMensajesInternos: true,
+      aceptaNotificacionesExternas: true,
+    });
+
+    expect(colaboradora.aceptaMensajesInternos).toBe(true);
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(true);
+  });
+
+  test('rechaza activar lo externo sin aceptar lo interno y no guarda nada', async () => {
+    dadaLaColaboradora(crearColaboradora({ aceptaMensajesInternos: false }));
+
+    await expect(actualizar({ aceptaNotificacionesExternas: true })).rejects.toThrow(
+      ConsentimientoInconsistenteError
+    );
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('rechaza retirar lo interno mientras lo externo sigue activo', async () => {
+    dadaLaColaboradora(
+      crearColaboradora({ aceptaMensajesInternos: true, aceptaNotificacionesExternas: true })
+    );
+
+    await expect(actualizar({ aceptaMensajesInternos: false })).rejects.toThrow(
+      ConsentimientoInconsistenteError
+    );
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('permite retirar lo interno y lo externo en el mismo pedido', async () => {
+    dadaLaColaboradora(
+      crearColaboradora({ aceptaMensajesInternos: true, aceptaNotificacionesExternas: true })
+    );
+
+    const colaboradora = await actualizar({
+      aceptaMensajesInternos: false,
+      aceptaNotificacionesExternas: false,
+    });
+
+    expect(colaboradora.aceptaMensajesInternos).toBe(false);
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(false);
+    expect(colaboradorasRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('rechaza activar lo externo sin medios de contacto y no guarda nada', async () => {
+    dadaLaColaboradora(crearColaboradora({ aceptaMensajesInternos: true, mediosDeContacto: [] }));
+
+    await expect(actualizar({ aceptaNotificacionesExternas: true })).rejects.toThrow(
+      SinMediosDeContactoError
+    );
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('asigna un medio preferido de un tipo registrado', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({ medioPreferido: WHATSAPP });
+
+    expect(colaboradora.medioPreferido).toBe(WHATSAPP);
+    expect(colaboradorasRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('rechaza un medio preferido de un tipo no registrado y no guarda nada', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    await expect(actualizar({ medioPreferido: SMS })).rejects.toThrow(
+      MedioPreferidoNoRegistradoError
+    );
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('con null borra el medio preferido', async () => {
+    dadaLaColaboradora(crearColaboradora({ medioPreferido: EMAIL }));
+
+    const colaboradora = await actualizar({ medioPreferido: null });
+
+    expect(colaboradora.medioPreferido).toBeNull();
+  });
+
+  test('no pisa los campos que no se enviaron', async () => {
+    dadaLaColaboradora(
+      crearColaboradora({
+        aceptaMensajesInternos: true,
+        aceptaNotificacionesExternas: true,
+        medioPreferido: EMAIL,
+      })
+    );
+
+    const colaboradora = await actualizar({ medioPreferido: WHATSAPP });
+
+    expect(colaboradora.aceptaMensajesInternos).toBe(true);
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(true);
+    expect(colaboradora.medioPreferido).toBe(WHATSAPP);
+  });
+
+  test('falla con NotFoundError si la colaboradora no existe y no guarda nada', async () => {
+    colaboradorasRepo.findById.mockResolvedValue(null);
+
+    await expect(actualizar({ aceptaMensajesInternos: true })).rejects.toThrow(NotFoundError);
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+});

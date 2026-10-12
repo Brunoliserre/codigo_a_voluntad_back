@@ -1,5 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearColaboradoraSchema } from '../../src/schemas/colaboradora.schema.js';
+import {
+  actualizarColaboradoraSchema,
+  crearColaboradoraSchema,
+} from '../../src/schemas/colaboradora.schema.js';
 
 const MENSAJE_IDENTIFICACION = 'Se requiere al menos un nickname o un nombre y apellido';
 
@@ -25,6 +28,7 @@ describe('crearColaboradoraSchema', () => {
       ...datosColaboradora(),
       pronombres: [],
       aceptaMensajesInternos: false,
+      aceptaNotificacionesExternas: false,
     });
   });
 
@@ -51,6 +55,8 @@ describe('crearColaboradoraSchema', () => {
       ],
       habilidadIds: [ID_A, ID_B],
       aceptaMensajesInternos: true,
+      aceptaNotificacionesExternas: true,
+      medioPreferido: 'WHATSAPP',
     });
 
     expect(crearColaboradoraSchema.parse(datos)).toEqual(datos);
@@ -177,5 +183,119 @@ describe('crearColaboradoraSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['datoContacto']);
+  });
+});
+
+describe('notificaciones externas al registrarse', () => {
+  const MSJ_SIN_INTERNOS = 'Para aceptar notificaciones externas hay que aceptar mensajes internos';
+  const MSJ_SIN_MEDIOS =
+    'Para aceptar notificaciones externas hay que registrar al menos un medio de contacto';
+
+  test('por defecto no acepta notificaciones externas y no tiene medio preferido', () => {
+    const colaboradora = crearColaboradoraSchema.parse(datosColaboradora());
+
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(false);
+    expect(colaboradora.medioPreferido).toBeUndefined();
+  });
+
+  test('acepta notificaciones externas con mensajes internos, un medio y su tipo preferido', () => {
+    const datos = datosColaboradora({
+      aceptaMensajesInternos: true,
+      aceptaNotificacionesExternas: true,
+      medioPreferido: 'EMAIL',
+    });
+
+    const colaboradora = crearColaboradoraSchema.parse(datos);
+
+    expect(colaboradora.aceptaNotificacionesExternas).toBe(true);
+    expect(colaboradora.medioPreferido).toBe('EMAIL');
+  });
+
+  test('rechaza aceptar notificaciones externas sin aceptar mensajes internos', () => {
+    const datos = datosColaboradora({ aceptaNotificacionesExternas: true });
+
+    expect(erroresDe(datos)).toEqual([['aceptaNotificacionesExternas', MSJ_SIN_INTERNOS]]);
+  });
+
+  test('rechaza aceptar notificaciones externas sin medios de contacto', () => {
+    const datos = datosColaboradora({
+      aceptaMensajesInternos: true,
+      aceptaNotificacionesExternas: true,
+      mediosDeContacto: [],
+    });
+
+    expect(erroresDe(datos)).toEqual([['aceptaNotificacionesExternas', MSJ_SIN_MEDIOS]]);
+  });
+
+  test('informa los dos problemas juntos si faltan tanto los internos como los medios', () => {
+    const datos = datosColaboradora({ aceptaNotificacionesExternas: true, mediosDeContacto: [] });
+
+    expect(erroresDe(datos)).toEqual([
+      ['aceptaNotificacionesExternas', MSJ_SIN_INTERNOS],
+      ['aceptaNotificacionesExternas', MSJ_SIN_MEDIOS],
+    ]);
+  });
+
+  test('rechaza un medio preferido de un tipo que no tiene registrado', () => {
+    const datos = datosColaboradora({ medioPreferido: 'SMS' });
+
+    expect(erroresDe(datos)).toEqual([
+      ['medioPreferido', 'Debe ser un tipo de medio de contacto registrado'],
+    ]);
+  });
+
+  test('rechaza un medio preferido que no es un tipo de medio', () => {
+    const datos = datosColaboradora({ medioPreferido: 'PALOMA_MENSAJERA' });
+
+    expect(erroresDe(datos)[0][0]).toBe('medioPreferido');
+  });
+
+  test('rechaza un consentimiento que no es booleano', () => {
+    const datos = datosColaboradora({ aceptaNotificacionesExternas: 'si' });
+
+    expect(erroresDe(datos)[0]).toEqual([
+      'aceptaNotificacionesExternas',
+      'Debe ser verdadero o falso',
+    ]);
+  });
+});
+
+describe('actualizarColaboradoraSchema', () => {
+  test.each([
+    { aceptaMensajesInternos: true },
+    { aceptaMensajesInternos: false },
+    { aceptaNotificacionesExternas: true },
+    { medioPreferido: 'WHATSAPP' },
+    { medioPreferido: null },
+    { aceptaMensajesInternos: true, aceptaNotificacionesExternas: true, medioPreferido: 'SMS' },
+  ])('acepta %j', (cambios) => {
+    expect(actualizarColaboradoraSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('rechaza un body vacío', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({});
+
+    expect(resultado.error.issues[0].message).toBe('Se debe indicar al menos un campo');
+  });
+
+  test.each([{ nickname: 'otra' }, { mediosDeContacto: [] }, { habilidadIds: [] }])(
+    'rechaza el campo %j, que este endpoint no modifica',
+    (cambios) => {
+      const resultado = actualizarColaboradoraSchema.safeParse({
+        aceptaMensajesInternos: true,
+        ...cambios,
+      });
+
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    }
+  );
+
+  test.each([
+    { aceptaMensajesInternos: 'si' },
+    { aceptaNotificacionesExternas: 1 },
+    { medioPreferido: 'PALOMA_MENSAJERA' },
+    { medioPreferido: 7 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarColaboradoraSchema.safeParse(cambios).success).toBe(false);
   });
 });

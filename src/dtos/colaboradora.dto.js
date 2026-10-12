@@ -10,6 +10,8 @@ export const desde = (colaboradora) => ({
   cuentaGitlab: colaboradora.cuentaGitlab,
   presentacion: colaboradora.presentacion,
   aceptaMensajesInternos: colaboradora.aceptaMensajesInternos,
+  aceptaNotificacionesExternas: colaboradora.aceptaNotificacionesExternas,
+  medioPreferido: colaboradora.medioPreferido,
   mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({
     tipo: m.tipo,
     valor: m.valor,

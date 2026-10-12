@@ -145,4 +145,19 @@
  *           type: boolean
  *           enum: [true]
  *           example: true
+ *     colaboradoras_preferencias_body:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         aceptaMensajesInternos:
+ *           type: boolean
+ *           example: true
+ *         aceptaNotificacionesExternas:
+ *           type: boolean
+ *           example: true
+ *         medioPreferido:
+ *           type: string
+ *           nullable: true
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: WHATSAPP
  */
