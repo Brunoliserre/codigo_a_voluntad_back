@@ -1,13 +1,112 @@
 /**
  * Este archivo no tiene código ejecutable: existe solo para que swagger-jsdoc
- * lea los comentarios @openapi de abajo y arme los schemas reutilizables
- * que se referencian desde las rutas con $ref.
+ * lea los comentarios @openapi de abajo y arme los componentes reutilizables
+ * (schemas, parámetros, respuestas y headers) que se referencian desde las
+ * rutas con $ref.
+ */
+
+/**
+ * @openapi
+ * components:
+ *   headers:
+ *     Location:
+ *       description: URL del recurso recién creado
+ *       schema:
+ *         type: string
+ *         example: /colectivos/6ac69263c572246614386fa8
+ *   parameters:
+ *     id:
+ *       name: id
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/object_id'
+ *     perfilId:
+ *       name: perfilId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/object_id'
+ *     logroId:
+ *       name: logroId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/object_id'
+ *     mensajeId:
+ *       name: mensajeId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/object_id'
+ *   responses:
+ *     ErrorValidacion:
+ *       description: Datos inválidos, campos desconocidos o ids mal formados
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     NoEncontrado:
+ *       description: No existe el recurso de la URL
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     MetodoNoPermitido:
+ *       description: La ruta no admite ese método
+ *       headers:
+ *         Allow:
+ *           description: Métodos válidos para la ruta
+ *           schema:
+ *             type: string
+ *             example: GET, HEAD, OPTIONS, POST
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     ReferenciaInexistente:
+ *       description: El body referencia un recurso que no existe
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
  */
 
 /**
  * @openapi
  * components:
  *   schemas:
+ *     object_id:
+ *       type: string
+ *       pattern: '^[0-9a-fA-F]{24}$'
+ *       example: 6ac69263c572246614386fa9
+ *     error_respuesta:
+ *       type: object
+ *       description: >
+ *         Formato propio de errores. Por ahora no sigue application/problem+json (RFC 9457).
+ *       properties:
+ *         status:
+ *           type: string
+ *           description: fail para los 4xx y error para los 5xx
+ *           enum: [fail, error]
+ *         message:
+ *           type: string
+ *           example: "Error en el campo 'nombre': Es obligatorio"
+ *         timestamp:
+ *           type: string
+ *           format: date-time
+ *         errores:
+ *           type: array
+ *           description: Solo en los 400 de validación, uno por campo con error
+ *           items:
+ *             type: object
+ *             properties:
+ *               campo:
+ *                 type: string
+ *                 example: nombre
+ *               mensaje:
+ *                 type: string
+ *                 example: Es obligatorio
  *     colectivos_body:
  *       type: object
  *       required: [nombre, descripcion, tipoColectivo]
@@ -18,9 +117,13 @@
  *         descripcion:
  *           type: string
  *           example: Comedor infantil ubicado en el barrio de Liniers
- *         ubicacion:
+ *         localidadId:
  *           type: string
- *           example: CABA
+ *           pattern: '^\d+$'
+ *           description: >
+ *             Id de localidad de la API de Geo Information. Es opcional: sin ella el colectivo
+ *             es de alcance nacional. Si la localidad no existe responde 400.
+ *           example: '1401401002'
  *         tipoColectivo:
  *           type: string
  *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
@@ -98,9 +201,7 @@
  *         habilidadIds:
  *           type: array
  *           items:
- *             type: string
- *             pattern: '^[0-9a-fA-F]{24}$'
- *           example: ['6ac69263c572246614386fa9']
+ *             $ref: '#/components/schemas/object_id'
  *     proyectos_compromiso:
  *       type: object
  *       required: [unidad, cantidad]
@@ -110,11 +211,53 @@
  *           enum: [HORAS_TOTALES, HORAS_SEMANALES, HORAS_MENSUALES]
  *           example: HORAS_SEMANALES
  *         cantidad:
- *           type: integer
+ *           type: number
+ *           exclusiveMinimum: 0
  *           example: 6
+ *     perfiles_body:
+ *       type: object
+ *       required: [descripcion, compromiso, modalidades, habilidadesRequeridasIds]
+ *       properties:
+ *         descripcion:
+ *           type: string
+ *           example: Tester
+ *         compromiso:
+ *           $ref: '#/components/schemas/proyectos_compromiso'
+ *         modalidades:
+ *           type: array
+ *           minItems: 1
+ *           items:
+ *             type: string
+ *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *           example: [GRATUITA]
+ *         habilidadesRequeridasIds:
+ *           type: array
+ *           minItems: 1
+ *           items:
+ *             $ref: '#/components/schemas/object_id'
+ *         habilidadesOpcionalesIds:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/object_id'
+ *     logros_body:
+ *       type: object
+ *       required: [descripcion, porcentajeConcrecion]
+ *       properties:
+ *         descripcion:
+ *           type: string
+ *           example: Primer prototipo funcionando
+ *         porcentajeConcrecion:
+ *           type: number
+ *           minimum: 0
+ *           maximum: 100
+ *           example: 30
+ *         fecha:
+ *           type: string
+ *           format: date-time
+ *           description: Si se omite se usa la fecha actual
  *     proyectos_body:
  *       type: object
- *       required: [titulo, descripcion, compromiso, colectivoId]
+ *       required: [titulo, descripcion, perfiles, colectivoId]
  *       properties:
  *         titulo:
  *           type: string
@@ -122,32 +265,41 @@
  *         descripcion:
  *           type: string
  *           example: Necesitamos una web para difundir la causa
- *         compromiso:
- *           $ref: '#/components/schemas/proyectos_compromiso'
- *         modalidades:
+ *         perfiles:
  *           type: array
+ *           minItems: 1
  *           items:
- *             type: string
- *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
- *           example: [GRATUITA]
- *         habilidadIds:
- *           type: array
- *           items:
- *             type: integer
- *           example: [1, 2]
+ *             $ref: '#/components/schemas/perfiles_body'
+ *         enlaceSistema:
+ *           type: string
+ *           format: uri
+ *         enlaceCodigoFuente:
+ *           type: string
+ *           format: uri
  *         colectivoId:
- *           type: integer
- *           example: 1
+ *           $ref: '#/components/schemas/object_id'
+ *     proyectos_estado_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           description: Es la única transición admitida
+ *           enum: [FINALIZADO]
  *     colaboraciones_body:
  *       type: object
- *       required: [proyectoId, colaboradoraId]
+ *       required: [proyectoId, perfilId, colaboradoraId]
  *       properties:
  *         proyectoId:
- *           type: integer
- *           example: 1
+ *           $ref: '#/components/schemas/object_id'
+ *         perfilId:
+ *           $ref: '#/components/schemas/object_id'
  *         colaboradoraId:
- *           type: integer
- *           example: 1
+ *           $ref: '#/components/schemas/object_id'
+ *         anonima:
+ *           type: boolean
+ *           default: false
+ *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
  *     mensajes_body:
  *       type: object
  *       required: [proyectoId, contenido]
@@ -187,6 +339,270 @@
  *           nullable: true
  *           enum: [EMAIL, WHATSAPP, SMS]
  *           example: WHATSAPP
+ */
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     habilidades_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         titulo:
+ *           type: string
+ *           example: Desarrollo Web React
+ *         codigo:
+ *           type: string
+ *           description: Título normalizado en snake case
+ *           example: desarrollo_web_react
+ *         descripcion:
+ *           type: string
+ *     colectivos_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         nombre:
+ *           type: string
+ *         descripcion:
+ *           type: string
+ *         tipoColectivo:
+ *           type: string
+ *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
+ *         ubicacion:
+ *           type: object
+ *           nullable: true
+ *           description: null si el colectivo es de alcance nacional
+ *           properties:
+ *             provincia:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 nombre:
+ *                   type: string
+ *             municipio:
+ *               type: object
+ *               nullable: true
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 nombre:
+ *                   type: string
+ *             localidad:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 nombre:
+ *                   type: string
+ *         alcanceNacional:
+ *           type: boolean
+ *     perfiles_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         descripcion:
+ *           type: string
+ *         compromiso:
+ *           $ref: '#/components/schemas/proyectos_compromiso'
+ *         modalidades:
+ *           type: array
+ *           items:
+ *             type: string
+ *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *         habilidadesRequeridas:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/habilidades_respuesta'
+ *         habilidadesOpcionales:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/habilidades_respuesta'
+ *     logros_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         descripcion:
+ *           type: string
+ *         porcentajeConcrecion:
+ *           type: number
+ *         fecha:
+ *           type: string
+ *           format: date-time
+ *     proyectos_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         titulo:
+ *           type: string
+ *         descripcion:
+ *           type: string
+ *         estado:
+ *           type: string
+ *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *         colectivoId:
+ *           $ref: '#/components/schemas/object_id'
+ *         enlaceSistema:
+ *           type: string
+ *           nullable: true
+ *         enlaceCodigoFuente:
+ *           type: string
+ *           nullable: true
+ *         porcentajeActual:
+ *           type: number
+ *           description: Porcentaje de concreción actual del proyecto
+ *         perfiles:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/perfiles_respuesta'
+ *         logros:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/logros_respuesta'
+ *         colaboraciones:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/object_id'
+ *               perfilId:
+ *                 type: string
+ *                 nullable: true
+ *               colaboradora:
+ *                 type: object
+ *                 nullable: true
+ *                 description: null si la contribución es anónima
+ *                 properties:
+ *                   id:
+ *                     $ref: '#/components/schemas/object_id'
+ *                   nombreVisible:
+ *                     type: string
+ *               fechaInicio:
+ *                 type: string
+ *                 format: date-time
+ *     colaboradoras_respuesta:
+ *       type: object
+ *       description: >
+ *         Hoy el DTO incluye el valor de los medios de contacto, que según el dominio son privados.
+ *         Está documentado como lo devuelve la API, pero es una deuda abierta (ver la issue #16).
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         nombre:
+ *           type: string
+ *           nullable: true
+ *         apellido:
+ *           type: string
+ *           nullable: true
+ *         nickname:
+ *           type: string
+ *           nullable: true
+ *         nombreVisible:
+ *           type: string
+ *         cuentaGithub:
+ *           type: string
+ *           nullable: true
+ *         cuentaGitlab:
+ *           type: string
+ *           nullable: true
+ *         presentacion:
+ *           type: string
+ *           nullable: true
+ *         aceptaMensajesInternos:
+ *           type: boolean
+ *         aceptaNotificacionesExternas:
+ *           type: boolean
+ *         medioPreferido:
+ *           type: string
+ *           nullable: true
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *         pronombres:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_pronombres'
+ *         habilidades:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/habilidades_respuesta'
+ *         colaboraciones:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/object_id'
+ *               proyectoId:
+ *                 $ref: '#/components/schemas/object_id'
+ *               proyectoTitulo:
+ *                 type: string
+ *               perfilDescripcion:
+ *                 type: string
+ *                 nullable: true
+ *               anonima:
+ *                 type: boolean
+ *               fechaInicio:
+ *                 type: string
+ *                 format: date-time
+ *     colaboraciones_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           $ref: '#/components/schemas/object_id'
+ *         fechaInicio:
+ *           type: string
+ *           format: date-time
+ *         anonima:
+ *           type: boolean
+ *         proyecto:
+ *           type: object
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/object_id'
+ *             titulo:
+ *               type: string
+ *             estado:
+ *               type: string
+ *               enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *         perfil:
+ *           type: object
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/object_id'
+ *             descripcion:
+ *               type: string
+ *             compromiso:
+ *               $ref: '#/components/schemas/proyectos_compromiso'
+ *             modalidades:
+ *               type: array
+ *               items:
+ *                 type: string
+ *                 enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *         colaboradora:
+ *           type: object
+ *           nullable: true
+ *           description: >
+ *             null si la contribución es anónima. Incluye el valor de los medios de contacto
+ *             (deuda abierta, ver la issue #16).
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/object_id'
+ *             nombreVisible:
+ *               type: string
+ *             mediosDeContacto:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
  *     mensajes_intento_de_envio:
  *       type: object
  *       description: Un intento de replicar el mensaje por un medio externo. Nunca incluye el valor del contacto
