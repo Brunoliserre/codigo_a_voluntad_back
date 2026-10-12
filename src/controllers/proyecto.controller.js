@@ -37,6 +37,7 @@ export const obtener = async (req, res) => {
 export const crear = async (req, res) => {
   const datosProyecto = crearProyectoSchema.parse(req.body);
   const proyecto = await proyectoService.crearProyecto(datosProyecto);
+  res.location(`${req.baseUrl}/${proyecto.id}`);
   res.status(201).json(proyectoDTO.desde(proyecto));
 };
 
@@ -76,6 +77,7 @@ export const agregarPerfil = async (req, res, next) => {
     const { id } = idParamsSchema.parse(req.params);
     const datosValidados = crearPerfilSchema.parse(req.body);
     const perfil = await proyectoService.agregarPerfil(id, datosValidados);
+    res.location(`${req.baseUrl}/${id}/perfiles/${perfil.id}`);
     res.status(201).json(proyectoDTO.desdePerfil(perfil));
   } catch (error) {
     next(error);

@@ -17,5 +17,6 @@ export const obtener = async (req, res) => {
 export const crear = async (req, res) => {
   const datosHabilidad = crearHabilidadSchema.parse(req.body);
   const habilidad = await habilidadService.crearHabilidad(datosHabilidad);
+  res.location(`${req.baseUrl}/${habilidad.id}`);
   res.status(201).json(habilidadDTO.desde(habilidad));
 };
