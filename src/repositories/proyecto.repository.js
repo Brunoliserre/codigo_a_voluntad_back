@@ -1,24 +1,43 @@
-let proyectos = [];
-let nextId = 1;
+import { ProyectoModel } from './schemas/proyecto.schema.js';
+import { aDocumento, aEntidad } from './mappers/proyecto.mapper.js';
 
-export const findAll = async () => [...proyectos];
+const POBLAR = ['perfiles.habilidadesRequeridasIds', 'perfiles.habilidadesOpcionalesIds'];
 
-export const findById = async (id) => proyectos.find((p) => p.id === id) ?? null;
+export const findAll = async () => {
+  const docs = await ProyectoModel.find().populate(POBLAR);
+  return docs.map(aEntidad);
+};
+
+export const findById = async (id) => {
+  const doc = await ProyectoModel.findById(id).populate(POBLAR);
+  return doc ? aEntidad(doc) : null;
+};
+
+export const findByColectivoId = async (colectivoId) => {
+  const docs = await ProyectoModel.find({ colectivoId }).populate(POBLAR);
+  return docs.map(aEntidad);
+};
 
 export const save = async (proyecto) => {
   if (proyecto.id === null) {
-    proyecto.asignarId(nextId++);
-    proyectos.push(proyecto);
+    const doc = await ProyectoModel.create(aDocumento(proyecto));
+
+    proyecto.asignarId(doc._id.toString());
+    doc.perfiles.forEach((p, i) => proyecto.perfiles[i].asignarId(p._id.toString()));
+    doc.logros.forEach((l, i) => proyecto.logros[i].asignarId(l._id.toString()));
+
+    return proyecto;
   }
+
+  const doc = await ProyectoModel.findByIdAndUpdate(proyecto.id, aDocumento(proyecto), {
+    new: true,
+  });
+
+  // los perfiles y logros nuevos reciben su id recién al guardarse
+  doc.perfiles.forEach((p, i) => proyecto.perfiles[i].asignarId(p._id.toString()));
+  doc.logros.forEach((l, i) => proyecto.logros[i].asignarId(l._id.toString()));
+
   return proyecto;
 };
 
-export const cargarDatosIniciales = (datosIniciales) => {
-  proyectos = [...datosIniciales];
-  nextId = Math.max(0, ...proyectos.map((p) => p.id)) + 1;
-};
-
-export const _reset = () => {
-  proyectos = [];
-  nextId = 1;
-};
+export const _reset = async () => ProyectoModel.deleteMany({});

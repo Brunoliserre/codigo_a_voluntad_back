@@ -1,25 +1,43 @@
-let colaboraciones = [];
-let nextId = 1;
+import { ColaboracionModel } from './schemas/colaboracion.schema.js';
+import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
 
-export const findAll = async () => [...colaboraciones];
+const POBLAR = [
+  {
+    path: 'proyectoId',
+    populate: ['perfiles.habilidadesRequeridasIds', 'perfiles.habilidadesOpcionalesIds'],
+  },
+  { path: 'colaboradoraId', populate: 'habilidadIds' },
+];
 
-export const findById = async (id) => colaboraciones.find((c) => c.id === id) ?? null;
+export const findAll = async () => {
+  const docs = await ColaboracionModel.find().populate(POBLAR);
+  return docs.map(aEntidad);
+};
 
-export const findByProyectoId = async (proyectoId) =>
-  colaboraciones.filter((c) => c.proyecto.id === proyectoId);
+export const findById = async (id) => {
+  const doc = await ColaboracionModel.findById(id).populate(POBLAR);
+  return doc ? aEntidad(doc) : null;
+};
 
-export const findByColaboradoraId = async (colaboradoraId) =>
-  colaboraciones.filter((c) => c.colaboradora.id === colaboradoraId);
+export const findByProyectoId = async (proyectoId) => {
+  const docs = await ColaboracionModel.find({ proyectoId }).populate(POBLAR);
+  return docs.map(aEntidad);
+};
+
+export const findByColaboradora = async (colaboradoraId) => {
+  const docs = await ColaboracionModel.find({ colaboradoraId }).populate(POBLAR);
+  return docs.map(aEntidad);
+};
 
 export const save = async (colaboracion) => {
   if (colaboracion.id === null) {
-    colaboracion.asignarId(nextId++);
-    colaboraciones.push(colaboracion);
+    const doc = await ColaboracionModel.create(aDocumento(colaboracion));
+    colaboracion.asignarId(doc._id.toString());
+    return colaboracion;
   }
+
+  await ColaboracionModel.findByIdAndUpdate(colaboracion.id, aDocumento(colaboracion));
   return colaboracion;
 };
 
-export const _reset = () => {
-  colaboraciones = [];
-  nextId = 1;
-};
+export const _reset = async () => ColaboracionModel.deleteMany({});

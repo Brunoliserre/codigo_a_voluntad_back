@@ -1,24 +1,25 @@
-let colectivos = [];
-let nextId = 1;
+import { ColectivoModel } from './schemas/colectivo.schema.js';
+import { aDocumento, aEntidad } from './mappers/colectivo.mapper.js';
 
-export const findAll = async () => [...colectivos];
+export const findAll = async () => {
+  const docs = await ColectivoModel.find();
+  return docs.map(aEntidad);
+};
 
-export const findById = async (id) => colectivos.find((c) => c.id === id) ?? null;
+export const findById = async (id) => {
+  const doc = await ColectivoModel.findById(id);
+  return doc ? aEntidad(doc) : null;
+};
 
 export const save = async (colectivo) => {
   if (colectivo.id === null) {
-    colectivo.asignarId(nextId++);
-    colectivos.push(colectivo);
+    const doc = await ColectivoModel.create(aDocumento(colectivo));
+    colectivo.asignarId(doc._id.toString());
+    return colectivo;
   }
+
+  await ColectivoModel.findByIdAndUpdate(colectivo.id, aDocumento(colectivo));
   return colectivo;
 };
 
-export const cargarDatosIniciales = (datosIniciales) => {
-  colectivos = [...datosIniciales];
-  nextId = Math.max(0, ...colectivos.map((c) => c.id)) + 1;
-};
-
-export const _reset = () => {
-  colectivos = [];
-  nextId = 1;
-};
+export const _reset = async () => ColectivoModel.deleteMany({});

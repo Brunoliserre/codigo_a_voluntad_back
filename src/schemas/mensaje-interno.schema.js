@@ -1,0 +1,31 @@
+import { z } from 'zod';
+import { idRequerido, textoRequerido } from './comunes.schema.js';
+
+export const LARGO_MAXIMO_MENSAJE = 1000;
+
+export const mensajesParamsSchema = z.object({ id: idRequerido() });
+
+export const mensajeParamsSchema = z.object({ id: idRequerido(), mensajeId: idRequerido() });
+
+// El remitente no se envía: sale del colectivo dueño del proyecto
+export const enviarMensajeSchema = z.strictObject({
+  proyectoId: idRequerido(),
+  perfilId: idRequerido().optional(),
+  contenido: textoRequerido().max(
+    LARGO_MAXIMO_MENSAJE,
+    `Máximo ${LARGO_MAXIMO_MENSAJE} caracteres`
+  ),
+});
+
+// La query siempre llega como texto: se convierte a booleano después de validar
+export const listarMensajesQuerySchema = z.strictObject({
+  leido: z
+    .enum(['true', 'false'], { error: 'Debe ser true o false' })
+    .transform((valor) => valor === 'true')
+    .optional(),
+});
+
+// Solo existe la transición a leído: no hay "marcar como no leído"
+export const marcarLeidoSchema = z.strictObject({
+  leido: z.literal(true, { error: 'Solo puede ser true' }),
+});

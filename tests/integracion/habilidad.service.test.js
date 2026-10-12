@@ -1,13 +1,15 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
-import * as habilidadService from '../../src/services/habilidad.service';
-import * as habilidadRepo from '../../src/repositories/habilidad.repository';
-import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError';
-import { NotFoundError } from '../../src/errors/NotFoundError';
-import { HabilidadDuplicadaError } from '../../src/errors/HabilidadDuplicadaError';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import * as habilidadService from '../../src/services/habilidad.service.js';
+import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
+import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { HabilidadDuplicadaError } from '../../src/errors/HabilidadDuplicadaError.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-beforeEach(() => {
-  habilidadRepo._reset();
-});
+const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
+beforeEach(limpiarColecciones);
 
 describe('crearHabilidad', () => {
   test('crear una habilidad con los datos indicados', async () => {
@@ -16,7 +18,7 @@ describe('crearHabilidad', () => {
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    expect(habilidad.id).toBe(1);
+    expect(habilidad.id).toMatch(/^[0-9a-f]{24}$/);
     expect(habilidad.titulo).toBe('Desarrollador Backend');
   });
 
@@ -36,11 +38,11 @@ describe('crearHabilidad', () => {
 
     const obtenido = await habilidadService.obtenerHabilidad(habilidad.id);
 
-    expect(obtenido).toBe(habilidad);
+    expect(obtenido).toEqual(habilidad);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(habilidadService.obtenerHabilidad(99)).rejects.toThrow(NotFoundError);
+    await expect(habilidadService.obtenerHabilidad(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -52,7 +54,7 @@ describe('obtenerPorIds', () => {
     const obtenidas = await habilidadService.obtenerPorIds([back.id, front.id]);
 
     expect(obtenidas).toHaveLength(2);
-    expect(obtenidas).toEqual([back, front]);
+    expect(obtenidas.map((habilidad) => habilidad.id).sort()).toEqual([back.id, front.id].sort());
   });
 
   test('lanza DatosInvalidosError si algún id no existe', async () => {
@@ -61,7 +63,7 @@ describe('obtenerPorIds', () => {
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    await expect(habilidadService.obtenerPorIds([backend.id, 99])).rejects.toThrow(
+    await expect(habilidadService.obtenerPorIds([backend.id, ID_INEXISTENTE])).rejects.toThrow(
       DatosInvalidosError
     );
   });
@@ -83,6 +85,6 @@ describe('listarHabilidades', () => {
     const habilidades = await habilidadService.listarHabilidades();
 
     expect(habilidades).toHaveLength(2);
-    expect(habilidades.map((h) => h.titulo)).toEqual(['A', 'B']);
+    expect(habilidades.map((habilidad) => habilidad.titulo).sort()).toEqual(['A', 'B']);
   });
 });

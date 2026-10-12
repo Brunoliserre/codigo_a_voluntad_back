@@ -13,6 +13,10 @@ const mensajeDe = (schema, valor) => {
   return resultado.success ? null : resultado.error.issues[0].message;
 };
 
+const ID_A = '507f1f77bcf86cd799439011';
+const ID_B = '507f191e810c19729de860ea';
+const ID_C = '65f0a1b2c3d4e5f607182930';
+
 describe('textoRequerido', () => {
   test('acepta un texto y le quita los espacios de los extremos', () => {
     expect(textoRequerido().parse('  Comedor Alegre  ')).toBe('Comedor Alegre');
@@ -62,17 +66,27 @@ describe('enumDe', () => {
   });
 });
 
+describe('locale', () => {
+  test('los mensajes sin texto propio salen en español', () => {
+    expect(mensajeDe(z.number(), 'abc')).not.toMatch(/Invalid/);
+  });
+});
+
 describe('idRequerido', () => {
-  test('acepta un entero positivo', () => {
-    expect(idRequerido().parse(7)).toBe(7);
+  test('acepta un id con formato de ObjectId', () => {
+    expect(idRequerido().parse(ID_A)).toBe(ID_A);
   });
 
   test.each([
-    ['falta', undefined, 'Es obligatorio'],
-    ['no es un número', '7', 'Debe ser un número'],
-    ['es decimal', 1.5, 'Debe ser un número entero'],
-    ['es cero', 0, 'Debe ser mayor a 0'],
-    ['es negativo', -4, 'Debe ser mayor a 0'],
+    ['no está', undefined, 'Es obligatorio'],
+    ['es un número', 7, 'Debe ser un texto'],
+    ['es más corto que 24 caracteres', 'abc123', 'Debe ser un id válido'],
+    [
+      'tiene caracteres que no son hexadecimales',
+      'zzzzzzzzzzzzzzzzzzzzzzzz',
+      'Debe ser un id válido',
+    ],
+    ['está vacío', '', 'Debe ser un id válido'],
   ])('rechaza si %s', (_caso, valor, mensaje) => {
     expect(mensajeDe(idRequerido(), valor)).toBe(mensaje);
   });
@@ -80,32 +94,23 @@ describe('idRequerido', () => {
 
 describe('listaDeIds', () => {
   test.each([
-    ['una lista con ids', [1, 2, 3]],
+    ['una lista con ids', [ID_A, ID_B, ID_C]],
     ['una lista vacía', []],
   ])('acepta %s', (_caso, ids) => {
     expect(listaDeIds().parse(ids)).toEqual(ids);
   });
 
   test.each([
-    ['algo que no es una lista', 5, 'Debe ser una lista'],
-    ['un id que no es número', [1, 'a'], 'Debe ser un número'],
-    ['un id decimal', [1.5], 'Debe ser un número entero'],
-    ['un id en cero', [0], 'Debe ser mayor a 0'],
-    ['un id negativo', [-1], 'Debe ser mayor a 0'],
-    ['ids repetidos', [1, 2, 1], 'No puede tener ids repetidos'],
+    ['un id que no es texto', [1], 'Debe ser un texto'],
+    ['un id con formato inválido', ['abc'], 'Debe ser un id válido'],
+    ['ids repetidos', [ID_A, ID_B, ID_A], 'No puede tener ids repetidos'],
   ])('rechaza %s', (_caso, ids, mensaje) => {
     expect(mensajeDe(listaDeIds(), ids)).toBe(mensaje);
   });
 
   test('informa la posición del id inválido', () => {
-    const resultado = listaDeIds().safeParse([1, 'a']);
+    const resultado = listaDeIds().safeParse([ID_A, 'a']);
 
     expect(resultado.error.issues[0].path).toEqual([1]);
-  });
-});
-
-describe('locale', () => {
-  test('los mensajes sin texto propio salen en español', () => {
-    expect(mensajeDe(z.number(), 'abc')).not.toMatch(/Invalid/);
   });
 });

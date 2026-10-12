@@ -1,30 +1,27 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as colaboracionService from '../../src/services/colaboracion.service.js';
 import * as proyectoService from '../../src/services/proyecto.service.js';
 import * as colaboradoraService from '../../src/services/colaboradora.service.js';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
-import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
-import * as colaboradorasRepo from '../../src/repositories/colaboradora.repository.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-let colectivo;
+const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+
 let react;
 let python;
 let proyecto;
+let perfil;
 let colaboradora;
 
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
+
 beforeEach(async () => {
-  colaboracionesRepo._reset();
-  proyectosRepo._reset();
-  colaboradorasRepo._reset();
-  colectivosRepo._reset();
-  habilidadesRepo._reset();
+  await limpiarColecciones();
 
   react = await habilidadService.crearHabilidad({
     titulo: 'Desarrollo Web React',
@@ -36,7 +33,7 @@ beforeEach(async () => {
     descripcion: 'Python',
   });
 
-  colectivo = await colectivoService.crearColectivo({
+  const colectivo = await colectivoService.crearColectivo({
     nombre: 'Almas Caritativas',
     descripcion: 'Ayudamos sin pedir nada a cambio',
     tipoColectivo: 'ONG',
@@ -45,15 +42,23 @@ beforeEach(async () => {
   proyecto = await proyectoService.crearProyecto({
     titulo: 'Sitio web institucional',
     descripcion: 'Necesitamos una web para difundir la causa',
-    compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-    modalidades: ['GRATUITA'],
-    habilidadIds: [react.id],
     colectivoId: colectivo.id,
+    perfiles: [
+      {
+        descripcion: 'Desarrollo del frontend',
+        compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+        modalidades: ['GRATUITA'],
+        habilidadesRequeridasIds: [react.id],
+        habilidadesOpcionalesIds: [],
+      },
+    ],
   });
+
+  perfil = proyecto.perfiles[0];
 
   colaboradora = await colaboradoraService.crearColaboradora({
     nickname: 'superDev123',
-    datoContacto: 'superdev@mail.com',
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'superdev@mail.com' }],
     habilidadIds: [react.id],
   });
 });
@@ -61,113 +66,116 @@ beforeEach(async () => {
 const crearPythonista = () =>
   colaboradoraService.crearColaboradora({
     nickname: 'pythonista',
-    datoContacto: 'pythonista@mail.com',
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'pythonista@mail.com' }],
     habilidadIds: [python.id],
   });
 
-describe('crearColaboracion', () => {
-  test('anota a la colaboradora cuando tiene una habilidad requerida', async () => {
-    const colaboracion = await colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
-    });
+const anotarColaboradora = (extra = {}) =>
+  colaboracionService.crearColaboracion({
+    proyectoId: proyecto.id,
+    perfilId: perfil.id,
+    colaboradoraId: colaboradora.id,
+    ...extra,
+  });
 
-    expect(colaboracion.id).toBe(1);
-    expect(colaboracion.proyecto).toBe(proyecto);
-    expect(colaboracion.colaboradora).toBe(colaboradora);
+describe('crearColaboracion', () => {
+  test('anota a la colaboradora cuando cubre el perfil', async () => {
+    const colaboracion = await anotarColaboradora();
+
+    expect(colaboracion.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(colaboracion.proyecto.id).toBe(proyecto.id);
+    expect(colaboracion.perfil.id).toBe(perfil.id);
+    expect(colaboracion.colaboradora.id).toBe(colaboradora.id);
     expect(colaboracion.fechaInicio).toBeInstanceOf(Date);
+    expect(colaboracion.anonima).toBe(false);
   });
 
   test('registra la colaboración en el proyecto y en la colaboradora', async () => {
-    const colaboracion = await colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      colaboradoraId: colaboradora.id,
-    });
+    const colaboracion = await anotarColaboradora();
 
-    expect(proyecto.colaboraciones).toEqual([colaboracion]);
-    expect(colaboradora.colaboraciones).toEqual([colaboracion]);
+    const delProyecto = await colaboracionService.listarPorProyecto(proyecto.id);
+    const deLaColaboradora = await colaboracionService.listarPorColaboradora(colaboradora.id);
+
+    expect(delProyecto.map((c) => c.id)).toEqual([colaboracion.id]);
+    expect(deLaColaboradora.map((c) => c.id)).toEqual([colaboracion.id]);
   });
 
-  test('no permite anotarse si no tiene ninguna habilidad requerida', async () => {
+  test('permite anotarse de forma anónima', async () => {
+    expect((await anotarColaboradora({ anonima: true })).anonima).toBe(true);
+  });
+
+  test('no permite anotarse si no cubre el perfil', async () => {
     const otraColaboradora = await crearPythonista();
 
-    await expect(
-      colaboracionService.crearColaboracion({
-        proyectoId: proyecto.id,
-        colaboradoraId: otraColaboradora.id,
-      })
-    ).rejects.toThrow(HabilidadIncompatibleError);
+    await expect(anotarColaboradora({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
+      HabilidadIncompatibleError
+    );
   });
 
   test('no permite anotarse a un proyecto finalizado', async () => {
     await proyectoService.finalizarProyecto(proyecto.id);
 
-    await expect(
-      colaboracionService.crearColaboracion({
-        proyectoId: proyecto.id,
-        colaboradoraId: colaboradora.id,
-      })
-    ).rejects.toThrow(ProyectoFinalizadoError);
+    await expect(anotarColaboradora()).rejects.toThrow(ProyectoFinalizadoError);
   });
 
   test('un proyecto finalizado se informa antes que una habilidad incompatible', async () => {
     const otraColaboradora = await crearPythonista();
     await proyectoService.finalizarProyecto(proyecto.id);
 
-    await expect(
-      colaboracionService.crearColaboracion({
-        proyectoId: proyecto.id,
-        colaboradoraId: otraColaboradora.id,
-      })
-    ).rejects.toThrow(ProyectoFinalizadoError);
+    await expect(anotarColaboradora({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+  });
+
+  test('falla si el perfil no pertenece al proyecto', async () => {
+    await expect(anotarColaboradora({ perfilId: ID_INEXISTENTE })).rejects.toThrow(NotFoundError);
   });
 
   test('falla si el proyecto no existe', async () => {
-    await expect(
-      colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: colaboradora.id })
-    ).rejects.toThrow(NotFoundError);
+    await expect(anotarColaboradora({ proyectoId: ID_INEXISTENTE })).rejects.toThrow(NotFoundError);
   });
 
   test('falla si la colaboradora no existe', async () => {
-    await expect(
-      colaboracionService.crearColaboracion({ proyectoId: proyecto.id, colaboradoraId: 99 })
-    ).rejects.toThrow(NotFoundError);
+    await expect(anotarColaboradora({ colaboradoraId: ID_INEXISTENTE })).rejects.toThrow(
+      NotFoundError
+    );
   });
 
   test('si no existen ni el proyecto ni la colaboradora, informa primero el proyecto', async () => {
     await expect(
-      colaboracionService.crearColaboracion({ proyectoId: 99, colaboradoraId: 99 })
+      anotarColaboradora({ proyectoId: ID_INEXISTENTE, colaboradoraId: ID_INEXISTENTE })
     ).rejects.toThrow('No existe el proyecto');
   });
 });
-
-const anotarColaboradora = () =>
-  colaboracionService.crearColaboracion({
-    proyectoId: proyecto.id,
-    colaboradoraId: colaboradora.id,
-  });
 
 describe('obtenerColaboracion', () => {
   test('devuelve la colaboración creada', async () => {
     const creada = await anotarColaboradora();
 
-    expect(await colaboracionService.obtenerColaboracion(creada.id)).toBe(creada);
+    expect((await colaboracionService.obtenerColaboracion(creada.id)).id).toBe(creada.id);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(colaboracionService.obtenerColaboracion(99)).rejects.toThrow(NotFoundError);
+    await expect(colaboracionService.obtenerColaboracion(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });
 
 describe('obtenerContacto', () => {
-  test('devuelve el dato de contacto de la colaboradora', async () => {
+  test('devuelve los medios de contacto de la colaboradora', async () => {
     const colaboracion = await anotarColaboradora();
 
-    expect(await colaboracionService.obtenerContacto(colaboracion.id)).toBe('superdev@mail.com');
+    const medios = await colaboracionService.obtenerContacto(colaboracion.id);
+
+    expect(medios).toHaveLength(1);
+    expect(medios[0].valor).toBe('superdev@mail.com');
   });
 
   test('lanza NotFoundError si la colaboración no existe', async () => {
-    await expect(colaboracionService.obtenerContacto(99)).rejects.toThrow(NotFoundError);
+    await expect(colaboracionService.obtenerContacto(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });
 
@@ -179,6 +187,8 @@ describe('listarColaboraciones', () => {
   test('devuelve las colaboraciones creadas', async () => {
     const creada = await anotarColaboradora();
 
-    expect(await colaboracionService.listarColaboraciones()).toEqual([creada]);
+    const colaboraciones = await colaboracionService.listarColaboraciones();
+
+    expect(colaboraciones.map((c) => c.id)).toEqual([creada.id]);
   });
 });

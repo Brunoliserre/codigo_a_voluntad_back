@@ -1,0 +1,48 @@
+// Colección: proyectos
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "titulo": "Comedor Infantil Arcoiris",
+  "descripcion": "Comedor infantil ubicado en el barrio de Lugano",
+  "estado": "ACTIVO",
+  "colectivoId": "507f1f77bcf86cd799439022", // ref → colectivos
+  "enlaceSistema": "https://comedorarcoiris.ong",
+  "enlaceCodigoFuente": "https://github.com/comedor_infantil_arcoiris",
+  "perfiles": [
+    {
+      "_id": "507f1f77bcf86cd799439031",
+      "descripcion": "Tester",
+      "compromiso": {
+        "unidad": "HORAS_SEMANALES",
+        "cantidad": 20
+      },
+      "modalidades": [
+        "GRATUITA",
+        "CON_INCENTIVO"
+      ],
+      "habilidadesRequeridasIds": ["507f1f77bcf86cd799439041"], // ref → habilidades
+      "habilidadesOpcionalesIds": ["507f1f77bcf86cd799439042"]
+    },
+    {
+      "_id": "507f1f77bcf86cd799439032",
+      "descripcion": "Analista de datos",
+      "compromiso": {
+        "unidad": "HORAS_MENSUALES",
+        "cantidad": 15
+      },
+      "modalidades": [
+        "CON_INCENTIVO"
+      ],
+      "habilidadesRequeridasIds": ["507f1f77bcf86cd799439043"
+      ],
+      "habilidadesOpcionalesIds": []
+    }
+  ],
+  "logros": [
+    {
+      "_id": "507f1f77bcf86cd79f221a1",
+      "descripcion": "Primera versión en producción",
+      "porcentajeConcrecion": 65,
+      "fecha": "2026-04-15T00:00:00Z"
+    }
+  ]
+}

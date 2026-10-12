@@ -1,11 +1,20 @@
-import { Habilidad } from '../domain/habilidad/habilidad.js';
+import * as habilidadService from '../services/habilidad.service.js';
 
-export const habilidadesSeed = [
-  new Habilidad({
-    id: 1,
+export const seedHabilidades = async () => {
+  const react = await habilidadService.crearHabilidad({
     titulo: 'Desarrollo Web React',
-    codigo: 'desarrollo_web_react',
     descripcion: 'Frontend con React',
-  }),
-  new Habilidad({ id: 2, titulo: 'Node.js', codigo: 'node.js', descripcion: 'Backend con Node' }),
-];
+  });
+
+  const node = await habilidadService.crearHabilidad({
+    titulo: 'Desarrollo Backend Node',
+    descripcion: 'Backend con Node',
+  });
+
+  const python = await habilidadService.crearHabilidad({
+    titulo: 'Desarrollo Python',
+    descripcion: 'Scripting y automatización',
+  });
+
+  return { react, node, python };
+};

@@ -1,0 +1,54 @@
+import { describe, expect, it } from '@jest/globals';
+import { Perfil } from '../../src/domain/perfil/perfil.js';
+import { Habilidad } from '../../src/domain/habilidad/habilidad.js';
+import { Colaboradora } from '../../src/domain/colaboradora/colaboradora.js';
+
+const habilidad = (codigo) => new Habilidad({ titulo: codigo, codigo, descripcion: '' });
+
+const react = habilidad('react');
+const node = habilidad('node');
+const python = habilidad('python');
+
+const crearPerfil = (habilidadesRequeridas, habilidadesOpcionales = []) =>
+  new Perfil({
+    descripcion: 'Desarrolladora',
+    habilidadesRequeridas,
+    habilidadesOpcionales,
+  });
+
+const crearColaboradora = (habilidades) =>
+  new Colaboradora({ nombre: 'Ana', apellido: 'Pérez', habilidades });
+
+describe('Perfil', () => {
+  describe('esCubiertoPor', () => {
+    it('lo cubre una colaboradora que tiene la habilidad requerida', () => {
+      const perfil = crearPerfil([react]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([react]))).toBe(true);
+    });
+
+    it('no lo cubre una colaboradora que no tiene ninguna de las requeridas', () => {
+      const perfil = crearPerfil([react]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([python]))).toBe(false);
+    });
+
+    it('lo cubre una colaboradora que tiene una de las varias requeridas', () => {
+      const perfil = crearPerfil([react, node]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([node]))).toBe(true);
+    });
+
+    it('no lo cubre una colaboradora que solo tiene las opcionales', () => {
+      const perfil = crearPerfil([react], [python]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([python]))).toBe(false);
+    });
+
+    it('no lo cubre una colaboradora sin habilidades', () => {
+      const perfil = crearPerfil([react]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([]))).toBe(false);
+    });
+  });
+});
