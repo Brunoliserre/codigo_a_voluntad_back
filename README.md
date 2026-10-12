@@ -15,8 +15,9 @@ personas colaboradoras del ámbito del desarrollo.
 ## Stack
 
 - Node.js 22 + Express 5
+- MongoDB 7 con Mongoose para la persistencia
 - Zod para la validación de la entrada
-- Jest para testing
+- Jest para testing (los tests de integración usan MongoDB en memoria con `mongodb-memory-server`)
 - Swagger (OpenAPI 3.0) con `swagger-jsdoc` para documentación
 - Docker y Docker Compose
 
@@ -28,27 +29,90 @@ personas colaboradoras del ámbito del desarrollo.
 docker compose up --build
 ```
 
+Levanta la API en `http://localhost:3000` y MongoDB. Los datos persisten en el volumen
+`mongo-data`.
+
 ### Local
 
+Hace falta una instancia de MongoDB. La más simple es la del compose, que la expone en el
+puerto 27018:
+
 ```bash
+docker compose up -d mongo
+cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN
 npm install
 npm run dev
 ```
 
-En ambos casos la API queda en `http://localhost:3000`.
+La API queda en `http://localhost:3000`. El endpoint `/healthcheck` verifica que el servicio esté
+operativo.
 
-Está disponible el endpoint `/healthcheck` que verifica que el servicio esté operativo.
+### Datos de prueba (seed)
+
+La seed **no corre al arrancar**: se carga a mano.
+
+```bash
+npm run seed                                    # agrega los datos iniciales
+npm run seed:reset                              # borra todo y vuelve a cargar
+docker compose exec app npm run seed:reset      # con Docker
+```
+
+Los colectivos usan la API de Geo Information, alojada en el plan gratuito de Render: si estuvo
+inactiva, la primera llamada tarda hasta un minuto y la seed puede fallar con `502`. Conviene
+despertarla antes (abrir `GEO_API_URL` en el navegador) y reintentar.
 
 ## Documentación de la API
 
-La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta. 
-Con el proyecto corriendo, está disponible en `http://localhost:3000/api-docs`.
+La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta
+y está disponible, con el proyecto corriendo, en `http://localhost:3000/api-docs`. Es la fuente de
+verdad de cada endpoint: sus bodies, respuestas y códigos de error.
 
-Con el proyecto corriendo, la documentación interactiva está en
-`http://localhost:3000/api-docs`.
+Tests automáticos evitan que se desactualice: los ejemplos de body se validan contra los schemas
+reales, cada ruta de Express tiene que estar documentada y los métodos documentados tienen que
+coincidir con los que la API admite.
 
-En [`postman/`](postman/) está la colección de Postman con los casos de uso
-principales, incluyendo los casos de error.
+En [`postman/`](postman/) está la colección de Postman con los casos de uso principales,
+incluyendo los casos de error.
+
+### Endpoints
+
+| Recurso | Endpoints |
+|---|---|
+| Colectivos | `GET` y `POST /colectivos`, `GET /colectivos/:id` |
+| Habilidades | `GET` y `POST /habilidades`, `GET /habilidades/:id` |
+| Colaboradoras | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id` |
+| Mensajes | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
+| Proyectos | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id` |
+| Perfiles | `GET` y `POST /proyectos/:id/perfiles`, `GET` y `DELETE /proyectos/:id/perfiles/:perfilId` |
+| Logros | `GET` y `POST /proyectos/:id/logros`, `DELETE /proyectos/:id/logros/:logroId` |
+| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id` |
+| Sistema | `GET /healthcheck` |
+
+Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
+
+### Convenciones de la API
+
+| Código | Cuándo |
+|---|---|
+| `200`, `201`, `204` | Lectura o actualización; creación (con el header `Location`, salvo logros y mensajes, que no tienen `GET` propio); borrado |
+| `400` | Datos inválidos, campos desconocidos o ids mal formados |
+| `404` | No existe el recurso de la URL |
+| `405` | El método no está permitido en esa ruta; el header `Allow` lista los válidos |
+| `409` | Conflicto de estado: proyecto finalizado, habilidad duplicada |
+| `422` | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
+| `502` | Falló la API externa de Geo |
+
+Un id inexistente en la URL es un `404`; en el body, un `422`.
+
+Las búsquedas de candidatos se piden con filtros que empiezan con `potencialesPara`:
+
+- `GET /proyectos?potencialesParaColaboradoraId=:id` devuelve los proyectos activos que tienen
+  algún perfil que esa colaboradora puede cubrir.
+- `GET /colaboradoras?potencialesParaProyectoId=:id&potencialesParaPerfilId=:id` (siempre juntos)
+  devuelve las colaboradoras que cubren ese perfil.
+
+No son filtros de pertenencia: no devuelven los proyectos de una colaboradora ni las
+colaboradoras de un proyecto.
 
 ## Notificaciones por medios externos
 
@@ -126,11 +190,12 @@ npm test
 - `tests/services/` — unitarios de cada service, con sus dependencias mockeadas
 - `tests/integracion/` — services con repositorios reales, para verificar que las capas encajan
 - `tests/schemas/` — validaciones de entrada con Zod
-- `tests/middlewares/` — manejo de errores
+- `tests/middlewares/` — manejo de errores y métodos no permitidos
 - `tests/domain/` — métodos propios de las entidades
 - `tests/dtos/` — respuestas de la API
 - `tests/notificadores/` — notificadores simulados y su registro
-- `tests/docs/` — la documentación Swagger generada
+- `tests/http/` — la API por HTTP (códigos de estado, headers `Location` y `Allow`)
+- `tests/docs/` — la documentación Swagger: ejemplos contra los schemas reales y rutas documentadas
 
 ## Arquitectura
 
@@ -140,12 +205,15 @@ src/
 ├── controllers/    capa de presentación: traducen HTTP ↔ dominio
 ├── schemas/        validación de la entrada con Zod
 ├── services/       lógica de negocio y orquestación de casos de uso
-├── repositories/   persistencia (en memoria en esta entrega)
+├── repositories/   persistencia en MongoDB con Mongoose (schemas en repositories/schemas)
 ├── domain/         entidades del dominio y sus enums
 ├── dtos/           representación de salida hacia el cliente
 ├── errors/         errores tipificados
+├── clients/        cliente de la API de Geo Information y su snapshot en memoria
+├── config/         conexión a MongoDB
+├── notificadores/  envío simulado por medios externos
 ├── docs/           documentación
-├── middlewares/    manejo de errores y rutas inexistentes
+├── middlewares/    manejo de errores, rutas inexistentes y métodos no permitidos
 └── seed/           datos iniciales de prueba
 ```
 
@@ -161,7 +229,7 @@ estado en cada lugar que la necesite.
 ### Manejo de errores
 
 Los controllers validan la entrada con Zod. Los services lanzan errores
-tipificados (subclases de `AppError`) que no conocen códigos HTTP. 
+tipificados (subclases de `AppError`) que no conocen códigos HTTP.
 Un único middleware traduce cada error a una respuesta con el formato:
 
     { "status": "fail", "message": "...", "timestamp": "..." }
@@ -171,8 +239,9 @@ validación agregan `errores[]` con el detalle de cada campo.
 
 ### Flujo asíncrono
 
-Repositories, services y controllers devuelven Promises. Los controllers
-devuelven la cadena, así Express 5 deriva cualquier rechazo al manejador de errores sin necesidad de `try/catch`.
+Repositories, services y controllers devuelven Promises. Express 5 deriva cualquier rechazo de un
+handler `async` al manejador de errores, así que los controllers pueden no usar `try/catch`
+(algunos, como los de proyectos, todavía lo hacen con `next(error)`, y es equivalente).
 
 #### Diagrama de clases
 
@@ -184,8 +253,6 @@ classDiagram
         +string descripcion
         +Ubicacion ubicacion
         +TipoColectivo tipoColectivo
-        +Proyecto[] proyectos
-        +cargarProyecto(proyecto)
     }
 
     class Ubicacion {
@@ -210,6 +277,12 @@ classDiagram
         +string enlaceSistema
         +string enlaceCodigoFuente
         +cargarColaboracion(colaboracion)
+        +cargarPerfil(perfil)
+        +buscarPerfil(perfilId) Perfil
+        +quitarPerfil(perfilId)
+        +cargarLogro(logro)
+        +buscarLogro(logroId) Logro
+        +quitarLogro(logroId)
         +finalizar()
         +estaFinalizado() boolean
         +porcentajeActual() number
@@ -222,6 +295,7 @@ classDiagram
         +Habilidad[] habilidadesOpcionales
         +Compromiso compromiso
         +Modalidad[] modalidades
+        +esCubiertoPor(colaboradora) boolean
     }
 
     class Logro {
@@ -241,11 +315,18 @@ classDiagram
         +string presentacion
         +MedioDeContacto[] mediosDeContacto
         +boolean aceptaMensajesInternos
+        +boolean aceptaNotificacionesExternas
+        +TipoMedioDeContacto medioPreferido
         +Pronombre[] pronombres
         +Habilidad[] habilidades
         +Colaboracion[] colaboraciones
         +nombreVisible() string
         +cargarColaboracion(colaboracion)
+        +puedeRecibirMensajes() boolean
+        +puedeRecibirNotificacionesExternas() boolean
+        +tieneMediosDeContacto() boolean
+        +consentimientoExternoCoherente() boolean
+        +mediosEnOrdenDeEnvio() MedioDeContacto[]
     }
 
     class Colaboracion {
@@ -266,6 +347,18 @@ classDiagram
         +string contenido
         +Date fecha
         +boolean leido
+        +IntentoDeEnvio[] intentosDeEnvio
+        +marcarLeido()
+        +perteneceA(colaboradoraId) boolean
+        +registrarIntento(intento)
+        +estadoEntregaExterna() EstadoEntregaExterna
+    }
+
+    class IntentoDeEnvio {
+        +TipoMedioDeContacto tipoMedio
+        +EstadoDeEnvio estado
+        +Date fecha
+        +fueExitoso() boolean
     }
 
     class MedioDeContacto {
@@ -329,6 +422,19 @@ classDiagram
         OTRO
     }
 
+    class EstadoDeEnvio {
+        <<enumeration>>
+        ENVIADO
+        FALLIDO
+    }
+
+    class EstadoEntregaExterna {
+        <<enumeration>>
+        NO_APLICA
+        ENVIADA
+        FALLIDA
+    }
+
     class TipoMedioDeContacto {
         <<enumeration>>
         EMAIL
@@ -337,7 +443,6 @@ classDiagram
     }
 
     Colectivo "1" *-- "0..1" Ubicacion
-    Colectivo "1" o-- "*" Proyecto : cargarProyecto()
 
     Proyecto "1" *-- "1..*" Perfil
     Proyecto "1" *-- "0..*" Logro
@@ -356,6 +461,7 @@ classDiagram
     MensajeInterno "*" --> "1" Colaboradora : destinataria
     MensajeInterno "*" --> "1" Colectivo : remitente
     MensajeInterno "*" --> "1" Perfil : sobre
+    MensajeInterno "1" *-- "0..*" IntentoDeEnvio
 
     Proyecto ..> Estado
     Perfil ..> Modalidad
@@ -363,11 +469,32 @@ classDiagram
     Compromiso ..> UnidadCompromiso
     Pronombre ..> TipoPronombre
     MedioDeContacto ..> TipoMedioDeContacto
+    Colaboradora ..> TipoMedioDeContacto : medioPreferido
+    IntentoDeEnvio ..> EstadoDeEnvio
+    IntentoDeEnvio ..> TipoMedioDeContacto
+    MensajeInterno ..> EstadoEntregaExterna
 ```
 
 
 ### Persistencia
 
-Cada repositorio mantiene un array en memoria y un contador de ids. Al
-reiniciar la aplicación o el contenedor se pierde todo lo creado durante la
-sesión; solo persisten los datos de la seed, que se cargan en cada arranque.
+Las entidades se guardan en MongoDB con Mongoose. Cada repositorio convierte los documentos en
+entidades de dominio, de modo que los services y el dominio no conocen a Mongoose. La conexión
+está en `src/config/mongo.js`.
+
+Los datos de la API de Geo Information no se guardan en la base: cada localidad consultada queda
+en un snapshot en memoria (`src/clients/geo.snapshot.js`) para no volver a pedirla al servicio
+externo mientras la aplicación esté levantada.
+
+## Mejoras pendientes
+
+- **Paginación y ordenamiento** de los listados, que hoy devuelven la colección completa.
+- **Errores con `application/problem+json`** (RFC 9457): hoy tienen un formato propio
+  (`status`, `message`, `timestamp`).
+- **Medios de contacto en las respuestas:** los DTOs de colaboradoras y de colaboraciones
+  devuelven el valor de los medios de contacto, que según el dominio son privados (#16).
+- **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno ni que no tenga
+  colaboraciones, y se pueden cargar logros en un proyecto finalizado.
+- **Código sin usar:** `buscarPotencialesColaboradoras` en `proyecto.controller.js` no tiene ruta.
+- **Formato:** unos 28 archivos de la base no cumplen `npm run format:check`.
+- **Notificaciones externas reales:** hoy el envío es simulado.
