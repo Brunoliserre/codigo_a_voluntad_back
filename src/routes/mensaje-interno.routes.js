@@ -30,6 +30,12 @@ const router = Router({ mergeParams: true });
  *     responses:
  *       200:
  *         description: Mensajes de la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         description: Id o filtro inválido
  *       404:
@@ -39,7 +45,10 @@ const router = Router({ mergeParams: true });
  *     summary: Envía un mensaje interno a una colaboradora
  *     description: >
  *       El remitente es el colectivo dueño del proyecto indicado. La colaboradora tiene que
- *       haber aceptado recibir mensajes internos.
+ *       haber aceptado recibir mensajes internos. Si además aceptó notificaciones externas, el
+ *       mensaje se replica por su medio de contacto preferido y, si ese envío falla, por los
+ *       demás medios que tenga registrados, de a uno. El mensaje interno se guarda aunque fallen
+ *       todos; el resultado queda en envioExterno.
  *     parameters:
  *       - name: id
  *         in: path
@@ -58,6 +67,10 @@ const router = Router({ mergeParams: true });
  *     responses:
  *       201:
  *         description: Mensaje enviado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         description: Datos inválidos (campos faltantes o desconocidos, id mal formado, contenido vacío o de más de 1000 caracteres)
  *       404:
@@ -65,7 +78,9 @@ const router = Router({ mergeParams: true });
  *       409:
  *         description: El proyecto está finalizado
  *       422:
- *         description: La colaboradora no aceptó recibir mensajes internos
+ *         description: >
+ *           La colaboradora no aceptó recibir mensajes internos, o aceptó notificaciones
+ *           externas pero no tiene medios de contacto registrados
  *
  * /colaboradoras/{id}/mensajes/{mensajeId}:
  *   patch:
@@ -96,6 +111,10 @@ const router = Router({ mergeParams: true });
  *     responses:
  *       200:
  *         description: Mensaje marcado como leído
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         description: 'Id inválido o body distinto de { "leido": true }'
  *       404:
