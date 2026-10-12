@@ -9,7 +9,7 @@ const options = {
         'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
         'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
         'Los listados devuelven la colección completa: la paginación y el ordenamiento son una mejora pendiente.',
-      version: '1.0.0',
+      version: '2.0.0',
     },
     servers: [{ url: 'http://localhost:3000', description: 'Entorno local' }],
     tags: [

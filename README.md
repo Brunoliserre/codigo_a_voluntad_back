@@ -6,6 +6,11 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
+**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api-docs/api-docs)
+
+> Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
+> tarda cerca de un minuto mientras el servicio levanta.
+
 ## Integrantes
 
 - Tomás Masia
@@ -61,6 +66,44 @@ Los colectivos usan la API de Geo Information, alojada en el plan gratuito de Re
 inactiva, la primera llamada tarda hasta un minuto y la seed puede fallar con `502`. Conviene
 despertarla antes (abrir `GEO_API_URL` en el navegador) y reintentar.
 
+## Despliegue
+
+| Componente    | Dónde                                                              |
+| ------------- | ------------------------------------------------------------------ |
+| API           | Render, Web Service con la imagen del `Dockerfile` del repositorio |
+| Base de datos | MongoDB Atlas (cluster M0, AWS São Paulo)                          |
+
+La base de datos no es el contenedor de `docker-compose`: ese es solo para
+desarrollo local, y tiene que sobrevivir al ciclo de vida del contenedor de la
+aplicación.
+
+### Configuración
+
+Las variables se cargan desde el panel de Render, no desde el repositorio:
+
+| Variable      | Valor                                                    |
+| ------------- | -------------------------------------------------------- |
+| `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
+| `GEO_API_URL` | `https://geo-information.onrender.com`                   |
+
+El health check apunta a `/healthcheck`.
+
+### Redesplegar
+
+Render está conectado al repositorio y despliega automáticamente con cada push a
+la rama `dev`. Para ver el estado de un despliegue o forzar uno manual, el panel
+del servicio en Render.
+
+### Datos iniciales
+
+La seed en producción se corre a mano, desde una máquina local apuntando a Atlas, y
+**siempre `npm run seed`, nunca `seed:reset`** — el flag de limpieza borra la base.
+
+### Antes de una demo
+
+Tanto la API como la de Geo Information se duermen por inactividad. Conviene
+despertar las dos unos minutos antes.
+
 ## Documentación de la API
 
 La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta
@@ -76,31 +119,31 @@ incluyendo los casos de error.
 
 ### Endpoints
 
-| Recurso | Endpoints |
-|---|---|
-| Colectivos | `GET` y `POST /colectivos`, `GET /colectivos/:id` |
-| Habilidades | `GET` y `POST /habilidades`, `GET /habilidades/:id` |
-| Colaboradoras | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id` |
-| Mensajes | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
-| Proyectos | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id` |
-| Perfiles | `GET` y `POST /proyectos/:id/perfiles`, `GET` y `DELETE /proyectos/:id/perfiles/:perfilId` |
-| Logros | `GET` y `POST /proyectos/:id/logros`, `DELETE /proyectos/:id/logros/:logroId` |
-| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id` |
-| Sistema | `GET /healthcheck` |
+| Recurso        | Endpoints                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                          |
+| Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                        |
+| Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                          |
+| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
+| Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                  |
+| Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET` y `DELETE /proyectos/:id/perfiles/:perfilId` |
+| Logros         | `GET` y `POST /proyectos/:id/logros`, `DELETE /proyectos/:id/logros/:logroId`              |
+| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                  |
+| Sistema        | `GET /healthcheck`                                                                         |
 
 Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
 
 ### Convenciones de la API
 
-| Código | Cuándo |
-|---|---|
-| `200`, `201`, `204` | Lectura o actualización; creación (con el header `Location`, salvo logros y mensajes, que no tienen `GET` propio); borrado |
-| `400` | Datos inválidos, campos desconocidos o ids mal formados |
-| `404` | No existe el recurso de la URL |
-| `405` | El método no está permitido en esa ruta; el header `Allow` lista los válidos |
-| `409` | Conflicto de estado: proyecto finalizado, habilidad duplicada |
-| `422` | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
-| `502` | Falló la API externa de Geo |
+| Código              | Cuándo                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`, `201`, `204` | Lectura o actualización; creación (con el header `Location`, salvo logros y mensajes, que no tienen `GET` propio); borrado                                     |
+| `400`               | Datos inválidos, campos desconocidos o ids mal formados                                                                                                        |
+| `404`               | No existe el recurso de la URL                                                                                                                                 |
+| `405`               | El método no está permitido en esa ruta; el header `Allow` lista los válidos                                                                                   |
+| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada                                                                                                  |
+| `422`               | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
+| `502`               | Falló la API externa de Geo                                                                                                                                    |
 
 Un id inexistente en la URL es un `404`; en el body, un `422`.
 
@@ -124,11 +167,11 @@ contacto que ella registró: email, WhatsApp o SMS.
 
 Se definen al registrarse (`POST /colaboradoras`) y se cambian con `PATCH /colaboradoras/:id`.
 
-| Campo | Qué habilita |
-|---|---|
-| `aceptaMensajesInternos` | Recibir mensajes dentro de la plataforma |
-| `aceptaNotificacionesExternas` | Además, recibir la réplica por sus medios de contacto. Exige aceptar mensajes internos y tener al menos un medio registrado |
-| `medioPreferido` | Tipo de medio (`EMAIL`, `WHATSAPP` o `SMS`) por el que se intenta primero. Opcional; tiene que ser un tipo que tenga registrado |
+| Campo                          | Qué habilita                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `aceptaMensajesInternos`       | Recibir mensajes dentro de la plataforma                                                                                        |
+| `aceptaNotificacionesExternas` | Además, recibir la réplica por sus medios de contacto. Exige aceptar mensajes internos y tener al menos un medio registrado     |
+| `medioPreferido`               | Tipo de medio (`EMAIL`, `WHATSAPP` o `SMS`) por el que se intenta primero. Opcional; tiene que ser un tipo que tenga registrado |
 
 ### Cómo se elige el medio
 
@@ -154,11 +197,11 @@ entregó o `FALLIDA` si fallaron todos. Los intentos **nunca incluyen el valor d
 
 ### Errores
 
-| Código | Cuándo |
-|---|---|
-| `422` | Al enviar: la colaboradora no aceptó mensajes internos, o aceptó lo externo pero no tiene medios |
-| `422` | Al editar: el estado resultante es inconsistente (externo sin interno, sin medios, o preferido no registrado) |
-| `400` | Al registrarse con esas mismas inconsistencias |
+| Código | Cuándo                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| `422`  | Al enviar: la colaboradora no aceptó mensajes internos, o aceptó lo externo pero no tiene medios              |
+| `422`  | Al editar: el estado resultante es inconsistente (externo sin interno, sin medios, o preferido no registrado) |
+| `400`  | Al registrarse con esas mismas inconsistencias                                                                |
 
 ### Envíos simulados
 
@@ -444,6 +487,7 @@ classDiagram
 
     Colectivo "1" *-- "0..1" Ubicacion
 
+    Proyecto "*" --> "1" Colectivo : colectivoId
     Proyecto "1" *-- "1..*" Perfil
     Proyecto "1" *-- "0..*" Logro
     Perfil "1" *-- "1" Compromiso
@@ -454,14 +498,15 @@ classDiagram
     Colaboradora "1" *-- "*" Pronombre
     Colaboradora "1" *-- "0..*" MedioDeContacto
 
-    Proyecto "1" o-- "*" Colaboracion : cargarColaboracion()
-    Colaboradora "1" o-- "*" Colaboracion : cargarColaboracion()
+    Colaboracion "*" --> "1" Proyecto
+    Colaboracion "*" --> "1" Colaboradora
     Colaboracion "*" --> "1" Perfil
 
     MensajeInterno "*" --> "1" Colaboradora : destinataria
     MensajeInterno "*" --> "1" Colectivo : remitente
     MensajeInterno "*" --> "1" Perfil : sobre
     MensajeInterno "1" *-- "0..*" IntentoDeEnvio
+    MensajeInterno "*" --> "1" Proyecto : sobre
 
     Proyecto ..> Estado
     Perfil ..> Modalidad
@@ -475,7 +520,6 @@ classDiagram
     MensajeInterno ..> EstadoEntregaExterna
 ```
 
-
 ### Persistencia
 
 Las entidades se guardan en MongoDB con Mongoose. Cada repositorio convierte los documentos en
@@ -485,6 +529,136 @@ está en `src/config/mongo.js`.
 Los datos de la API de Geo Information no se guardan en la base: cada localidad consultada queda
 en un snapshot en memoria (`src/clients/geo.snapshot.js`) para no volver a pedirla al servicio
 externo mientras la aplicación esté levantada.
+
+### Documentos
+
+`habilidades`
+
+```json
+{
+  "_id": "6acabe06909416c1cabc7c3a",
+  "titulo": "Desarrollo Web React",
+  "codigo": "desarrollo_web_react",
+  "descripcion": "Construcción de interfaces con React"
+}
+```
+
+`colectivos` — la ubicación va embebida, sin `_id`: es un value object. Los ids y
+nombres son una copia de lo que devolvió la API de Geo Information al crearlo.
+
+```json
+{
+  "_id": "6acabe06909416c1cabc7c41",
+  "nombre": "Comedor Alegre",
+  "descripcion": "Comedor infantil que funciona todos los días",
+  "tipoColectivo": "ASOCIACION_BARRIAL",
+  "ubicacion": {
+    "provinciaId": "14",
+    "provinciaNombre": "Córdoba",
+    "municipioId": "140077",
+    "municipioNombre": "Córdoba",
+    "localidadId": "1401401002",
+    "localidadNombre": "La Floresta"
+  }
+}
+```
+
+Sin `ubicacion`, el alcance del colectivo es nacional.
+
+`proyectos` — perfiles y logros embebidos, con `_id` propio porque se direccionan
+desde la URL y las colaboraciones los referencian.
+
+```json
+{
+  "_id": "6acac68c7b830d65d3e05e5e",
+  "titulo": "Sitio web institucional",
+  "descripcion": "Necesitamos una web para difundir la causa",
+  "estado": "ACTIVO",
+  "colectivoId": "6acabe06909416c1cabc7c41",
+  "enlaceSistema": "https://comedoralegre.org",
+  "enlaceCodigoFuente": "https://github.com/comedoralegre/web",
+  "perfiles": [
+    {
+      "_id": "6acac68c7b830d65d3e05e5f",
+      "descripcion": "Desarrollo del frontend",
+      "compromiso": { "unidad": "HORAS_SEMANALES", "cantidad": 10 },
+      "modalidades": ["GRATUITA"],
+      "habilidadesRequeridasIds": ["6acabe06909416c1cabc7c3a"],
+      "habilidadesOpcionalesIds": []
+    }
+  ],
+  "logros": [
+    {
+      "_id": "6acac68c7b830d65d3e05e60",
+      "descripcion": "Primera versión publicada",
+      "porcentajeConcrecion": 30,
+      "fecha": "2026-09-14T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+El porcentaje de avance no se guarda: se calcula a partir del último logro.
+
+`colaboradoras` — pronombres y medios de contacto embebidos; las habilidades,
+referenciadas.
+
+```json
+{
+  "_id": "6acabe06909416c1cabc7c55",
+  "nombre": "Ana",
+  "apellido": "Pérez",
+  "nickname": "devAnonima",
+  "cuentaGithub": "anaperez",
+  "presentacion": "Backend con ganas de colaborar",
+  "pronombres": [{ "pronombre": "ELLA" }],
+  "mediosDeContacto": [
+    { "tipo": "WHATSAPP", "valor": "1122334455" },
+    { "tipo": "EMAIL", "valor": "ana@mail.com" }
+  ],
+  "aceptaMensajesInternos": true,
+  "aceptaNotificacionesExternas": true,
+  "medioPreferido": "WHATSAPP",
+  "habilidadIds": ["6acabe06909416c1cabc7c3a"]
+}
+```
+
+`colaboraciones` — colección propia: crecen sin límite y las comparten un proyecto
+y una colaboradora, así que ninguno de los dos puede ser su dueño.
+
+```json
+{
+  "_id": "6acac6841bc827606d21e6c6",
+  "proyectoId": "6acac68c7b830d65d3e05e5e",
+  "perfilId": "6acac68c7b830d65d3e05e5f",
+  "colaboradoraId": "6acabe06909416c1cabc7c55",
+  "fechaInicio": "2026-09-20T14:30:00.000Z",
+  "anonima": false
+}
+```
+
+La relación se guarda completa aunque sea anónima: es el DTO el que decide no
+exponer a la colaboradora.
+
+`mensajes` — colección propia por el mismo motivo. Los intentos de envío van
+embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
+
+```json
+{
+  "_id": "6acad1227b830d65d3e05e9a",
+  "colectivoId": "6acabe06909416c1cabc7c41",
+  "colaboradoraId": "6acabe06909416c1cabc7c55",
+  "proyectoId": "6acac68c7b830d65d3e05e5e",
+  "perfilId": "6acac68c7b830d65d3e05e5f",
+  "contenido": "Nos interesa tu perfil, ¿coordinamos una charla?",
+  "fecha": "2026-10-12T14:00:01.000Z",
+  "leido": false,
+  "intentosDeEnvio": [
+    { "tipoMedio": "WHATSAPP", "estado": "FALLIDO", "fecha": "2026-10-12T14:00:01.000Z" },
+    { "tipoMedio": "EMAIL", "estado": "ENVIADO", "fecha": "2026-10-12T14:00:01.000Z" }
+  ]
+}
+```
 
 ## Mejoras pendientes
 

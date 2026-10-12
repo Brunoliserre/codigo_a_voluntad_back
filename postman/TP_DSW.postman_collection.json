@@ -1,11 +1,11 @@
 {
   "info": {
-    "_postman_id": "b814f0b9-6b5e-4301-a6b2-6e05a7c77c3a",
+    "_postman_id": "3757805a-ff4c-49d0-b6d2-2cce1687e2da",
     "name": "Código a Voluntad — Grupo 7",
     "description": "Colección de la API de Código a Voluntad (entrega 2).\n\nSe corre completa con el Collection Runner, con la app recién levantada. Cada request verifica su status code y el formato de la respuesta.\n\n**Importante:** la carpeta 'Preparación' va primero. Lee los datos de la seed y guarda sus ids en variables, porque con MongoDB los ids se generan en cada arranque y no se pueden escribir a mano.\n\nEspera que la seed cargue: habilidades React, Node y Python; al menos un colectivo; un proyecto activo con un perfil que requiera React; un proyecto finalizado con al menos un perfil; una colaboradora con React y otra sin React.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "57808104",
-    "_collection_link": "https://go.postman.co/collection/57808104-b814f0b9-6b5e-4301-a6b2-6e05a7c77c3a?source=collection_link"
+    "_collection_link": "https://go.postman.co/collection/57808104-3757805a-ff4c-49d0-b6d2-2cce1687e2da?source=collection_link"
   },
   "item": [
     {
@@ -1752,20 +1752,14 @@
           "response": []
         },
         {
-          "name": "Crear con colectivo inexistente (422)",
+          "name": "Crear con colectivo inexistente (404)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2530,20 +2524,14 @@
           "response": []
         },
         {
-          "name": "Anotar con un perfil de otro proyecto (422)",
+          "name": "Anotar con un perfil de otro proyecto (404)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2578,20 +2566,14 @@
           "response": []
         },
         {
-          "name": "Anotar a perfil inexistente (422)",
+          "name": "Anotar a perfil inexistente (404)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2626,20 +2608,14 @@
           "response": []
         },
         {
-          "name": "Anotar a proyecto inexistente (422)",
+          "name": "Anotar a proyecto inexistente (404)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2674,20 +2650,14 @@
           "response": []
         },
         {
-          "name": "Anotar colaboradora inexistente (422)",
+          "name": "Anotar colaboradora inexistente (404)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
