@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as mensajesRepo from '../../src/repositories/mensaje-interno.repository.js';
+import mongoose from 'mongoose';
 import { MensajeInterno } from '../../src/domain/mensajeria/mensaje-interno.js';
+import { IntentoDeEnvio } from '../../src/domain/mensajeria/intento-de-envio.js';
+import { EstadoDeEnvio } from '../../src/domain/mensajeria/estado-de-envio.js';
+import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de-contacto.js';
+import { MensajeInternoModel } from '../../src/repositories/schemas/mensaje-interno.schema.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const COLECTIVO_ID = '507f1f77bcf86cd799439011';
@@ -86,5 +91,73 @@ describe('findByColaboradoraId', () => {
 
   test('devuelve lista vacía si no tiene mensajes', async () => {
     expect(await mensajesRepo.findByColaboradoraId(ANA_ID)).toEqual([]);
+  });
+});
+
+describe('intentos de envío externo', () => {
+  const intento = (estado, tipoMedio = TipoMedioDeContacto.EMAIL, fecha = new Date()) =>
+    new IntentoDeEnvio({ tipoMedio, estado, fecha });
+
+  test('guarda los intentos y los recupera en orden, como IntentoDeEnvio', async () => {
+    const mensaje = nuevoMensaje();
+    mensaje.registrarIntento(
+      intento(EstadoDeEnvio.FALLIDO, TipoMedioDeContacto.WHATSAPP, new Date('2026-05-01'))
+    );
+    mensaje.registrarIntento(
+      intento(EstadoDeEnvio.ENVIADO, TipoMedioDeContacto.EMAIL, new Date('2026-05-02'))
+    );
+    await mensajesRepo.save(mensaje);
+
+    const guardado = await mensajesRepo.findById(mensaje.id);
+
+    expect(guardado.intentosDeEnvio).toHaveLength(2);
+    expect(guardado.intentosDeEnvio[0]).toBeInstanceOf(IntentoDeEnvio);
+    expect(guardado.intentosDeEnvio[0].tipoMedio).toBe(TipoMedioDeContacto.WHATSAPP);
+    expect(guardado.intentosDeEnvio[0].fueExitoso()).toBe(false);
+    expect(guardado.intentosDeEnvio[1].tipoMedio).toBe(TipoMedioDeContacto.EMAIL);
+    expect(guardado.intentosDeEnvio[1].fueExitoso()).toBe(true);
+    expect(guardado.intentosDeEnvio[1].fecha).toEqual(new Date('2026-05-02'));
+  });
+
+  test('un mensaje sin intentos se recupera con una lista vacía', async () => {
+    const mensaje = await mensajesRepo.save(nuevoMensaje());
+
+    expect((await mensajesRepo.findById(mensaje.id)).intentosDeEnvio).toEqual([]);
+  });
+
+  test('sumar un intento a un mensaje existente lo actualiza sin duplicarlo', async () => {
+    const mensaje = await mensajesRepo.save(nuevoMensaje());
+
+    mensaje.registrarIntento(intento(EstadoDeEnvio.ENVIADO));
+    await mensajesRepo.save(mensaje);
+
+    expect((await mensajesRepo.findById(mensaje.id)).intentosDeEnvio).toHaveLength(1);
+    expect(await mensajesRepo.findByColaboradoraId(ANA_ID)).toHaveLength(1);
+  });
+
+  test('un mensaje guardado antes de existir los intentos se lee con una lista vacía', async () => {
+    const { insertedId } = await mongoose.connection.collection('mensajes_internos').insertOne({
+      colectivoId: new mongoose.Types.ObjectId(COLECTIVO_ID),
+      colaboradoraId: new mongoose.Types.ObjectId(ANA_ID),
+      proyectoId: new mongoose.Types.ObjectId(PROYECTO_ID),
+      perfilId: null,
+      contenido: 'Mensaje viejo',
+      fecha: new Date('2026-01-01'),
+      leido: false,
+    });
+
+    const viejo = await mensajesRepo.findById(insertedId.toString());
+
+    expect(viejo.intentosDeEnvio).toEqual([]);
+  });
+
+  test('en la base cada intento guarda solo tipoMedio, estado y fecha', async () => {
+    const mensaje = nuevoMensaje();
+    mensaje.registrarIntento(intento(EstadoDeEnvio.ENVIADO));
+    await mensajesRepo.save(mensaje);
+
+    const crudo = await MensajeInternoModel.findById(mensaje.id).lean();
+
+    expect(Object.keys(crudo.intentosDeEnvio[0]).sort()).toEqual(['estado', 'fecha', 'tipoMedio']);
   });
 });

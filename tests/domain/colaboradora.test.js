@@ -1,7 +1,14 @@
 import { describe, expect, test } from '@jest/globals';
 import { Colaboradora } from '../../src/domain/colaboradora/colaboradora.js';
+import { MedioDeContacto } from '../../src/domain/colaboradora/medio-de-contacto.js';
+import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de-contacto.js';
 
 const nuevaColaboradora = (extra = {}) => new Colaboradora({ nickname: 'superDev123', ...extra });
+
+const medio = (tipo) => (valor) => new MedioDeContacto({ tipo, valor });
+const email = medio(TipoMedioDeContacto.EMAIL);
+const whatsapp = medio(TipoMedioDeContacto.WHATSAPP);
+const sms = medio(TipoMedioDeContacto.SMS);
 
 describe('Colaboradora', () => {
   test('arranca sin habilidades, pronombres, medios de contacto ni colaboraciones si no se indican', () => {
@@ -92,6 +99,125 @@ describe('Colaboradora', () => {
       colaboradora.cambiarPreferenciaDeMensajes(false);
 
       expect(colaboradora.puedeRecibirMensajes()).toBe(false);
+    });
+  });
+
+  describe('notificaciones externas', () => {
+    test('arranca sin aceptar notificaciones externas ni medio preferido', () => {
+      const colaboradora = nuevaColaboradora();
+
+      expect(colaboradora.aceptaNotificacionesExternas).toBe(false);
+      expect(colaboradora.puedeRecibirNotificacionesExternas()).toBe(false);
+      expect(colaboradora.medioPreferido).toBeNull();
+    });
+
+    test('cambiarPreferenciaDeNotificacionesExternas habilita y deshabilita', () => {
+      const colaboradora = nuevaColaboradora();
+
+      colaboradora.cambiarPreferenciaDeNotificacionesExternas(true);
+      expect(colaboradora.puedeRecibirNotificacionesExternas()).toBe(true);
+
+      colaboradora.cambiarPreferenciaDeNotificacionesExternas(false);
+      expect(colaboradora.puedeRecibirNotificacionesExternas()).toBe(false);
+    });
+
+    test('cambiarMedioPreferido asigna y permite borrar el medio preferido', () => {
+      const colaboradora = nuevaColaboradora();
+
+      colaboradora.cambiarMedioPreferido(TipoMedioDeContacto.SMS);
+      expect(colaboradora.medioPreferido).toBe(TipoMedioDeContacto.SMS);
+
+      colaboradora.cambiarMedioPreferido(null);
+      expect(colaboradora.medioPreferido).toBeNull();
+    });
+
+    describe('tieneMediosDeContacto / tieneMedioDeTipo', () => {
+      test('sin medios, ambos son falsos', () => {
+        const colaboradora = nuevaColaboradora();
+
+        expect(colaboradora.tieneMediosDeContacto()).toBe(false);
+        expect(colaboradora.tieneMedioDeTipo(TipoMedioDeContacto.EMAIL)).toBe(false);
+      });
+
+      test('con medios, reconoce los tipos registrados y no los demás', () => {
+        const colaboradora = nuevaColaboradora({ mediosDeContacto: [email('a@mail.com')] });
+
+        expect(colaboradora.tieneMediosDeContacto()).toBe(true);
+        expect(colaboradora.tieneMedioDeTipo(TipoMedioDeContacto.EMAIL)).toBe(true);
+        expect(colaboradora.tieneMedioDeTipo(TipoMedioDeContacto.SMS)).toBe(false);
+      });
+    });
+
+    describe('consentimientoExternoCoherente', () => {
+      test.each([
+        { internos: false, externas: false, esperado: true },
+        { internos: true, externas: false, esperado: true },
+        { internos: true, externas: true, esperado: true },
+        { internos: false, externas: true, esperado: false },
+      ])(
+        'internos=$internos, externas=$externas -> $esperado',
+        ({ internos, externas, esperado }) => {
+          const colaboradora = nuevaColaboradora({
+            aceptaMensajesInternos: internos,
+            aceptaNotificacionesExternas: externas,
+          });
+
+          expect(colaboradora.consentimientoExternoCoherente()).toBe(esperado);
+        }
+      );
+    });
+
+    describe('mediosEnOrdenDeEnvio', () => {
+      const tipos = (colaboradora) => colaboradora.mediosEnOrdenDeEnvio().map((m) => m.tipo);
+
+      test('sin medios devuelve una lista vacía', () => {
+        expect(nuevaColaboradora().mediosEnOrdenDeEnvio()).toEqual([]);
+      });
+
+      test('sin preferido, ordena por prioridad fija: EMAIL, WHATSAPP, SMS', () => {
+        const colaboradora = nuevaColaboradora({
+          mediosDeContacto: [sms('111'), email('a@mail.com'), whatsapp('222')],
+        });
+
+        expect(tipos(colaboradora)).toEqual(['EMAIL', 'WHATSAPP', 'SMS']);
+      });
+
+      test('el tipo preferido va primero y el resto sigue por prioridad fija', () => {
+        const colaboradora = nuevaColaboradora({
+          medioPreferido: TipoMedioDeContacto.SMS,
+          mediosDeContacto: [email('a@mail.com'), whatsapp('222'), sms('111')],
+        });
+
+        expect(tipos(colaboradora)).toEqual(['SMS', 'EMAIL', 'WHATSAPP']);
+      });
+
+      test('dentro de un mismo tipo respeta el orden de registro', () => {
+        const colaboradora = nuevaColaboradora({
+          mediosDeContacto: [email('segundo@mail.com'), sms('111'), email('primero@mail.com')],
+        });
+
+        expect(colaboradora.mediosEnOrdenDeEnvio().map((m) => m.valor)).toEqual([
+          'segundo@mail.com',
+          'primero@mail.com',
+          '111',
+        ]);
+      });
+
+      test('ignora un preferido que no tiene registrado', () => {
+        const colaboradora = nuevaColaboradora({
+          medioPreferido: TipoMedioDeContacto.WHATSAPP,
+          mediosDeContacto: [sms('111'), email('a@mail.com')],
+        });
+
+        expect(tipos(colaboradora)).toEqual(['EMAIL', 'SMS']);
+      });
+
+      test('devuelve los medios completos, con su valor', () => {
+        const medio = email('a@mail.com');
+        const colaboradora = nuevaColaboradora({ mediosDeContacto: [medio] });
+
+        expect(colaboradora.mediosEnOrdenDeEnvio()).toEqual([medio]);
+      });
     });
   });
 });

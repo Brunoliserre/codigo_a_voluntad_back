@@ -1,3 +1,12 @@
+import { TipoMedioDeContacto } from './tipo-medio-de-contacto.js';
+
+// Orden en que se prueban los medios, después del preferido
+const PRIORIDAD_DE_MEDIOS = [
+  TipoMedioDeContacto.EMAIL,
+  TipoMedioDeContacto.WHATSAPP,
+  TipoMedioDeContacto.SMS,
+];
+
 export class Colaboradora {
   constructor({
     id = null,
@@ -9,6 +18,8 @@ export class Colaboradora {
     presentacion = null,
     mediosDeContacto = [],
     aceptaMensajesInternos = false,
+    aceptaNotificacionesExternas = false,
+    medioPreferido = null,
     pronombres = [],
     habilidades = [],
     colaboraciones = [],
@@ -22,6 +33,8 @@ export class Colaboradora {
     this.presentacion = presentacion;
     this.mediosDeContacto = mediosDeContacto;
     this.aceptaMensajesInternos = aceptaMensajesInternos;
+    this.aceptaNotificacionesExternas = aceptaNotificacionesExternas;
+    this.medioPreferido = medioPreferido;
     this.pronombres = pronombres;
     this.habilidades = habilidades;
     this.colaboraciones = colaboraciones;
@@ -45,5 +58,40 @@ export class Colaboradora {
 
   cambiarPreferenciaDeMensajes(acepta) {
     this.aceptaMensajesInternos = acepta;
+  }
+
+  puedeRecibirNotificacionesExternas() {
+    return this.aceptaNotificacionesExternas;
+  }
+
+  cambiarPreferenciaDeNotificacionesExternas(acepta) {
+    this.aceptaNotificacionesExternas = acepta;
+  }
+
+  cambiarMedioPreferido(tipo) {
+    this.medioPreferido = tipo;
+  }
+
+  tieneMediosDeContacto() {
+    return this.mediosDeContacto.length > 0;
+  }
+
+  tieneMedioDeTipo(tipo) {
+    return this.mediosDeContacto.some((m) => m.tipo === tipo);
+  }
+
+  // Lo externo replica los mensajes internos: no se puede aceptar lo primero sin lo segundo
+  consentimientoExternoCoherente() {
+    return !this.aceptaNotificacionesExternas || this.aceptaMensajesInternos;
+  }
+
+  // Primero el tipo preferido y después el resto por prioridad fija. Dentro de un mismo tipo,
+  // en el orden en que se registraron.
+  mediosEnOrdenDeEnvio() {
+    const orden = this.medioPreferido
+      ? [this.medioPreferido, ...PRIORIDAD_DE_MEDIOS.filter((t) => t !== this.medioPreferido)]
+      : PRIORIDAD_DE_MEDIOS;
+
+    return orden.flatMap((tipo) => this.mediosDeContacto.filter((m) => m.tipo === tipo));
   }
 }

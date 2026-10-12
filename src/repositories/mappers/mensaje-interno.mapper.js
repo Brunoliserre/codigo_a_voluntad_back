@@ -1,4 +1,5 @@
 import { MensajeInterno } from '../../domain/mensajeria/mensaje-interno.js';
+import { IntentoDeEnvio } from '../../domain/mensajeria/intento-de-envio.js';
 
 export const aDocumento = (mensaje) => ({
   colectivoId: mensaje.colectivoId,
@@ -8,6 +9,11 @@ export const aDocumento = (mensaje) => ({
   contenido: mensaje.contenido,
   fecha: mensaje.fecha,
   leido: mensaje.leido,
+  intentosDeEnvio: mensaje.intentosDeEnvio.map((i) => ({
+    tipoMedio: i.tipoMedio,
+    estado: i.estado,
+    fecha: i.fecha,
+  })),
 });
 
 export const aEntidad = (doc) =>
@@ -20,4 +26,7 @@ export const aEntidad = (doc) =>
     contenido: doc.contenido,
     fecha: doc.fecha,
     leido: doc.leido,
+    intentosDeEnvio: doc.intentosDeEnvio.map(
+      (i) => new IntentoDeEnvio({ tipoMedio: i.tipoMedio, estado: i.estado, fecha: i.fecha })
+    ),
   });

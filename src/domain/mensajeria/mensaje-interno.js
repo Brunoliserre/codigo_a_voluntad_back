@@ -1,3 +1,5 @@
+import { EstadoEntregaExterna } from './estado-entrega-externa.js';
+
 export class MensajeInterno {
   constructor({
     id = null,
@@ -8,6 +10,7 @@ export class MensajeInterno {
     contenido,
     fecha = new Date(),
     leido = false,
+    intentosDeEnvio = [],
   }) {
     this.id = id;
     this.colectivoId = colectivoId;
@@ -17,6 +20,7 @@ export class MensajeInterno {
     this.contenido = contenido;
     this.fecha = fecha;
     this.leido = leido;
+    this.intentosDeEnvio = intentosDeEnvio;
   }
 
   asignarId(id) {
@@ -29,5 +33,18 @@ export class MensajeInterno {
 
   perteneceA(colaboradoraId) {
     return this.colaboradoraId === colaboradoraId;
+  }
+
+  registrarIntento(intento) {
+    this.intentosDeEnvio.push(intento);
+  }
+
+  // Se deduce de los intentos en vez de guardarse aparte: así nunca puede contradecirlos
+  estadoEntregaExterna() {
+    if (this.intentosDeEnvio.length === 0) return EstadoEntregaExterna.NO_APLICA;
+
+    return this.intentosDeEnvio.some((i) => i.fueExitoso())
+      ? EstadoEntregaExterna.ENVIADA
+      : EstadoEntregaExterna.FALLIDA;
   }
 }

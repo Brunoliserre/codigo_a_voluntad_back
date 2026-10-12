@@ -23,6 +23,8 @@ const colaboradoraSchema = new mongoose.Schema({
   mediosDeContacto: { type: [medioDeContactoSchema], default: [] },
   pronombres: { type: [pronombreSchema], default: [] },
   aceptaMensajesInternos: { type: Boolean, default: false },
+  aceptaNotificacionesExternas: { type: Boolean, default: false },
+  medioPreferido: { type: String, default: null },
   habilidadIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad' }],
 });
 

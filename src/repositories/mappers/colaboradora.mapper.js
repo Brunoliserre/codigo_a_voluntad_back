@@ -10,6 +10,8 @@ export const aDocumento = (colaboradora) => ({
   cuentaGitlab: colaboradora.cuentaGitlab,
   presentacion: colaboradora.presentacion,
   aceptaMensajesInternos: colaboradora.aceptaMensajesInternos,
+  aceptaNotificacionesExternas: colaboradora.aceptaNotificacionesExternas,
+  medioPreferido: colaboradora.medioPreferido,
   mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({ tipo: m.tipo, valor: m.valor })),
   pronombres: colaboradora.pronombres.map((p) => ({
     pronombre: p.pronombre,
@@ -28,6 +30,8 @@ export const aEntidad = (doc, habilidades = []) =>
     cuentaGitlab: doc.cuentaGitlab,
     presentacion: doc.presentacion,
     aceptaMensajesInternos: doc.aceptaMensajesInternos,
+    aceptaNotificacionesExternas: doc.aceptaNotificacionesExternas,
+    medioPreferido: doc.medioPreferido,
     mediosDeContacto: doc.mediosDeContacto.map((m) => new MedioDeContacto(m)),
     pronombres: doc.pronombres.map((p) => new Pronombre(p)),
     habilidades,

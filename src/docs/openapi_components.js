@@ -43,9 +43,23 @@
  *           enum: [EL, ELLA, ELLE, OTRO]
  *         otroPronombre:
  *           type: string
+ *     colaboradoras_medio_de_contacto:
+ *       type: object
+ *       required: [tipo, valor]
+ *       properties:
+ *         tipo:
+ *           type: string
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: EMAIL
+ *         valor:
+ *           type: string
+ *           example: superdev@mail.com
  *     colaboradoras_body:
  *       type: object
- *       required: [datoContacto]
+ *       description: >
+ *         Una colaboradora se identifica con un nickname, o con nombre y apellido completos.
+ *         Aceptar notificaciones externas exige aceptar mensajes internos y registrar al menos
+ *         un medio de contacto. El medio preferido tiene que ser de un tipo registrado.
  *       properties:
  *         nickname:
  *           type: string
@@ -62,9 +76,21 @@
  *           type: string
  *         presentacion:
  *           type: string
- *         datoContacto:
+ *         mediosDeContacto:
+ *           type: array
+ *           description: Cero o más, son privados y no se muestran públicamente
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *         aceptaMensajesInternos:
+ *           type: boolean
+ *           default: false
+ *         aceptaNotificacionesExternas:
+ *           type: boolean
+ *           default: false
+ *         medioPreferido:
  *           type: string
- *           example: superdev@mail.com
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: EMAIL
  *         pronombres:
  *           type: array
  *           items:
@@ -72,8 +98,9 @@
  *         habilidadIds:
  *           type: array
  *           items:
- *             type: integer
- *           example: [1]
+ *             type: string
+ *             pattern: '^[0-9a-fA-F]{24}$'
+ *           example: ['6ac69263c572246614386fa9']
  *     proyectos_compromiso:
  *       type: object
  *       required: [unidad, cantidad]
@@ -145,4 +172,72 @@
  *           type: boolean
  *           enum: [true]
  *           example: true
+ *     colaboradoras_preferencias_body:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         aceptaMensajesInternos:
+ *           type: boolean
+ *           example: true
+ *         aceptaNotificacionesExternas:
+ *           type: boolean
+ *           example: true
+ *         medioPreferido:
+ *           type: string
+ *           nullable: true
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: WHATSAPP
+ *     mensajes_intento_de_envio:
+ *       type: object
+ *       description: Un intento de replicar el mensaje por un medio externo. Nunca incluye el valor del contacto
+ *       properties:
+ *         medio:
+ *           type: string
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: WHATSAPP
+ *         estado:
+ *           type: string
+ *           enum: [ENVIADO, FALLIDO]
+ *           example: FALLIDO
+ *         fecha:
+ *           type: string
+ *           format: date-time
+ *     mensajes_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: 6ac69263c572246614386fb0
+ *         colectivoId:
+ *           type: string
+ *           example: 6ac69263c572246614386fa8
+ *         proyectoId:
+ *           type: string
+ *           example: 6ac69263c572246614386fa9
+ *         perfilId:
+ *           type: string
+ *           nullable: true
+ *           example: 6ac69263c572246614386fb1
+ *         contenido:
+ *           type: string
+ *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *         fecha:
+ *           type: string
+ *           format: date-time
+ *         leido:
+ *           type: boolean
+ *           example: false
+ *         envioExterno:
+ *           type: object
+ *           properties:
+ *             estado:
+ *               type: string
+ *               description: NO_APLICA si no hubo réplica externa; ENVIADA si algún medio la entregó; FALLIDA si fallaron todos
+ *               enum: [NO_APLICA, ENVIADA, FALLIDA]
+ *               example: ENVIADA
+ *             intentos:
+ *               type: array
+ *               description: En el orden en que se probaron los medios
+ *               items:
+ *                 $ref: '#/components/schemas/mensajes_intento_de_envio'
  */

@@ -3,6 +3,8 @@ import * as colaboradoraService from '../../src/services/colaboradora.service.js
 import * as habilidadService from '../../src/services/habilidad.service.js';
 import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ConsentimientoInconsistenteError } from '../../src/errors/ConsentimientoInconsistenteError.js';
+import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
@@ -99,5 +101,63 @@ describe('listarColaboradoras', () => {
 
     expect(colaboradoras).toHaveLength(2);
     expect(colaboradoras.map((c) => c.nickname).sort()).toEqual(['dosB', 'unoA']);
+  });
+});
+
+describe('actualizarPreferencias', () => {
+  test('persiste los cambios de consentimiento y de medio preferido', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({
+        aceptaMensajesInternos: true,
+        mediosDeContacto: [
+          { tipo: 'EMAIL', valor: 'ana@mail.com' },
+          { tipo: 'SMS', valor: '+5491100000000' },
+        ],
+      })
+    );
+
+    await colaboradoraService.actualizarPreferencias(creada.id, {
+      aceptaNotificacionesExternas: true,
+      medioPreferido: 'SMS',
+    });
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.aceptaMensajesInternos).toBe(true);
+    expect(guardada.aceptaNotificacionesExternas).toBe(true);
+    expect(guardada.medioPreferido).toBe('SMS');
+  });
+
+  test('un rechazo deja la colaboradora guardada sin cambios', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ aceptaMensajesInternos: true, aceptaNotificacionesExternas: true })
+    );
+
+    await expect(
+      colaboradoraService.actualizarPreferencias(creada.id, { aceptaMensajesInternos: false })
+    ).rejects.toThrow(ConsentimientoInconsistenteError);
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.aceptaMensajesInternos).toBe(true);
+    expect(guardada.aceptaNotificacionesExternas).toBe(true);
+  });
+
+  test('rechaza activar lo externo si no tiene medios de contacto', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ aceptaMensajesInternos: true, mediosDeContacto: [] })
+    );
+
+    await expect(
+      colaboradoraService.actualizarPreferencias(creada.id, { aceptaNotificacionesExternas: true })
+    ).rejects.toThrow(SinMediosDeContactoError);
+
+    expect(
+      (await colaboradoraService.obtenerColaboradora(creada.id)).aceptaNotificacionesExternas
+    ).toBe(false);
+  });
+
+  test('lanza NotFoundError si la colaboradora no existe', async () => {
+    await expect(
+      colaboradoraService.actualizarPreferencias(ID_INEXISTENTE, { aceptaMensajesInternos: true })
+    ).rejects.toThrow(NotFoundError);
   });
 });

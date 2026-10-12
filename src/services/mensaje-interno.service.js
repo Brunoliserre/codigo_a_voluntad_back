@@ -1,10 +1,12 @@
 import * as mensajesRepo from '../repositories/mensaje-interno.repository.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import * as proyectoService from './proyecto.service.js';
+import * as notificacionService from './notificacion.service.js';
 import { MensajeInterno } from '../domain/mensajeria/mensaje-interno.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.js';
+import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
 
 export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = null, contenido }) => {
   // En secuencia (y no con Promise.all): si no existen ni la colaboradora ni el proyecto,
@@ -29,6 +31,10 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
     throw new MensajeriaNoAceptadaError(colaboradora.id);
   }
 
+  if (colaboradora.puedeRecibirNotificacionesExternas() && !colaboradora.tieneMediosDeContacto()) {
+    throw new SinMediosDeContactoError(colaboradora.id);
+  }
+
   const mensaje = new MensajeInterno({
     colectivoId: proyecto.colectivoId,
     colaboradoraId: colaboradora.id,
@@ -36,6 +42,12 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
     perfilId,
     contenido,
   });
+
+  // Los intentos quedan registrados en el mensaje, que se guarda una sola vez. Si la réplica
+  // falla, el mensaje interno igual se guarda: no puede depender de un servicio externo.
+  if (colaboradora.puedeRecibirNotificacionesExternas()) {
+    await notificacionService.replicarPorMedioExterno(colaboradora, mensaje);
+  }
 
   return mensajesRepo.save(mensaje);
 };

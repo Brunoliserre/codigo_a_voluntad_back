@@ -4,6 +4,9 @@ import * as proyectoService from './proyecto.service.js';
 import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
 import { Pronombre } from '../domain/colaboradora/pronombre.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
+import { ConsentimientoInconsistenteError } from '../errors/ConsentimientoInconsistenteError.js';
+import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
+import { MedioPreferidoNoRegistradoError } from '../errors/MedioPreferidoNoRegistradoError.js';
 
 export const listarColaboradoras = async () => colaboradorasRepo.findAll();
 
@@ -21,6 +24,39 @@ export const crearColaboradora = async ({ habilidadIds = [], pronombres = [], ..
     habilidades,
     pronombres: pronombres.map((p) => new Pronombre(p)),
   });
+
+  return colaboradorasRepo.save(colaboradora);
+};
+
+// Aplica los cambios en memoria y valida el estado resultante, no el body suelto. Si algo falla,
+// se lanza antes del save y la colaboradora guardada no cambia.
+export const actualizarPreferencias = async (
+  id,
+  { aceptaMensajesInternos, aceptaNotificacionesExternas, medioPreferido }
+) => {
+  const colaboradora = await obtenerColaboradora(id);
+
+  if (aceptaMensajesInternos !== undefined) {
+    colaboradora.cambiarPreferenciaDeMensajes(aceptaMensajesInternos);
+  }
+  if (aceptaNotificacionesExternas !== undefined) {
+    colaboradora.cambiarPreferenciaDeNotificacionesExternas(aceptaNotificacionesExternas);
+  }
+  if (medioPreferido !== undefined) {
+    colaboradora.cambiarMedioPreferido(medioPreferido);
+  }
+
+  if (!colaboradora.consentimientoExternoCoherente()) {
+    throw new ConsentimientoInconsistenteError(colaboradora.id);
+  }
+
+  if (colaboradora.puedeRecibirNotificacionesExternas() && !colaboradora.tieneMediosDeContacto()) {
+    throw new SinMediosDeContactoError(colaboradora.id);
+  }
+
+  if (colaboradora.medioPreferido && !colaboradora.tieneMedioDeTipo(colaboradora.medioPreferido)) {
+    throw new MedioPreferidoNoRegistradoError(colaboradora.id, colaboradora.medioPreferido);
+  }
 
   return colaboradorasRepo.save(colaboradora);
 };
