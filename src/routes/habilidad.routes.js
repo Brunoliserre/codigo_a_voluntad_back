@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as habilidadController from '../controllers/habilidad.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -44,8 +45,11 @@ const router = Router();
  *       404:
  *         description: No existe la habilidad
  */
-router.get('/', habilidadController.listar);
-router.get('/:id', habilidadController.obtener);
-router.post('/', habilidadController.crear);
+router
+  .route('/')
+  .get(habilidadController.listar)
+  .post(habilidadController.crear)
+  .all(metodoNoPermitido);
+router.route('/:id').get(habilidadController.obtener).all(metodoNoPermitido);
 
 export default router;

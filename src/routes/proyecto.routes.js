@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as proyectoController from '../controllers/proyecto.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -77,21 +78,39 @@ const router = Router();
  *       409:
  *         description: El proyecto ya estaba finalizado
  */
-router.get('/', proyectoController.listar);
-router.get('/:id', proyectoController.obtener);
-router.post('/', proyectoController.crear);
-router.patch('/:id', proyectoController.actualizar);
+router
+  .route('/')
+  .get(proyectoController.listar)
+  .post(proyectoController.crear)
+  .all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(proyectoController.obtener)
+  .patch(proyectoController.actualizar)
+  .all(metodoNoPermitido);
 
 // Rutas de perfiles
-router.get('/:id/perfiles', proyectoController.listarPerfiles);
-router.get('/:id/perfiles/:perfilId', proyectoController.obtenerPerfil);
-router.post('/:id/perfiles', proyectoController.agregarPerfil);
-router.delete('/:id/perfiles/:perfilId', proyectoController.eliminarPerfil);
+router
+  .route('/:id/perfiles')
+  .get(proyectoController.listarPerfiles)
+  .post(proyectoController.agregarPerfil)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/perfiles/:perfilId')
+  .get(proyectoController.obtenerPerfil)
+  .delete(proyectoController.eliminarPerfil)
+  .all(metodoNoPermitido);
 
 // Rutas de logros
-router.get('/:id/logros', proyectoController.listarLogros);
-router.post('/:id/logros', proyectoController.agregarLogro);
-router.delete('/:id/logros/:logroId', proyectoController.eliminarLogro);
+router
+  .route('/:id/logros')
+  .get(proyectoController.listarLogros)
+  .post(proyectoController.agregarLogro)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/logros/:logroId')
+  .delete(proyectoController.eliminarLogro)
+  .all(metodoNoPermitido);
 
 
 export default router;

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -76,9 +77,15 @@ const router = Router();
  *           El estado resultante es inconsistente (notificaciones externas sin mensajes
  *           internos, sin medios de contacto, o medio preferido de un tipo no registrado)
  */
-router.get('/', colaboradoraController.listar);
-router.get('/:id', colaboradoraController.obtener);
-router.post('/', colaboradoraController.crear);
-router.patch('/:id', colaboradoraController.actualizar);
+router
+  .route('/')
+  .get(colaboradoraController.listar)
+  .post(colaboradoraController.crear)
+  .all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(colaboradoraController.obtener)
+  .patch(colaboradoraController.actualizar)
+  .all(metodoNoPermitido);
 
 export default router;

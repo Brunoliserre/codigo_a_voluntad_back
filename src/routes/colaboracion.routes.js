@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colaboracionController from '../controllers/colaboracion.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -44,8 +45,11 @@ const router = Router();
  *       404:
  *         description: No existe la colaboración
  */
-router.get('/', colaboracionController.listar);
-router.get('/:id', colaboracionController.obtener);
-router.post('/', colaboracionController.crear);
+router
+  .route('/')
+  .get(colaboracionController.listar)
+  .post(colaboracionController.crear)
+  .all(metodoNoPermitido);
+router.route('/:id').get(colaboracionController.obtener).all(metodoNoPermitido);
 
 export default router;

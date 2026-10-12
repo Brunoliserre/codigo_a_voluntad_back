@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as mensajeController from '../controllers/mensaje-interno.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 // mergeParams: el :id de la colaboradora viene de la ruta padre (/colaboradoras/:id/mensajes)
 const router = Router({ mergeParams: true });
@@ -120,8 +121,11 @@ const router = Router({ mergeParams: true });
  *       404:
  *         description: No existe el mensaje, o no es de esta colaboradora
  */
-router.get('/', mensajeController.listar);
-router.post('/', mensajeController.enviar);
-router.patch('/:mensajeId', mensajeController.marcarLeido);
+router
+  .route('/')
+  .get(mensajeController.listar)
+  .post(mensajeController.enviar)
+  .all(metodoNoPermitido);
+router.route('/:mensajeId').patch(mensajeController.marcarLeido).all(metodoNoPermitido);
 
 export default router;

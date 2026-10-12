@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colectivoController from '../controllers/colectivo.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -40,8 +41,11 @@ const router = Router();
  *       400:
  *         description: Faltan datos requeridos
  */
-router.get('/', colectivoController.listar);
-router.post('/', colectivoController.crear);
+router
+  .route('/')
+  .get(colectivoController.listar)
+  .post(colectivoController.crear)
+  .all(metodoNoPermitido);
 
 /**
  * @openapi
@@ -62,6 +66,6 @@ router.post('/', colectivoController.crear);
  *       404:
  *         description: No existe el colectivo
  */
-router.get('/:id', colectivoController.obtener);
+router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
 
 export default router;
