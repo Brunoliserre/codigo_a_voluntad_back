@@ -42,3 +42,7 @@ export const desde = (proyecto) => ({
 });
 
 export const desdeLista = (proyectos) => proyectos.map(desde);
+export const desdePerfil = perfilADTO;
+export const desdeListaPerfiles = (perfiles) => perfiles.map(perfilADTO);
+export const desdeLogro = logroADTO;
+export const desdeListaLogros = (logros) => logros.map(logroADTO);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { enumDe, listaDeIds, textoOpcional, textoRequerido } from './comunes.schema.js';
 import { TipoMedioDeContacto } from '../domain/colaboradora/tipo-medio-de-contacto.js';
 import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
+import { idRequerido } from './comunes.schema.js';
 
 const medioDeContactoSchema = z.strictObject({
   tipo: enumDe(TipoMedioDeContacto),
@@ -40,3 +41,16 @@ export const crearColaboradoraSchema = z
       });
     }
   });
+
+  export const buscarColaboradorasQuerySchema = z
+  .strictObject({
+    proyectoId: idRequerido().optional(),
+    perfilId: idRequerido().optional(),
+  })
+  .refine(
+    (datos) =>
+      (datos.proyectoId && datos.perfilId) || (!datos.proyectoId && !datos.perfilId),
+    {
+      message: 'Se deben proporcionar tanto proyectoId como perfilId para buscar por perfil',
+    }
+  );
