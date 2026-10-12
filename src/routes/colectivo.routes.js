@@ -8,13 +8,24 @@ const router = Router();
  * @openapi
  * /colectivos:
  *   get:
- *     tags: [Colectivos]
+ *     tags:
+ *     - Colectivos
  *     summary: Lista todos los colectivos
+ *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
  *     responses:
  *       200:
  *         description: Listado de colectivos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/colectivos_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:
- *     tags: [Colectivos]
+ *     tags:
+ *     - Colectivos
  *     summary: Inscribe un nuevo colectivo
  *     requestBody:
  *       required: true
@@ -28,7 +39,7 @@ const router = Router();
  *               value:
  *                 nombre: Comedor Alegre
  *                 descripcion: Comedor infantil ubicado en el barrio de Liniers
- *                 ubicacion: CABA
+ *                 localidadId: '1401401002'
  *                 tipoColectivo: ASOCIACION_BARRIAL
  *             faltanDatos:
  *               summary: Body incompleto (devuelve 400)
@@ -38,8 +49,37 @@ const router = Router();
  *     responses:
  *       201:
  *         description: Colectivo creado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colectivos_respuesta'
+ *         headers:
+ *           Location:
+ *             $ref: '#/components/headers/Location'
  *       400:
- *         description: Faltan datos requeridos
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colectivos/{id}:
+ *   get:
+ *     tags:
+ *     - Colectivos
+ *     summary: Obtiene un colectivo por id
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     responses:
+ *       200:
+ *         description: Colectivo encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colectivos_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
   .route('/')
@@ -47,25 +87,6 @@ router
   .post(colectivoController.crear)
   .all(metodoNoPermitido);
 
-/**
- * @openapi
- * /colectivos/{id}:
- *   get:
- *     tags: [Colectivos]
- *     summary: Obtiene un colectivo por id
- *     parameters:
- *       - name: id
- *         in: path
- *         required: true
- *         schema:
- *           type: integer
- *         example: 1
- *     responses:
- *       200:
- *         description: Colectivo encontrado
- *       404:
- *         description: No existe el colectivo
- */
 router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
 
 export default router;

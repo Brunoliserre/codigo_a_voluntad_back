@@ -6,7 +6,9 @@ const options = {
     info: {
       title: 'Código a Voluntad',
       description:
-        'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo.',
+        'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
+        'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
+        'Los listados devuelven la colección completa: la paginación y el ordenamiento son una mejora pendiente.',
       version: '1.0.0',
     },
     servers: [{ url: 'http://localhost:3000', description: 'Entorno local' }],
@@ -21,6 +23,8 @@ const options = {
         name: 'Colaboradoras',
         description: 'Personas del ámbito del desarrollo que ofrecen sus conocimientos',
       },
+      { name: 'Perfiles', description: 'Perfiles requeridos por un proyecto' },
+      { name: 'Logros', description: 'Hitos de avance cargados en un proyecto' },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
       {
         name: 'Mensajes',

@@ -8,14 +8,26 @@ const router = Router();
  * @openapi
  * /habilidades:
  *   get:
- *     tags: [Habilidades]
+ *     tags:
+ *     - Habilidades
  *     summary: Lista todas las habilidades
+ *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
  *     responses:
  *       200:
  *         description: Listado de habilidades
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/habilidades_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:
- *     tags: [Habilidades]
+ *     tags:
+ *     - Habilidades
  *     summary: Crea una nueva habilidad
+ *     description: El código se genera a partir del título normalizado en snake case.
  *     requestBody:
  *       required: true
  *       content:
@@ -24,26 +36,44 @@ const router = Router();
  *             $ref: '#/components/schemas/habilidades_body'
  *     responses:
  *       201:
- *         description: Habilidad creada exitosamente
+ *         description: Habilidad creada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/habilidades_respuesta'
+ *         headers:
+ *           Location:
+ *             $ref: '#/components/headers/Location'
  *       400:
- *         description: Faltan datos requeridos
- *
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       409:
+ *         description: Ya existe una habilidad con el mismo código (el título normalizado)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /habilidades/{id}:
  *   get:
- *     tags: [Habilidades]
+ *     tags:
+ *     - Habilidades
  *     summary: Obtiene una habilidad por id
  *     parameters:
- *       - name: id
- *         in: path
- *         required: true
- *         schema:
- *           type: integer
- *         example: 1
+ *     - $ref: '#/components/parameters/id'
  *     responses:
  *       200:
  *         description: Habilidad encontrada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/habilidades_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
  *       404:
- *         description: No existe la habilidad
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
   .route('/')

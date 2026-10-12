@@ -7,11 +7,14 @@ const router = Router();
  * @openapi
  * /healthcheck:
  *   get:
- *     tags: [Sistema]
+ *     tags:
+ *     - Sistema
  *     summary: Verifica que el servicio esté operativo
  *     responses:
  *       200:
  *         description: El servicio responde correctamente
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
   .route('/healthcheck')
