@@ -2,6 +2,7 @@ import { describe, expect, jest, test, beforeEach } from '@jest/globals';
 import { z } from 'zod';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 
 const schema = z.strictObject({
   titulo: z.string(),
@@ -76,6 +77,16 @@ describe('errorHandler con errores de negocio (AppError)', () => {
     expect(cuerpo.status).toBe('fail');
     expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
     expect(new Date(cuerpo.timestamp).toISOString()).toBe(cuerpo.timestamp);
+  });
+
+  test('una referencia inexistente en el body responde 422 con status fail', () => {
+    const { codigo, cuerpo } = responderA(
+      new ReferenciaInexistenteError('No existe el proyecto con el id 99')
+    );
+
+    expect(codigo).toBe(422);
+    expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
   });
 
   test('no incluye errores[] porque no es un error de validación', () => {

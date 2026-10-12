@@ -27,7 +27,8 @@ const { Colaboradora } = await import('../../src/domain/colaboradora/colaborador
 const { Habilidad } = await import('../../src/domain/habilidad/habilidad.js');
 const { Estado } = await import('../../src/domain/proyecto/estado.js');
 
-const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { ReferenciaInexistenteError } =
+  await import('../../src/errors/ReferenciaInexistenteError.js');
 const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
 const { HabilidadIncompatibleError } =
   await import('../../src/errors/HabilidadIncompatibleError.js');
@@ -100,7 +101,7 @@ describe('crearColaboracion', () => {
   test('rechaza si el perfil no pertenece al proyecto y no guarda nada', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
 
-    await expect(crear({ perfilId: OTRO_ID })).rejects.toThrow(NotFoundError);
+    await expect(crear({ perfilId: OTRO_ID })).rejects.toThrow(ReferenciaInexistenteError);
 
     expect(colaboracionesRepo.save).not.toHaveBeenCalled();
   });

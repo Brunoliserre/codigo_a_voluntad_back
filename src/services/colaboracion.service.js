@@ -1,8 +1,10 @@
 import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
 import * as proyectoService from './proyecto.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
+import { comoReferencia } from './referencia.js';
 import { Colaboracion } from '../domain/colaboracion/colaboracion.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
 
@@ -22,12 +24,14 @@ export const crearColaboracion = async ({
 }) => {
   // En secuencia (y no con Promise.all): si no existen ni el proyecto ni la colaboradora,
   // siempre se informa primero el proyecto, sin depender del timing.
-  const proyecto = await proyectoService.obtenerProyecto(proyectoId);
-  const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
+  const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
+  const colaboradora = await comoReferencia(() =>
+    colaboradoraService.obtenerColaboradora(colaboradoraId)
+  );
 
   const perfil = proyecto.buscarPerfil(perfilId);
   if (!perfil) {
-    throw new NotFoundError(
+    throw new ReferenciaInexistenteError(
       `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
     );
   }

@@ -1752,14 +1752,14 @@
           "response": []
         },
         {
-          "name": "Crear con colectivo inexistente (404)",
+          "name": "Crear con colectivo inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",
@@ -2530,14 +2530,14 @@
           "response": []
         },
         {
-          "name": "Anotar con un perfil de otro proyecto (404)",
+          "name": "Anotar con un perfil de otro proyecto (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",
@@ -2578,14 +2578,14 @@
           "response": []
         },
         {
-          "name": "Anotar a perfil inexistente (404)",
+          "name": "Anotar a perfil inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",
@@ -2626,14 +2626,14 @@
           "response": []
         },
         {
-          "name": "Anotar a proyecto inexistente (404)",
+          "name": "Anotar a proyecto inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",
@@ -2674,14 +2674,14 @@
           "response": []
         },
         {
-          "name": "Anotar colaboradora inexistente (404)",
+          "name": "Anotar colaboradora inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",

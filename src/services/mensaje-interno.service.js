@@ -2,8 +2,10 @@ import * as mensajesRepo from '../repositories/mensaje-interno.repository.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import * as proyectoService from './proyecto.service.js';
 import * as notificacionService from './notificacion.service.js';
+import { comoReferencia } from './referencia.js';
 import { MensajeInterno } from '../domain/mensajeria/mensaje-interno.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
@@ -12,10 +14,10 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
   // En secuencia (y no con Promise.all): si no existen ni la colaboradora ni el proyecto,
   // siempre se informa primero la colaboradora, sin depender del timing.
   const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  const proyecto = await proyectoService.obtenerProyecto(proyectoId);
+  const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
 
   if (perfilId && !proyecto.buscarPerfil(perfilId)) {
-    throw new NotFoundError(
+    throw new ReferenciaInexistenteError(
       `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
     );
   }
