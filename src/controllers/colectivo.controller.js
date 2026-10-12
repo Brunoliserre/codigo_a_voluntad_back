@@ -17,5 +17,6 @@ export const obtener = async (req, res) => {
 export const crear = async (req, res) => {
   const datosColectivo = crearColectivoSchema.parse(req.body);
   const colectivo = await colectivoService.crearColectivo(datosColectivo);
+  res.location(`${req.baseUrl}/${colectivo.id}`);
   res.status(201).json(colectivoDTO.desde(colectivo));
 };

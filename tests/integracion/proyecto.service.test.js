@@ -3,6 +3,7 @@ import * as proyectoService from '../../src/services/proyecto.service.js';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
@@ -75,7 +76,7 @@ describe('crearProyecto', () => {
   test('falla si el colectivo no existe', async () => {
     await expect(
       proyectoService.crearProyecto(datosProyecto({ colectivoId: ID_INEXISTENTE }))
-    ).rejects.toThrow(NotFoundError);
+    ).rejects.toThrow(ReferenciaInexistenteError);
   });
 
   test('falla si una habilidad de un perfil no existe', async () => {

@@ -5,6 +5,7 @@ import * as colaboradoraService from '../../src/services/colaboradora.service.js
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
@@ -128,16 +129,20 @@ describe('crearColaboracion', () => {
   });
 
   test('falla si el perfil no pertenece al proyecto', async () => {
-    await expect(anotarColaboradora({ perfilId: ID_INEXISTENTE })).rejects.toThrow(NotFoundError);
+    await expect(anotarColaboradora({ perfilId: ID_INEXISTENTE })).rejects.toThrow(
+      ReferenciaInexistenteError
+    );
   });
 
   test('falla si el proyecto no existe', async () => {
-    await expect(anotarColaboradora({ proyectoId: ID_INEXISTENTE })).rejects.toThrow(NotFoundError);
+    await expect(anotarColaboradora({ proyectoId: ID_INEXISTENTE })).rejects.toThrow(
+      ReferenciaInexistenteError
+    );
   });
 
   test('falla si la colaboradora no existe', async () => {
     await expect(anotarColaboradora({ colaboradoraId: ID_INEXISTENTE })).rejects.toThrow(
-      NotFoundError
+      ReferenciaInexistenteError
     );
   });
 

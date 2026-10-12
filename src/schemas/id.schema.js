@@ -9,3 +9,8 @@ export const perfilParamsSchema = z.object({
   id: idRequerido(),
   perfilId: idRequerido(),
 });
+
+export const logroParamsSchema = z.object({
+  id: idRequerido(),
+  logroId: idRequerido(),
+});

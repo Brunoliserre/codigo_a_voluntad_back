@@ -39,6 +39,8 @@ const { TipoMedioDeContacto } =
 const { Estado } = await import('../../src/domain/proyecto/estado.js');
 
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { ReferenciaInexistenteError } =
+  await import('../../src/errors/ReferenciaInexistenteError.js');
 const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
 const { MensajeriaNoAceptadaError } = await import('../../src/errors/MensajeriaNoAceptadaError.js');
 const { SinMediosDeContactoError } = await import('../../src/errors/SinMediosDeContactoError.js');
@@ -148,7 +150,7 @@ describe('enviarMensaje', () => {
   test('rechaza si el perfil no pertenece al proyecto y no guarda nada', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
 
-    await expect(enviar({ perfilId: OTRO_ID })).rejects.toThrow(NotFoundError);
+    await expect(enviar({ perfilId: OTRO_ID })).rejects.toThrow(ReferenciaInexistenteError);
 
     expect(mensajesRepo.save).not.toHaveBeenCalled();
   });
@@ -191,7 +193,7 @@ describe('enviarMensaje', () => {
     colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
     proyectoService.obtenerProyecto.mockRejectedValue(new NotFoundError('No existe'));
 
-    await expect(enviar()).rejects.toThrow(NotFoundError);
+    await expect(enviar()).rejects.toThrow(ReferenciaInexistenteError);
 
     expect(mensajesRepo.save).not.toHaveBeenCalled();
   });

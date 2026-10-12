@@ -28,9 +28,13 @@ describe('documentación Swagger generada', () => {
   });
 
   test('todos los $ref apuntan a un componente que existe', () => {
+    // Los $ref pueden ir a schemas, parameters, responses o headers: se resuelve el camino completo
     const rotos = [...referenciasDe(swaggerSpec)].filter((ref) => {
-      const [, , , nombre] = ref.split('/');
-      return !swaggerSpec.components?.schemas?.[nombre];
+      const destino = ref
+        .replace('#/', '')
+        .split('/')
+        .reduce((nodo, clave) => nodo?.[clave], swaggerSpec);
+      return !destino;
     });
 
     expect(rotos).toEqual([]);

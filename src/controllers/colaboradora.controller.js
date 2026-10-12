@@ -9,12 +9,13 @@ import {
 
 export const listar = async (req, res, next) => {
   try {
-    const { proyectoId, perfilId } = buscarColaboradorasQuerySchema.parse(req.query);
+    const { potencialesParaProyectoId, potencialesParaPerfilId } =
+      buscarColaboradorasQuerySchema.parse(req.query);
 
-    if (proyectoId && perfilId) {
+    if (potencialesParaProyectoId && potencialesParaPerfilId) {
       const candidatas = await colaboradoraService.buscarPotencialesParaPerfil(
-        proyectoId,
-        perfilId
+        potencialesParaProyectoId,
+        potencialesParaPerfilId
       );
       return res.status(200).json(colaboradoraDTO.desdeLista(candidatas));
     }
@@ -35,6 +36,7 @@ export const obtener = async (req, res) => {
 export const crear = async (req, res) => {
   const datosColaboradora = crearColaboradoraSchema.parse(req.body);
   const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora);
+  res.location(`${req.baseUrl}/${colaboradora.id}`);
   res.status(201).json(colaboradoraDTO.desde(colaboradora));
 };
 

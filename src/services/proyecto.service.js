@@ -2,6 +2,7 @@ import * as proyectosRepo from '../repositories/proyecto.repository.js';
 import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
+import { comoReferencia } from './referencia.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
 import { Perfil } from '../domain/perfil/perfil.js';
 import { Compromiso } from '../domain/compromiso/compromiso.js';
@@ -44,7 +45,7 @@ export const crearProyecto = async ({
   enlaceCodigoFuente = null,
   colectivoId,
 }) => {
-  const colectivo = await colectivoService.obtenerColectivo(colectivoId);
+  const colectivo = await comoReferencia(() => colectivoService.obtenerColectivo(colectivoId));
 
   const perfilesConstruidos = [];
   for (const datosPerfil of perfiles) {

@@ -19,5 +19,5 @@ export const actualizarProyectoSchema = z.strictObject({
 });
 
 export const buscarProyectosQuerySchema = z.strictObject({
-  colaboradoraId: idRequerido().optional(),
+  potencialesParaColaboradoraId: idRequerido().optional(),
 });

@@ -73,16 +73,16 @@ export const crearColaboradoraSchema = z
     }
   });
 
-  export const buscarColaboradorasQuerySchema = z
+export const buscarColaboradorasQuerySchema = z
   .strictObject({
-    proyectoId: idRequerido().optional(),
-    perfilId: idRequerido().optional(),
+    potencialesParaProyectoId: idRequerido().optional(),
+    potencialesParaPerfilId: idRequerido().optional(),
   })
   .refine(
-    (datos) =>
-      (datos.proyectoId && datos.perfilId) || (!datos.proyectoId && !datos.perfilId),
+    (datos) => Boolean(datos.potencialesParaProyectoId) === Boolean(datos.potencialesParaPerfilId),
     {
-      message: 'Se deben proporcionar tanto proyectoId como perfilId para buscar por perfil',
+      message:
+        'Se deben proporcionar tanto potencialesParaProyectoId como potencialesParaPerfilId para buscar por perfil',
     }
   );
 

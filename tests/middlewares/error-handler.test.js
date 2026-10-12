@@ -2,6 +2,8 @@ import { describe, expect, jest, test, beforeEach } from '@jest/globals';
 import { z } from 'zod';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
+import { MetodoNoPermitidoError } from '../../src/errors/MetodoNoPermitidoError.js';
 
 const schema = z.strictObject({
   titulo: z.string(),
@@ -12,9 +14,14 @@ const datosValidos = () => ({ titulo: 'Sitio web', compromiso: { cantidad: 5 } }
 
 // Ejecuta el handler con un res falso y devuelve lo que respondió
 const responderA = (err) => {
-  const res = { headersSent: false, status: jest.fn().mockReturnThis(), json: jest.fn() };
+  const res = {
+    headersSent: false,
+    status: jest.fn().mockReturnThis(),
+    set: jest.fn().mockReturnThis(),
+    json: jest.fn(),
+  };
   errorHandler(err, {}, res, jest.fn());
-  return { codigo: res.status.mock.calls[0][0], cuerpo: res.json.mock.calls[0][0] };
+  return { codigo: res.status.mock.calls[0][0], cuerpo: res.json.mock.calls[0][0], res };
 };
 
 const errorDeZod = (datos) => schema.safeParse(datos).error;
@@ -76,6 +83,29 @@ describe('errorHandler con errores de negocio (AppError)', () => {
     expect(cuerpo.status).toBe('fail');
     expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
     expect(new Date(cuerpo.timestamp).toISOString()).toBe(cuerpo.timestamp);
+  });
+
+  test('una referencia inexistente en el body responde 422 con status fail', () => {
+    const { codigo, cuerpo } = responderA(
+      new ReferenciaInexistenteError('No existe el proyecto con el id 99')
+    );
+
+    expect(codigo).toBe(422);
+    expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
+  });
+
+  test('un método no permitido responde 405 y copia el header Allow', () => {
+    const { codigo, res } = responderA(new MetodoNoPermitidoError('DELETE', 'GET, POST'));
+
+    expect(codigo).toBe(405);
+    expect(res.set).toHaveBeenCalledWith({ Allow: 'GET, POST' });
+  });
+
+  test('un error sin headers no toca los headers de la respuesta', () => {
+    const { res } = responderA(new NotFoundError('No existe'));
+
+    expect(res.set).not.toHaveBeenCalled();
   });
 
   test('no incluye errores[] porque no es un error de validación', () => {
