@@ -11,7 +11,13 @@ const options = {
         'Los listados devuelven la colección completa: la paginación y el ordenamiento son una mejora pendiente.',
       version: '2.0.0',
     },
-    servers: [{ url: 'http://localhost:3000', description: 'Entorno local' }],
+    servers: [
+  {
+    url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com',
+    description: 'Producción (Render)',
+  },
+  { url: 'http://localhost:3000', description: 'Entorno local' },
+],
     tags: [
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
