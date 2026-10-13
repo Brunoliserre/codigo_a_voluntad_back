@@ -1752,14 +1752,14 @@
           "response": []
         },
         {
-          "name": "Crear con colectivo inexistente (404)",
+          "name": "Crear con colectivo inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
+                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2524,14 +2524,14 @@
           "response": []
         },
         {
-          "name": "Anotar con un perfil de otro proyecto (404)",
+          "name": "Anotar con un perfil de otro proyecto (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
+                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2566,14 +2566,14 @@
           "response": []
         },
         {
-          "name": "Anotar a perfil inexistente (404)",
+          "name": "Anotar a perfil inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
+                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2608,14 +2608,14 @@
           "response": []
         },
         {
-          "name": "Anotar a proyecto inexistente (404)",
+          "name": "Anotar a proyecto inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
+                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2650,14 +2650,14 @@
           "response": []
         },
         {
-          "name": "Anotar colaboradora inexistente (404)",
+          "name": "Anotar colaboradora inexistente (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
+                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
                 ]
               }
             }
@@ -2903,6 +2903,1188 @@
         }
       ],
       "description": "Usa los ids guardados en 'Preparación' y en 'Proyectos > Crear con un perfil'."
+    },
+    {
+      "name": "Mensajes",
+      "description": "Mensajería interna y réplica por medios externos (simulados).\n\nCrea sus propias colaboradoras, así que se puede correr varias veces. Necesita 'Preparación' antes (usa el proyecto activo, su perfil y el proyecto finalizado de la seed).\n\nOJO: espera que la API NO tenga forzados fallos de envío. Si NOTIFICADOR_FALLAN tiene algún tipo, los casos de réplica exitosa fallan a propósito: es la forma de probar el fallback a mano (ver el README).",
+      "item": [
+        {
+          "name": "Crear colaboradora que acepta réplica externa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('msgExternaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"msgExterna {{$timestamp}}\",\n  \"mediosDeContacto\": [\n    { \"tipo\": \"EMAIL\", \"valor\": \"externa@mail.com\" },\n    { \"tipo\": \"WHATSAPP\", \"valor\": \"+5491100000001\" }\n  ],\n  \"aceptaMensajesInternos\": true,\n  \"aceptaNotificacionesExternas\": true,\n  \"medioPreferido\": \"WHATSAPP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear colaboradora que acepta solo mensajes internos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('msgInternaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"msgInterna {{$timestamp}}\",\n  \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"interna@mail.com\" }],\n  \"aceptaMensajesInternos\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear colaboradora que no acepta nada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('msgNingunaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"msgNinguna {{$timestamp}}\",\n  \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"ninguna@mail.com\" }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a quien acepta réplica externa (WhatsApp preferido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const mensaje = pm.response.json();",
+                  "pm.collectionVariables.set('msgMensajeId', mensaje.id);",
+                  "pm.test('se replicó por el medio preferido y salió al primer intento', () => {",
+                  "  pm.expect(mensaje.envioExterno.estado).to.eql('ENVIADA');",
+                  "  pm.expect(mensaje.envioExterno.intentos).to.have.lengthOf(1);",
+                  "  pm.expect(mensaje.envioExterno.intentos[0].medio).to.eql('WHATSAPP');",
+                  "  pm.expect(mensaje.envioExterno.intentos[0].estado).to.eql('ENVIADO');",
+                  "});",
+                  "pm.test('el remitente sale del proyecto, no del body', () => pm.expect(mensaje.colectivoId).to.be.a('string'));",
+                  "pm.test('nunca devuelve el valor del contacto', () => {",
+                  "  const texto = JSON.stringify(mensaje);",
+                  "  pm.expect(texto).to.not.include('externa@mail.com');",
+                  "  pm.expect(texto).to.not.include('+5491100000001');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a quien acepta solo mensajes internos (sin réplica)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const mensaje = pm.response.json();",
+                  "pm.test('no hay réplica externa', () => {",
+                  "  pm.expect(mensaje.envioExterno.estado).to.eql('NO_APLICA');",
+                  "  pm.expect(mensaje.envioExterno.intentos).to.eql([]);",
+                  "});",
+                  "pm.test('sin perfilId el mensaje es sobre el proyecto en general', () => pm.expect(mensaje.perfilId).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgInternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgInternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a quien no aceptó mensajes (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgNingunaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgNingunaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a colaboradora inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{idInexistente}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{idInexistente}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar sobre proyecto inexistente (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": \"{{idInexistente}}\",\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar sobre perfil inexistente (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": \"{{idInexistente}}\",\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar desde un proyecto finalizado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyCerradoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar sin contenido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar con un campo no declarado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\",\n  \"colectivoId\": \"507f1f77bcf86cd799439011\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar con contenido de más de 1000 caracteres (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('contenidoLargo', 'a'.repeat(1001));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"contenido\": \"{{contenidoLargo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a una colaboradora con id mal formado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/pepito/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "pepito",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar la bandeja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const mensajes = pm.response.json();",
+                  "pm.test('el mensaje enviado está sin leer', () => {",
+                  "  const mensaje = mensajes.find((m) => m.id === pm.collectionVariables.get('msgMensajeId'));",
+                  "  pm.expect(mensaje, 'mensaje enviado').to.exist;",
+                  "  pm.expect(mensaje.leido).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar solo los no leídos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const mensajes = pm.response.json();",
+                  "pm.test('todos están sin leer e incluyen el enviado', () => {",
+                  "  pm.expect(mensajes.every((m) => m.leido === false)).to.be.true;",
+                  "  pm.expect(mensajes.map((m) => m.id)).to.include(pm.collectionVariables.get('msgMensajeId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes?leido=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ],
+              "query": [
+                {
+                  "key": "leido",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar con un valor inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes?leido=quizas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ],
+              "query": [
+                {
+                  "key": "leido",
+                  "value": "quizas"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar la bandeja de una colaboradora inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{idInexistente}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{idInexistente}}",
+                "mensajes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar como leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda leído', () => pm.expect(pm.response.json().leido).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar solo los leídos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('incluye el que se marcó y todos están leídos', () => {",
+                  "  const mensajes = pm.response.json();",
+                  "  pm.expect(mensajes.every((m) => m.leido === true)).to.be.true;",
+                  "  pm.expect(mensajes.map((m) => m.id)).to.include(pm.collectionVariables.get('msgMensajeId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes?leido=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ],
+              "query": [
+                {
+                  "key": "leido",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar como no leído (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar un mensaje que es de otra colaboradora (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgInternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgInternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Método no permitido en la bandeja (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 405', () => pm.response.to.have.status(405));",
+                  "pm.test('informa los métodos permitidos en Allow', () => {",
+                  "  const permitidos = pm.response.headers.get('Allow');",
+                  "  pm.expect(permitidos).to.include('GET');",
+                  "  pm.expect(permitidos).to.include('POST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Elegir un medio preferido que no tiene registrado (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPreferido\": \"SMS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aceptar réplica externa sin aceptar mensajes internos (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgNingunaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgNingunaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceptaNotificacionesExternas\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar el medio preferido a email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda EMAIL como preferido', () => pm.expect(pm.response.json().medioPreferido).to.eql('EMAIL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPreferido\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar de nuevo: ahora se replica primero por email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const intentos = pm.response.json().envioExterno.intentos;",
+                  "pm.test('el primer intento es por el nuevo medio preferido', () => {",
+                  "  pm.expect(intentos[0].medio).to.eql('EMAIL');",
+                  "  pm.expect(intentos[0].estado).to.eql('ENVIADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Segundo mensaje, ahora por email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "Errores generales",
