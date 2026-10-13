@@ -21,10 +21,6 @@ export const desde = (colaboracion) => ({
     : {
         id: colaboracion.colaboradora.id,
         nombreVisible: colaboracion.colaboradora.nombreVisible,
-        mediosDeContacto: colaboracion.colaboradora.mediosDeContacto.map((m) => ({
-          tipo: m.tipo,
-          valor: m.valor,
-        })),
       },
 });
 
