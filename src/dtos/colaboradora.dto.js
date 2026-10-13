@@ -12,10 +12,9 @@ export const desde = (colaboradora) => ({
   aceptaMensajesInternos: colaboradora.aceptaMensajesInternos,
   aceptaNotificacionesExternas: colaboradora.aceptaNotificacionesExternas,
   medioPreferido: colaboradora.medioPreferido,
-  mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({
-    tipo: m.tipo,
-    valor: m.valor,
-  })),
+  // Solo el tipo: el valor del contacto es privado. El tipo alcanza para saber qué
+  // medioPreferido se puede elegir
+  mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({ tipo: m.tipo })),
   pronombres: colaboradora.pronombres.map((p) => ({
     pronombre: p.pronombre,
     otroPronombre: p.otroPronombre,

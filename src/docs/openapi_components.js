@@ -157,6 +157,15 @@
  *         valor:
  *           type: string
  *           example: superdev@mail.com
+ *     colaboradoras_medio_de_contacto_respuesta:
+ *       type: object
+ *       description: Solo el tipo; el valor del contacto es privado y no se devuelve
+ *       required: [tipo]
+ *       properties:
+ *         tipo:
+ *           type: string
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           example: EMAIL
  *     colaboradoras_body:
  *       type: object
  *       description: >
@@ -490,8 +499,7 @@
  *     colaboradoras_respuesta:
  *       type: object
  *       description: >
- *         Hoy el DTO incluye el valor de los medios de contacto, que según el dominio son privados.
- *         Está documentado como lo devuelve la API, pero es una deuda abierta (ver la issue #16).
+ *         Los medios de contacto son privados: se informa su tipo y nunca su valor.
  *       properties:
  *         id:
  *           $ref: '#/components/schemas/object_id'
@@ -526,7 +534,7 @@
  *         mediosDeContacto:
  *           type: array
  *           items:
- *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto_respuesta'
  *         pronombres:
  *           type: array
  *           items:
@@ -591,18 +599,12 @@
  *         colaboradora:
  *           type: object
  *           nullable: true
- *           description: >
- *             null si la contribución es anónima. Incluye el valor de los medios de contacto
- *             (deuda abierta, ver la issue #16).
+ *           description: null si la contribución es anónima
  *           properties:
  *             id:
  *               $ref: '#/components/schemas/object_id'
  *             nombreVisible:
  *               type: string
- *             mediosDeContacto:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
  *     mensajes_intento_de_envio:
  *       type: object
  *       description: Un intento de replicar el mensaje por un medio externo. Nunca incluye el valor del contacto
