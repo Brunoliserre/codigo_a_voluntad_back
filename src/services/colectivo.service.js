@@ -14,14 +14,14 @@ export const obtenerColectivo = async (id) => {
 };
 
 export const crearColectivo = async ({ localidadId, nombre, descripcion, tipoColectivo }) => {
-  const ubicacion = localidadId ? await resolverUbicacion(localidadId) : null;
+  const ubicacion = localidadId ? resolverUbicacion(localidadId) : null;
 
   const colectivo = new Colectivo({ nombre, descripcion, ubicacion, tipoColectivo });
   return colectivosRepo.save(colectivo);
 };
 
-const resolverUbicacion = async (localidadId) => {
-  const location = await geoSnapshot.obtenerLocalidad(localidadId);
+const resolverUbicacion = (localidadId) => {
+  const location = geoSnapshot.obtenerLocalidad(localidadId);
   if (!location) throw new DatosInvalidosError(`No existe la localidad ${localidadId}`);
   return aUbicacion(location);
 };

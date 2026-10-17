@@ -40,7 +40,7 @@ afterAll(cerrarMongo);
 beforeEach(async () => {
   await limpiarColecciones();
   jest.clearAllMocks();
-  geoSnapshot.obtenerLocalidad.mockResolvedValue(locationDeGeo());
+  geoSnapshot.obtenerLocalidad.mockReturnValue(locationDeGeo());
 });
 
 describe('crearColectivo', () => {
@@ -74,7 +74,7 @@ describe('crearColectivo', () => {
 });
 
 describe('crearColectivo con ubicación', () => {
-  test('resuelve la ubicación contra la API de Geo', async () => {
+  test('resuelve la ubicación desde el snapshot de Geo', async () => {
     const colectivo = await colectivoService.crearColectivo(
       datosColectivo({ localidadId: LOCALIDAD_ID })
     );
@@ -107,7 +107,7 @@ describe('crearColectivo con ubicación', () => {
   });
 
   test('acepta una localidad sin municipio', async () => {
-    geoSnapshot.obtenerLocalidad.mockResolvedValue(locationDeGeo({ municipio: undefined }));
+    geoSnapshot.obtenerLocalidad.mockReturnValue(locationDeGeo({ municipio: undefined }));
 
     const colectivo = await colectivoService.crearColectivo(
       datosColectivo({ localidadId: LOCALIDAD_ID })
@@ -118,7 +118,7 @@ describe('crearColectivo con ubicación', () => {
   });
 
   test('falla si la localidad no existe y no guarda nada', async () => {
-    geoSnapshot.obtenerLocalidad.mockResolvedValue(null);
+    geoSnapshot.obtenerLocalidad.mockReturnValue(null);
 
     await expect(
       colectivoService.crearColectivo(datosColectivo({ localidadId: ID_INEXISTENTE }))

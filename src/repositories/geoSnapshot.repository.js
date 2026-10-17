@@ -2,10 +2,10 @@ import { GeoSnapshotModel } from './schemas/geoSnapshot.schema.js';
 
 const CLAVE = 'geo';
 
-export const guardar = ({ datos, cantidadLocalidades, tomadoEn }) =>
+export const guardar = ({ datos, tomadoEn }) =>
   GeoSnapshotModel.findOneAndUpdate(
     { clave: CLAVE },
-    { clave: CLAVE, datos, cantidadLocalidades, tomadoEn },
+    { clave: CLAVE, datos, tomadoEn },
     { upsert: true, returnDocument: 'after' }
   );
 
