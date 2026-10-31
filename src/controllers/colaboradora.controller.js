@@ -8,14 +8,10 @@ import {
   buscarColaboradorasQuerySchema,
 } from '../schemas/colaboradora.schema.js';
 
-export const listar = async (req, res, next) => {
-  try {
-    const filtros = buscarColaboradorasQuerySchema.parse(req.query);
-    const pagina = await colaboradoraService.listarColaboradoras(filtros);
-    res.status(200).json(desdePagina(pagina, colaboradoraDTO.desde));
-  } catch (error) {
-    next(error);
-  }
+export const listar = async (req, res) => {
+  const filtros = buscarColaboradorasQuerySchema.parse(req.query);
+  const pagina = await colaboradoraService.listarColaboradoras(filtros);
+  res.status(200).json(desdePagina(pagina, colaboradoraDTO.desde));
 };
 
 export const obtener = async (req, res) => {
