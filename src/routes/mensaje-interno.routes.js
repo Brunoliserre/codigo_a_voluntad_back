@@ -52,7 +52,7 @@ const router = Router({ mergeParams: true });
  *       haber aceptado recibir mensajes internos. Si además aceptó notificaciones externas, el mensaje
  *       se replica por su medio de contacto preferido y, si ese envío falla, por los demás medios que
  *       tenga registrados, de a uno. El mensaje interno se guarda aunque fallen todos; el resultado
- *       queda en envioExterno. No informa Location porque un mensaje no tiene GET propio.
+ *       queda en envioExterno.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:

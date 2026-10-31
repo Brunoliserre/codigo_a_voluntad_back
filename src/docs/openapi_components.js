@@ -8,12 +8,6 @@
 /**
  * @openapi
  * components:
- *   headers:
- *     Location:
- *       description: URL del recurso recién creado
- *       schema:
- *         type: string
- *         example: /colectivos/6ac69263c572246614386fa8
  *   parameters:
  *     id:
  *       name: id

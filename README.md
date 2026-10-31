@@ -137,7 +137,7 @@ Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
 
 | Código              | Cuándo                                                                                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `200`, `201`, `204` | Lectura o actualización; creación (con el header `Location`, salvo logros y mensajes, que no tienen `GET` propio); borrado                                     |
+| `200`, `201`, `204` | Lectura o actualización; creación (devuelve el recurso creado en el body); borrado                                                                             |
 | `400`               | Datos inválidos, campos desconocidos o ids mal formados                                                                                                        |
 | `404`               | No existe el recurso de la URL                                                                                                                                 |
 | `405`               | El método no está permitido en esa ruta; el header `Allow` lista los válidos                                                                                   |
@@ -259,7 +259,7 @@ npm test
 - `tests/domain/` — métodos propios de las entidades
 - `tests/dtos/` — respuestas de la API
 - `tests/notificadores/` — notificadores simulados y su registro
-- `tests/http/` — la API por HTTP (códigos de estado, headers `Location` y `Allow`)
+- `tests/http/` — la API por HTTP (códigos de estado y header `Allow`)
 - `tests/docs/` — la documentación Swagger: ejemplos contra los schemas reales y rutas documentadas
 
 ## Arquitectura

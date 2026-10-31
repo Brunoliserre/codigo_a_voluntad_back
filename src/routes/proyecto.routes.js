@@ -85,9 +85,6 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/proyectos_respuesta'
- *         headers:
- *           Location:
- *             $ref: '#/components/headers/Location'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       422:
@@ -206,9 +203,6 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/perfiles_respuesta'
- *         headers:
- *           Location:
- *             $ref: '#/components/headers/Location'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       404:
@@ -293,7 +287,7 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Carga un logro en un proyecto
- *     description: No informa Location porque un logro no tiene GET propio. No valida que el proyecto
+ *     description: No valida que el proyecto
  *       esté activo.
  *     parameters:
  *     - $ref: '#/components/parameters/id'

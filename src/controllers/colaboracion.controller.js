@@ -17,6 +17,5 @@ export const obtener = async (req, res) => {
 export const crear = async (req, res) => {
   const datosColaboracion = crearColaboracionSchema.parse(req.body);
   const colaboracion = await colaboracionService.crearColaboracion(datosColaboracion);
-  res.location(`${req.baseUrl}/${colaboracion.id}`);
   res.status(201).json(colaboracionDTO.desde(colaboracion));
 };

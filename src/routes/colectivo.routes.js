@@ -53,9 +53,6 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/colectivos_respuesta'
- *         headers:
- *           Location:
- *             $ref: '#/components/headers/Location'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       405:

@@ -47,9 +47,6 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/habilidades_respuesta'
- *         headers:
- *           Location:
- *             $ref: '#/components/headers/Location'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       409:
