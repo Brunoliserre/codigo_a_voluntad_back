@@ -147,15 +147,37 @@ Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
 
 Un id inexistente en la URL es un `404`; en el body, un `422`.
 
-Las búsquedas de candidatos se piden con filtros que empiezan con `potencialesPara`:
+Las búsquedas son filtros de la colección por habilidades, que se envían como una lista JSON de
+códigos:
 
-- `GET /proyectos?potencialesParaColaboradoraId=:id` devuelve los proyectos activos que tienen
-  algún perfil que esa colaboradora puede cubrir.
-- `GET /colaboradoras?potencialesParaProyectoId=:id&potencialesParaPerfilId=:id` (siempre juntos)
-  devuelve las colaboradoras que cubren ese perfil.
+- `GET /colaboradoras?habilidades=["desarrollo_web_react"]` devuelve las colaboradoras que tienen
+  al menos una de esas habilidades. Para buscar candidatas para un perfil, el cliente envía los
+  códigos de las habilidades requeridas del perfil (los obtiene con
+  `GET /proyectos/:id/perfiles/:perfilId`).
+- `GET /proyectos?habilidades=["desarrollo_web_react"]&estado=ACTIVO` devuelve los proyectos que
+  requieren al menos una de esas habilidades en algún perfil. Para buscar proyectos para una
+  colaboradora, el cliente envía los códigos de sus habilidades.
 
-No son filtros de pertenencia: no devuelven los proyectos de una colaboradora ni las
-colaboradoras de un proyecto.
+Un código que no existe no es un error: simplemente no coincide con nada.
+
+Los dos listados se paginan con `pagina` y `limite`, por ejemplo
+`GET /proyectos?habilidades=["desarrollo_web_react"]&pagina=2&limite=5`. Si no se envían, se
+devuelve la primera página de 10. El límite máximo es 50.
+
+La respuesta trae los resultados de la página junto con los datos para navegar:
+
+```json
+{
+  "resultados": [ { "id": "...", "titulo": "..." } ],
+  "pagina": 2,
+  "limite": 5,
+  "total": 12,
+  "totalPaginas": 3
+}
+```
+
+`total` es la cantidad de elementos que cumplen el filtro (sin paginar), así el cliente sabe si hay
+más páginas sin tener que pedirlas.
 
 ## Notificaciones por medios externos
 
@@ -662,13 +684,13 @@ embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
 
 ## Mejoras pendientes
 
-- **Paginación y ordenamiento** de los listados, que hoy devuelven la colección completa.
+- **Paginación y ordenamiento** del resto de los listados (colectivos, habilidades, colaboraciones
+  y mensajes), que hoy devuelven la colección completa.
 - **Errores con `application/problem+json`** (RFC 9457): hoy tienen un formato propio
   (`status`, `message`, `timestamp`).
 - **Medios de contacto en las respuestas:** los DTOs de colaboradoras y de colaboraciones
   devuelven el valor de los medios de contacto, que según el dominio son privados (#16).
 - **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno ni que no tenga
   colaboraciones, y se pueden cargar logros en un proyecto finalizado.
-- **Código sin usar:** `buscarPotencialesColaboradoras` en `proyecto.controller.js` no tiene ruta.
 - **Formato:** unos 28 archivos de la base no cumplen `npm run format:check`.
 - **Notificaciones externas reales:** hoy el envío es simulado.

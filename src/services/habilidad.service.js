@@ -26,6 +26,9 @@ export const obtenerPorIds = async (ids = []) => {
   return habilidades;
 };
 
+// Para filtrar búsquedas: los códigos que no existen no son error, simplemente no coinciden con nada
+export const obtenerPorCodigos = async (codigos = []) => habilidadesRepo.findByCodigos(codigos);
+
 export const crearHabilidad = async ({ titulo, descripcion }) => {
   const codigo = titulo.toLowerCase().replace(/\s+/g, '_');
 

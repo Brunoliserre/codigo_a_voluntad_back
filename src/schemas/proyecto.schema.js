@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { crearPerfilSchema } from './perfil.schema.js';
-import { idRequerido, textoRequerido } from './comunes.schema.js';
+import {
+  codigosEnQuery,
+  enumDe,
+  idRequerido,
+  paginacionQuery,
+  textoRequerido,
+} from './comunes.schema.js';
 import { Estado } from '../domain/proyecto/estado.js';
 
 // El estado no se recibe: un proyecto nuevo siempre nace ACTIVO
@@ -18,6 +24,9 @@ export const actualizarProyectoSchema = z.strictObject({
   estado: z.literal(Estado.FINALIZADO),
 });
 
+// Filtra por los códigos de habilidad requeridos en algún perfil, y por estado
 export const buscarProyectosQuerySchema = z.strictObject({
-  potencialesParaColaboradoraId: idRequerido().optional(),
+  habilidades: codigosEnQuery().optional(),
+  estado: enumDe(Estado).optional(),
+  ...paginacionQuery,
 });

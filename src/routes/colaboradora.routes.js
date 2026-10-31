@@ -10,38 +10,38 @@ const router = Router();
  *   get:
  *     tags:
  *     - Colaboradoras
- *     summary: Lista las colaboradoras, o busca las candidatas para un perfil
- *     description: Sin filtros devuelve todas las colaboradoras, sin paginación (mejora pendiente).
- *       Con potencialesParaProyectoId y potencialesParaPerfilId (siempre juntos) devuelve las candidatas
- *       que cubren el perfil. Es una búsqueda de candidatas, no las colaboradoras del proyecto.
+ *     summary: Lista las colaboradoras, opcionalmente filtradas por habilidades
+ *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
+ *       página de 10, ordenada por id), junto con el total de resultados y de páginas.
+ *       Para buscar candidatas para un perfil se envían los códigos de sus habilidades requeridas,
+ *       y se devuelven las que tienen al menos una. Un código inexistente no es error, no coincide
+ *       con nada.
  *     parameters:
- *     - name: potencialesParaProyectoId
+ *     - name: habilidades
  *       in: query
- *       description: Proyecto que contiene el perfil. Se envía junto con potencialesParaPerfilId
+ *       description: Lista JSON de códigos de habilidad
  *       schema:
- *         $ref: '#/components/schemas/object_id'
- *     - name: potencialesParaPerfilId
- *       in: query
- *       description: Perfil para el que se buscan candidatas. Se envía junto con potencialesParaProyectoId
- *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         type: string
+ *       example: '["desarrollo_web_react","desarrollo_backend_node"]'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
  *     responses:
  *       200:
  *         description: Listado de colaboradoras
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboradoras_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colaboradoras_respuesta'
  *       400:
- *         description: Ids mal formados, o se envió uno solo de los dos parámetros de búsqueda
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       404:
- *         description: No existe el proyecto indicado en el filtro, o el perfil dentro del proyecto
+ *         description: El filtro habilidades no es una lista JSON de textos, la paginación no es un
+ *           número válido, o hay parámetros desconocidos
  *         content:
  *           application/json:
  *             schema:

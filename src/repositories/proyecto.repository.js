@@ -3,10 +3,26 @@ import { aDocumento, aEntidad } from './mappers/proyecto.mapper.js';
 
 const POBLAR = ['perfiles.habilidadesRequeridasIds', 'perfiles.habilidadesOpcionalesIds'];
 
-export const findAll = async () => {
-  const docs = await ProyectoModel.find().populate(POBLAR);
+// Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
+const filtroDe = ({ habilidadIds, estado } = {}) => {
+  const filtro = {};
+  if (habilidadIds) filtro['perfiles.habilidadesRequeridasIds'] = { $in: habilidadIds };
+  if (estado) filtro.estado = estado;
+  return filtro;
+};
+
+// Con limite devuelve solo esa página; se ordena por id para que las páginas no se mezclen.
+export const findAll = async ({ habilidadIds, estado, pagina = 1, limite } = {}) => {
+  let consulta = ProyectoModel.find(filtroDe({ habilidadIds, estado })).sort({ _id: 1 });
+  if (limite) consulta = consulta.skip((pagina - 1) * limite).limit(limite);
+
+  const docs = await consulta.populate(POBLAR);
   return docs.map(aEntidad);
 };
+
+// Cuántos proyectos cumplen el filtro en total, sin paginar
+export const count = async ({ habilidadIds, estado } = {}) =>
+  ProyectoModel.countDocuments(filtroDe({ habilidadIds, estado }));
 
 export const findById = async (id) => {
   const doc = await ProyectoModel.findById(id).populate(POBLAR);

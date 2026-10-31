@@ -1,6 +1,6 @@
 import * as proyectoService from '../services/proyecto.service.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
-import * as colaboradoraDTO from '../dtos/colaboradora.dto.js';
+import { desdePagina } from '../dtos/pagina.dto.js';
 import { idParamsSchema, perfilParamsSchema, logroParamsSchema } from '../schemas/id.schema.js';
 import { crearPerfilSchema } from '../schemas/perfil.schema.js';
 import { crearLogroSchema } from '../schemas/logro.schema.js';
@@ -12,17 +12,9 @@ import {
 
 export const listar = async (req, res, next) => {
   try {
-    const { potencialesParaColaboradoraId } = buscarProyectosQuerySchema.parse(req.query);
-
-    if (potencialesParaColaboradoraId) {
-      const proyectos = await proyectoService.buscarPotencialesParaColaboradora(
-        potencialesParaColaboradoraId
-      );
-      return res.status(200).json(proyectoDTO.desdeLista(proyectos));
-    }
-
-    const proyectos = await proyectoService.listarProyectos();
-    res.status(200).json(proyectoDTO.desdeLista(proyectos));
+    const filtros = buscarProyectosQuerySchema.parse(req.query);
+    const pagina = await proyectoService.listarProyectos(filtros);
+    res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
   } catch (error) {
     next(error);
   }
@@ -89,16 +81,6 @@ export const eliminarPerfil = async (req, res, next) => {
     const { id, perfilId } = perfilParamsSchema.parse(req.params);
     await proyectoService.quitarPerfil(id, perfilId);
     res.status(204).send();
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const buscarPotencialesColaboradoras = async (req, res, next) => {
-  try {
-    const { id, perfilId } = perfilParamsSchema.parse(req.params);
-    const colaboradoras = await proyectoService.buscarPotencialesColaboradoras(id, perfilId);
-    res.status(200).json(colaboradoraDTO.desdeLista(colaboradoras));
   } catch (error) {
     next(error);
   }

@@ -10,10 +10,6 @@ jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
   obtenerPorIds: jest.fn(),
 }));
 
-jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
-  obtenerPerfil: jest.fn(),
-}));
-
 const colaboradorasRepo = await import('../../src/repositories/colaboradora.repository.js');
 const colaboradoraService = await import('../../src/services/colaboradora.service.js');
 

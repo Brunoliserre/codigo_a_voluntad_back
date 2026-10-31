@@ -1,7 +1,6 @@
 import * as proyectosRepo from '../repositories/proyecto.repository.js';
 import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
-import * as colaboradoraService from './colaboradora.service.js';
 import { comoReferencia } from './referencia.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
 import { Perfil } from '../domain/perfil/perfil.js';
@@ -29,7 +28,20 @@ const construirPerfil = async ({
   });
 };
 
-export const listarProyectos = async () => proyectosRepo.findAll();
+// Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
+export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite = 10 } = {}) => {
+  const filtros = { estado };
+  if (habilidades) {
+    const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
+    filtros.habilidadIds = encontradas.map((h) => h.id);
+  }
+
+  const [resultados, total] = await Promise.all([
+    proyectosRepo.findAll({ ...filtros, pagina, limite }),
+    proyectosRepo.count(filtros),
+  ]);
+  return { resultados, pagina, limite, total };
+};
 
 export const obtenerProyecto = async (id) => {
   const proyecto = await proyectosRepo.findById(id);
@@ -120,17 +132,6 @@ export const quitarPerfil = async (proyectoId, perfilId) => {
 export const listarPerfiles = async (proyectoId) => {
   const proyecto = await obtenerProyecto(proyectoId);
   return proyecto.perfiles;
-};
-
-export const buscarPotencialesParaColaboradora = async (colaboradoraId) => {
-  const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  const proyectos = await proyectosRepo.findAll();
-
-  return proyectos.filter(
-    (proyecto) =>
-      !proyecto.estaFinalizado() &&
-      proyecto.perfiles.some((perfil) => perfil.esCubiertoPor(colaboradora))
-  );
 };
 
 // --- Logros ---

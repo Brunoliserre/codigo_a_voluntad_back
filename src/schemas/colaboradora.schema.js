@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import { enumDe, listaDeIds, textoOpcional, textoRequerido } from './comunes.schema.js';
+import {
+  codigosEnQuery,
+  enumDe,
+  listaDeIds,
+  paginacionQuery,
+  textoOpcional,
+  textoRequerido,
+} from './comunes.schema.js';
 import { TipoMedioDeContacto } from '../domain/colaboradora/tipo-medio-de-contacto.js';
 import { TipoPronombre } from '../domain/colaboradora/tipo-pronombre.js';
-import { idRequerido } from './comunes.schema.js';
 
 const medioDeContactoSchema = z.strictObject({
   tipo: enumDe(TipoMedioDeContacto),
@@ -73,18 +79,11 @@ export const crearColaboradoraSchema = z
     }
   });
 
-export const buscarColaboradorasQuerySchema = z
-  .strictObject({
-    potencialesParaProyectoId: idRequerido().optional(),
-    potencialesParaPerfilId: idRequerido().optional(),
-  })
-  .refine(
-    (datos) => Boolean(datos.potencialesParaProyectoId) === Boolean(datos.potencialesParaPerfilId),
-    {
-      message:
-        'Se deben proporcionar tanto potencialesParaProyectoId como potencialesParaPerfilId para buscar por perfil',
-    }
-  );
+// Filtra por los códigos de habilidad: devuelve las que tienen al menos uno
+export const buscarColaboradorasQuerySchema = z.strictObject({
+  habilidades: codigosEnQuery().optional(),
+  ...paginacionQuery,
+});
 
 // Los medios guardados no se conocen acá: las reglas que dependen de ellos las valida el service
 // sobre el estado resultante. medioPreferido en null borra el medio preferido.

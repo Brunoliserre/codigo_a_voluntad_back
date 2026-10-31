@@ -95,7 +95,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "const proyectos = pm.response.json();",
+                  "const proyectos = pm.response.json().resultados;",
                   "pm.test('la seed cargó proyectos', () => pm.expect(proyectos).to.be.an('array').that.is.not.empty);",
                   "",
                   "const activo = proyectos.find((p) => p.estado === 'ACTIVO' && p.perfiles.length > 0);",
@@ -115,6 +115,8 @@
                   "pm.collectionVariables.set('proyActivoId', activo.id);",
                   "pm.collectionVariables.set('perfilActivoIdJson', JSON.stringify(perfilConReact.id));",
                   "pm.collectionVariables.set('perfilActivoId', perfilConReact.id);",
+                  "// Las búsquedas filtran por códigos de habilidad: el cliente los toma del perfil",
+                  "pm.collectionVariables.set('perfilActivoHabilidades', JSON.stringify(perfilConReact.habilidadesRequeridas.map((h) => h.codigo)));",
                   "pm.collectionVariables.set('proyCerradoIdJson', JSON.stringify(cerrado.id));",
                   "pm.collectionVariables.set('perfilCerradoIdJson', JSON.stringify(cerrado.perfiles[0].id));"
                 ]
@@ -145,7 +147,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "const colaboradoras = pm.response.json();",
+                  "const colaboradoras = pm.response.json().resultados;",
                   "pm.test('la seed cargó colaboradoras', () => pm.expect(colaboradoras).to.be.an('array').that.is.not.empty);",
                   "",
                   "const reactId = pm.collectionVariables.get('habReactId');",
@@ -158,6 +160,7 @@
                   "",
                   "pm.collectionVariables.set('colabReactIdJson', JSON.stringify(conReact.id));",
                   "pm.collectionVariables.set('colabReactId', conReact.id);",
+                  "pm.collectionVariables.set('colabReactHabilidades', JSON.stringify(conReact.habilidades.map((h) => h.codigo)));",
                   "pm.collectionVariables.set('colabPythonIdJson', JSON.stringify(sinReact.id));"
                 ]
               }
@@ -1224,7 +1227,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('respuesta paginada', () => pm.expect(pm.response.json()).to.include.all.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));"
                 ]
               }
             }
@@ -1309,12 +1313,32 @@
           "response": []
         },
         {
-          "name": "Buscar compatibles con perfil (200)",
+          "name": "Buscar por habilidades del perfil (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colaboradoras = pm.response.json().resultados;",
+                  "pm.test('incluye a la colaboradora con React', () => {",
+                  "  const ids = colaboradoras.map((c) => c.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('colabReactId'));",
+                  "});",
+                  "pm.test('todas tienen alguna habilidad del perfil', () => {",
+                  "  const buscadas = JSON.parse(pm.collectionVariables.get('perfilActivoHabilidades'));",
+                  "  colaboradoras.forEach((c) => pm.expect(c.habilidades.some((h) => buscadas.includes(h.codigo))).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras?potencialesParaProyectoId={{proyActivoId}}&potencialesParaPerfilId={{perfilActivoId}}",
+              "raw": "{{baseUrl}}/colaboradoras?habilidades={{perfilActivoHabilidades}}&pagina=1&limite=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1323,12 +1347,17 @@
               ],
               "query": [
                 {
-                  "key": "potencialesParaProyectoId",
-                  "value": "{{proyActivoId}}"
+                  "key": "habilidades",
+                  "value": "{{perfilActivoHabilidades}}",
+                  "description": "Lista JSON con los códigos de las habilidades requeridas del perfil"
                 },
                 {
-                  "key": "potencialesParaPerfilId",
-                  "value": "{{perfilActivoId}}"
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "10"
                 }
               ]
             }
@@ -1794,12 +1823,31 @@
           "response": []
         },
         {
-          "name": "Buscar compatibles con colaboradora (Éxito)",
+          "name": "Buscar por habilidades de la colaboradora (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyectos = pm.response.json().resultados;",
+                  "pm.test('incluye el proyecto activo con React', () => {",
+                  "  const ids = proyectos.map((p) => p.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('proyActivoId'));",
+                  "});",
+                  "pm.test('todos están activos', () => {",
+                  "  proyectos.forEach((p) => pm.expect(p.estado).to.eql('ACTIVO'));",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/proyectos?potencialesParaColaboradoraId={{colabReactId}}",
+              "raw": "{{baseUrl}}/proyectos?habilidades={{colabReactHabilidades}}&estado=ACTIVO&pagina=1&limite=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1808,8 +1856,21 @@
               ],
               "query": [
                 {
-                  "key": "potencialesParaColaboradoraId",
-                  "value": "{{colabReactId}}"
+                  "key": "habilidades",
+                  "value": "{{colabReactHabilidades}}",
+                  "description": "Lista JSON con los códigos de las habilidades de la colaboradora"
+                },
+                {
+                  "key": "estado",
+                  "value": "ACTIVO"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "10"
                 }
               ]
             }
@@ -1824,7 +1885,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('respuesta paginada', () => pm.expect(pm.response.json()).to.include.all.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));"
                 ]
               }
             }
@@ -4266,6 +4328,10 @@
       "value": ""
     },
     {
+      "key": "perfilActivoHabilidades",
+      "value": ""
+    },
+    {
       "key": "proyCerradoIdJson",
       "value": ""
     },
@@ -4279,6 +4345,10 @@
     },
     {
       "key": "colabReactIdJson",
+      "value": ""
+    },
+    {
+      "key": "colabReactHabilidades",
       "value": ""
     },
     {

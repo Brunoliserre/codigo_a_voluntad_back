@@ -10,32 +10,41 @@ const router = Router();
  *   get:
  *     tags:
  *     - Proyectos
- *     summary: Lista los proyectos, o busca los potenciales para una colaboradora
- *     description: Sin filtros devuelve todos los proyectos, sin paginación (mejora pendiente). Con
- *       potencialesParaColaboradoraId devuelve los proyectos activos con algún perfil que la colaboradora
- *       puede cubrir. Es una búsqueda de candidatos, no los proyectos de la colaboradora.
+ *     summary: Lista los proyectos, opcionalmente filtrados por habilidades y estado
+ *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
+ *       página de 10, ordenada por id), junto con el total de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
+ *       devuelven los que requieren al menos una en algún perfil. Un código inexistente no es error,
+ *       no coincide con nada.
  *     parameters:
- *     - name: potencialesParaColaboradoraId
+ *     - name: habilidades
+ *       in: query
+ *       description: Lista JSON de códigos de habilidad
+ *       schema:
+ *         type: string
+ *       example: '["desarrollo_web_react"]'
+ *     - name: estado
  *       in: query
  *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         type: string
+ *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
  *     responses:
  *       200:
  *         description: Listado de proyectos
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/proyectos_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/proyectos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
- *       404:
- *         description: No existe la colaboradora indicada en el filtro
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:

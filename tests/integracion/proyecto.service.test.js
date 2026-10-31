@@ -126,16 +126,86 @@ describe('obtenerProyecto', () => {
 
 describe('listarProyectos', () => {
   test('devuelve lista vacía cuando no hay ninguno', async () => {
-    expect(await proyectoService.listarProyectos()).toEqual([]);
+    expect(await proyectoService.listarProyectos()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve todos los proyectos creados', async () => {
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
 
-    const proyectos = await proyectoService.listarProyectos();
+    const { resultados: proyectos, total } = await proyectoService.listarProyectos();
 
     expect(proyectos).toHaveLength(2);
+    expect(total).toBe(2);
     expect(proyectos.map((proyecto) => proyecto.titulo).sort()).toEqual(['Dos', 'Uno']);
+  });
+
+  describe('filtrando por habilidades y estado', () => {
+    beforeEach(async () => {
+      const python = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Python',
+        descripcion: 'Python',
+      });
+      await proyectoService.crearProyecto(datosProyecto({ titulo: 'Con React' }));
+      await proyectoService.crearProyecto(
+        datosProyecto({
+          titulo: 'Con Python',
+          perfiles: [datosPerfil({ habilidadesRequeridasIds: [python.id] })],
+        })
+      );
+      const finalizado = await proyectoService.crearProyecto(
+        datosProyecto({ titulo: 'Con React finalizado' })
+      );
+      await proyectoService.finalizarProyecto(finalizado.id);
+    });
+
+    const titulos = async (filtros) =>
+      (await proyectoService.listarProyectos(filtros)).resultados.map((p) => p.titulo).sort();
+
+    test('devuelve los que requieren alguna de las habilidades', async () => {
+      expect(await titulos({ habilidades: ['desarrollo_web_react'] })).toEqual([
+        'Con React',
+        'Con React finalizado',
+      ]);
+    });
+
+    test('combinado con el estado deja afuera los finalizados', async () => {
+      expect(
+        await titulos({ habilidades: ['desarrollo_web_react'], estado: Estado.ACTIVO })
+      ).toEqual(['Con React']);
+    });
+
+    test('solo por estado', async () => {
+      expect(await titulos({ estado: Estado.FINALIZADO })).toEqual(['Con React finalizado']);
+    });
+
+    test('un código inexistente no coincide con nada', async () => {
+      expect(await titulos({ habilidades: ['no_existe'] })).toEqual([]);
+    });
+
+    test('pagina los resultados en el orden en que se crearon', async () => {
+      const pagina = async (numero) =>
+        (await proyectoService.listarProyectos({ pagina: numero, limite: 2 })).resultados.map(
+          (p) => p.titulo
+        );
+
+      expect(await pagina(1)).toEqual(['Con React', 'Con Python']);
+      expect(await pagina(2)).toEqual(['Con React finalizado']);
+      expect(await pagina(3)).toEqual([]);
+    });
+
+    test('el total cuenta todos los que cumplen el filtro, no solo los de la página', async () => {
+      const todos = await proyectoService.listarProyectos({ limite: 2 });
+      const activos = await proyectoService.listarProyectos({ estado: Estado.ACTIVO, limite: 1 });
+
+      expect(todos.total).toBe(3);
+      expect(activos.resultados).toHaveLength(1);
+      expect(activos.total).toBe(2);
+    });
   });
 });

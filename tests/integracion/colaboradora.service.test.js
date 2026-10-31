@@ -90,17 +90,84 @@ describe('obtenerColaboradora', () => {
 
 describe('listarColaboradoras', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
-    expect(await colaboradoraService.listarColaboradoras()).toEqual([]);
+    expect(await colaboradoraService.listarColaboradoras()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve todas las colaboradoras creadas', async () => {
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'unoA' }));
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'dosB' }));
 
-    const colaboradoras = await colaboradoraService.listarColaboradoras();
+    const { resultados: colaboradoras, total } = await colaboradoraService.listarColaboradoras();
 
     expect(colaboradoras).toHaveLength(2);
+    expect(total).toBe(2);
     expect(colaboradoras.map((c) => c.nickname).sort()).toEqual(['dosB', 'unoA']);
+  });
+
+  describe('filtrando por habilidades', () => {
+    beforeEach(async () => {
+      const react = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Web React',
+        descripcion: 'React',
+      });
+      const python = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Python',
+        descripcion: 'Python',
+      });
+      await colaboradoraService.crearColaboradora(
+        datosColaboradora({ nickname: 'conReact', habilidadIds: [react.id] })
+      );
+      await colaboradoraService.crearColaboradora(
+        datosColaboradora({ nickname: 'conPython', habilidadIds: [python.id] })
+      );
+    });
+
+    const nicknames = async (habilidades) =>
+      (await colaboradoraService.listarColaboradoras({ habilidades })).resultados
+        .map((c) => c.nickname)
+        .sort();
+
+    test('devuelve solo las que tienen alguna de las habilidades', async () => {
+      expect(await nicknames(['desarrollo_web_react'])).toEqual(['conReact']);
+    });
+
+    test('con varias habilidades alcanza con tener una', async () => {
+      expect(await nicknames(['desarrollo_web_react', 'desarrollo_python'])).toEqual([
+        'conPython',
+        'conReact',
+      ]);
+    });
+
+    test('un código inexistente no coincide con nada', async () => {
+      expect(await nicknames(['no_existe'])).toEqual([]);
+    });
+
+    test('pagina los resultados filtrados', async () => {
+      const filtros = { habilidades: ['desarrollo_web_react', 'desarrollo_python'], limite: 1 };
+
+      const primera = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 1 });
+      const segunda = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 2 });
+
+      expect(primera.resultados.map((c) => c.nickname)).toEqual(['conReact']);
+      expect(segunda.resultados.map((c) => c.nickname)).toEqual(['conPython']);
+    });
+
+    test('el total cuenta todas las que cumplen el filtro, no solo las de la página', async () => {
+      const filtrada = await colaboradoraService.listarColaboradoras({
+        habilidades: ['desarrollo_web_react'],
+        limite: 1,
+      });
+      const sinFiltro = await colaboradoraService.listarColaboradoras({ limite: 1 });
+
+      expect(filtrada.total).toBe(1);
+      expect(sinFiltro.resultados).toHaveLength(1);
+      expect(sinFiltro.total).toBe(2);
+    });
   });
 });
 

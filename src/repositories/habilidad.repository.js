@@ -17,6 +17,11 @@ export const findByIds = async (ids) => {
   return docs.map(aEntidad);
 };
 
+export const findByCodigos = async (codigos) => {
+  const docs = await HabilidadModel.find({ codigo: { $in: codigos } });
+  return docs.map(aEntidad);
+};
+
 export const findByCodigo = async (codigo) => {
   const doc = await HabilidadModel.findOne({ codigo });
   return doc ? aEntidad(doc) : null;

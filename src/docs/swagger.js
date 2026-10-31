@@ -8,7 +8,7 @@ const options = {
       description:
         'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
         'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
-        'Los listados devuelven la colección completa: la paginación y el ordenamiento son una mejora pendiente.',
+        'Los listados de colaboradoras y proyectos se paginan con pagina y limite; el resto devuelve la colección completa.',
       version: '2.0.0',
     },
     servers: [

@@ -21,6 +21,23 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/object_id'
+ *     pagina:
+ *       name: pagina
+ *       in: query
+ *       description: Número de página, empezando en 1
+ *       schema:
+ *         type: integer
+ *         minimum: 1
+ *         default: 1
+ *     limite:
+ *       name: limite
+ *       in: query
+ *       description: Cantidad de resultados por página
+ *       schema:
+ *         type: integer
+ *         minimum: 1
+ *         maximum: 50
+ *         default: 10
  *     perfilId:
  *       name: perfilId
  *       in: path
@@ -80,6 +97,26 @@
  *       type: string
  *       pattern: '^[0-9a-fA-F]{24}$'
  *       example: 6ac69263c572246614386fa9
+ *     pagina_respuesta:
+ *       type: object
+ *       description: Datos de navegación de un listado paginado. Los resultados van en "resultados".
+ *       properties:
+ *         pagina:
+ *           type: integer
+ *           description: Página devuelta
+ *           example: 1
+ *         limite:
+ *           type: integer
+ *           description: Cantidad máxima de resultados por página
+ *           example: 10
+ *         total:
+ *           type: integer
+ *           description: Cantidad total de resultados que cumplen el filtro, sin paginar
+ *           example: 23
+ *         totalPaginas:
+ *           type: integer
+ *           description: Cantidad de páginas (0 si no hay resultados)
+ *           example: 3
  *     error_respuesta:
  *       type: object
  *       description: >

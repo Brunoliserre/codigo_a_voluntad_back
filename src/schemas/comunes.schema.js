@@ -37,6 +37,39 @@ export const enumDe = (constantes) => {
   });
 };
 
+// Lista de códigos de habilidad que llega en la query como un array JSON: ?habilidades=["a","b"].
+// Express la entrega como texto, así que primero se parsea y después se valida como lista.
+export const codigosEnQuery = () =>
+  z
+    .string({ error: 'Debe ser una lista JSON, por ejemplo ["desarrollo_web_react"]' })
+    .transform((texto, ctx) => {
+      try {
+        return JSON.parse(texto);
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Debe ser una lista JSON, por ejemplo ["desarrollo_web_react"]',
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z.array(textoRequerido(), { error: 'Debe ser una lista' }).min(1, 'Debe indicar al menos uno')
+    );
+
+// Paginación de los listados: ?pagina=2&limite=10. En la query todo llega como texto, por eso z.coerce
+// lo convierte a número. Si no se envían, se devuelve la primera página de 10.
+const numeroEnQuery = () =>
+  z.coerce
+    .number({ error: 'Debe ser un número' })
+    .int('Debe ser un número entero')
+    .min(1, 'Debe ser 1 o más');
+
+export const paginacionQuery = {
+  pagina: numeroEnQuery().default(1),
+  limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
+};
+
 export const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
 
 export const geoId = () => {
