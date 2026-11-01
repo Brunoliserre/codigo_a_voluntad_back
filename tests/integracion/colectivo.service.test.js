@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-jest.unstable_mockModule('../../src/clients/geo.snapshot.js', () => ({
-  obtenerLocalidad: jest.fn(),
+jest.unstable_mockModule('../../src/services/ubicaciones.service.js', () => ({
+  resolverUbicacion: jest.fn(),
 }));
 
-const geoSnapshot = await import('../../src/clients/geo.snapshot.js');
+const ubicacionesService = await import('../../src/services/ubicaciones.service.js');
+const { Ubicacion } = await import('../../src/domain/colectivo/ubicacion.js');
 
 const colectivoService = await import('../../src/services/colectivo.service.js');
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
@@ -21,18 +22,15 @@ const datosColectivo = (extra = {}) => ({
   ...extra,
 });
 
-// La forma real que devuelve /locations/{id} de la API de Geo.
-const locationDeGeo = (extra = {}) => ({
-  categoria: 'Entidad',
-  centroide: { lat: -31.3968471082745, lon: -64.0598690981123 },
-  departamento: { id: '14014', nombre: 'Capital' },
-  id: LOCALIDAD_ID,
-  localidad_censal: { id: '14014010', nombre: 'Córdoba' },
-  municipio: { id: '140077', nombre: 'Córdoba' },
-  nombre: 'La Floresta',
-  provincia: { id: '14', nombre: 'Córdoba' },
-  ...extra,
-});
+const ubicacionDeLaFloresta = () =>
+  new Ubicacion({
+    provinciaId: '14',
+    provinciaNombre: 'Córdoba',
+    municipioId: '140077',
+    municipioNombre: 'Córdoba',
+    localidadId: LOCALIDAD_ID,
+    localidadNombre: 'La Floresta',
+  });
 
 beforeAll(iniciarMongo);
 afterAll(cerrarMongo);
@@ -40,7 +38,7 @@ afterAll(cerrarMongo);
 beforeEach(async () => {
   await limpiarColecciones();
   jest.clearAllMocks();
-  geoSnapshot.obtenerLocalidad.mockResolvedValue(locationDeGeo());
+  ubicacionesService.resolverUbicacion.mockReturnValue(ubicacionDeLaFloresta());
 });
 
 describe('crearColectivo', () => {
@@ -74,12 +72,11 @@ describe('crearColectivo', () => {
 });
 
 describe('crearColectivo con ubicación', () => {
-  test('resuelve la ubicación contra la API de Geo', async () => {
+  test('guarda la ubicación que resuelve el service de ubicaciones', async () => {
     const colectivo = await colectivoService.crearColectivo(
       datosColectivo({ localidadId: LOCALIDAD_ID })
     );
 
-    expect(geoSnapshot.obtenerLocalidad).toHaveBeenCalledWith(LOCALIDAD_ID);
     expect(colectivo.ubicacion.provinciaId).toBe('14');
     expect(colectivo.ubicacion.provinciaNombre).toBe('Córdoba');
     expect(colectivo.ubicacion.municipioId).toBe('140077');
@@ -99,26 +96,16 @@ describe('crearColectivo con ubicación', () => {
     expect(colectivo.ubicacion.esNacional()).toBe(false);
   });
 
-  test('sin localidad el alcance es nacional y no se consulta a Geo', async () => {
+  test('sin localidad el alcance es nacional', async () => {
     const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
     expect(colectivo.ubicacion).toBeNull();
-    expect(geoSnapshot.obtenerLocalidad).not.toHaveBeenCalled();
-  });
-
-  test('acepta una localidad sin municipio', async () => {
-    geoSnapshot.obtenerLocalidad.mockResolvedValue(locationDeGeo({ municipio: undefined }));
-
-    const colectivo = await colectivoService.crearColectivo(
-      datosColectivo({ localidadId: LOCALIDAD_ID })
-    );
-
-    expect(colectivo.ubicacion.municipioId).toBeNull();
-    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
   });
 
   test('falla si la localidad no existe y no guarda nada', async () => {
-    geoSnapshot.obtenerLocalidad.mockResolvedValue(null);
+    ubicacionesService.resolverUbicacion.mockImplementation(() => {
+      throw new DatosInvalidosError('No existe la localidad');
+    });
 
     await expect(
       colectivoService.crearColectivo(datosColectivo({ localidadId: ID_INEXISTENTE }))

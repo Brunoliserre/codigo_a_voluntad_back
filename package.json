@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "[Enunciado](https://docs.google.com/document/d/1U5EYxgEFmlcIr6KldAwtHsrHBdGdVMfGUFunTRVTvwI/edit?usp=sharing)",
   "main": "index.js",
-    "scripts": {
+  "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js",
@@ -20,6 +20,7 @@
   "dependencies": {
     "express": "^5.2.1",
     "mongoose": "^9.11.1",
+    "node-cron": "^4.2.1",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "yaml": "^2.9.1",

@@ -1,70 +1,102 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-jest.unstable_mockModule('../../src/clients/geo.client.js', () => ({
-  obtenerLocalidad: jest.fn(),
-}));
-
-const geoClient = await import('../../src/clients/geo.client.js');
 const snapshot = await import('../../src/clients/geo.snapshot.js');
+const { SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js');
 
 const LA_FLORESTA = '1401401002';
-const OTRA = '1401401003';
 
-const location = (id) => ({
-  id,
+const laFloresta = {
+  id: LA_FLORESTA,
   nombre: 'La Floresta',
   provincia: { id: '14', nombre: 'Córdoba' },
   municipio: { id: '140077', nombre: 'Córdoba' },
+};
+
+const carpeta = await mkdtemp(path.join(tmpdir(), 'geo-snapshot-'));
+const archivo = path.join(carpeta, 'geo-snapshot.json');
+process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
+
+beforeEach(async () => {
+  snapshot._limpiar();
+  process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
+  await rm(archivo, { force: true });
 });
 
-beforeEach(() => {
-  jest.clearAllMocks();
-  snapshot._limpiar();
-  geoClient.obtenerLocalidad.mockImplementation(async (id) => location(id));
-});
+afterAll(() => rm(carpeta, { recursive: true, force: true }));
 
 describe('obtenerLocalidad', () => {
-  test('devuelve la localidad que trae la API', async () => {
-    const localidad = await snapshot.obtenerLocalidad(LA_FLORESTA);
-
-    expect(localidad.id).toBe(LA_FLORESTA);
-    expect(geoClient.obtenerLocalidad).toHaveBeenCalledWith(LA_FLORESTA);
+  test('falla si el snapshot no está cargado', () => {
+    expect(() => snapshot.obtenerLocalidad(LA_FLORESTA)).toThrow(SnapshotNoDisponibleError);
   });
 
-  test('consulta la API una sola vez para la misma localidad', async () => {
-    await snapshot.obtenerLocalidad(LA_FLORESTA);
-    await snapshot.obtenerLocalidad(LA_FLORESTA);
-    await snapshot.obtenerLocalidad(LA_FLORESTA);
+  test('devuelve null si la localidad no está en el snapshot', async () => {
+    await snapshot.guardar(new Map());
 
-    expect(geoClient.obtenerLocalidad).toHaveBeenCalledTimes(1);
+    expect(snapshot.obtenerLocalidad('9999999999')).toBeNull();
   });
 
-  test('la segunda vez devuelve lo mismo que la primera', async () => {
-    const primera = await snapshot.obtenerLocalidad(LA_FLORESTA);
-    const segunda = await snapshot.obtenerLocalidad(LA_FLORESTA);
+  test('acepta el id como número', async () => {
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
 
-    expect(segunda).toEqual(primera);
+    expect(snapshot.obtenerLocalidad(Number(LA_FLORESTA)).nombre).toBe('La Floresta');
+  });
+});
+
+describe('guardar', () => {
+  test('deja las localidades en memoria con la fecha indicada', async () => {
+    const fecha = new Date('2026-10-20T03:00:00Z');
+
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]), fecha);
+
+    expect(snapshot.estado()).toEqual({ cantidad: 1, tomadoEn: fecha });
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
   });
 
-  test('consulta la API una vez por cada localidad distinta', async () => {
-    await snapshot.obtenerLocalidad(LA_FLORESTA);
-    await snapshot.obtenerLocalidad(OTRA);
+  test('escribe el respaldo en el archivo', async () => {
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
 
-    expect(geoClient.obtenerLocalidad).toHaveBeenCalledTimes(2);
+    const respaldo = JSON.parse(await readFile(archivo, 'utf8'));
+    expect(respaldo.localidades).toEqual([laFloresta]);
   });
 
-  test('devuelve null si la localidad no existe', async () => {
-    geoClient.obtenerLocalidad.mockResolvedValue(null);
+  test('si no puede escribir el respaldo igual deja el snapshot en memoria', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // Un archivo no puede hacer de carpeta: la creación del directorio falla
+    await writeFile(archivo, '');
+    process.env.GEO_SNAPSHOT_ARCHIVO = path.join(archivo, 'no', 'se', 'puede.json');
 
-    expect(await snapshot.obtenerLocalidad('9999999999')).toBeNull();
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
+
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
+    jest.restoreAllMocks();
+  });
+});
+
+describe('cargarRespaldo', () => {
+  test('devuelve null si no hay respaldo', async () => {
+    expect(await snapshot.cargarRespaldo()).toBeNull();
+    expect(() => snapshot.obtenerLocalidad(LA_FLORESTA)).toThrow(SnapshotNoDisponibleError);
   });
 
-  test('no cachea una localidad inexistente', async () => {
-    geoClient.obtenerLocalidad.mockResolvedValue(null);
+  test('recupera lo que guardó guardar', async () => {
+    const fecha = new Date('2026-10-20T03:00:00Z');
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]), fecha);
+    snapshot._limpiar();
 
-    await snapshot.obtenerLocalidad('9999999999');
-    await snapshot.obtenerLocalidad('9999999999');
+    const estado = await snapshot.cargarRespaldo();
 
-    expect(geoClient.obtenerLocalidad).toHaveBeenCalledTimes(2);
+    expect(estado).toEqual({ cantidad: 1, tomadoEn: fecha });
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
+  });
+
+  test('ignora un respaldo corrupto', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await writeFile(archivo, '{ esto no es json');
+
+    expect(await snapshot.cargarRespaldo()).toBeNull();
+    jest.restoreAllMocks();
   });
 });

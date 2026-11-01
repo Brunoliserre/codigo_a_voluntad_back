@@ -9,6 +9,9 @@ services:
       - GEO_API_URL=https://geo-information.onrender.com
       # Tipos de medio (separados por coma) cuyo envío simulado se fuerza a fallar. Vacío = ninguno
       - NOTIFICADOR_FALLAN=${NOTIFICADOR_FALLAN:-}
+    volumes:
+      # Respaldo del snapshot de Geo: queda en ./data y sobrevive a down y --build
+      - ./data:/app/data
     depends_on:
       - mongo
     restart: unless-stopped
