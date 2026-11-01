@@ -11,8 +11,7 @@
     "format": "prettier --write src tests",
     "format:check": "prettier --check src tests",
     "seed": "node --env-file-if-exists=.env src/seed/run.js",
-    "seed:reset": "node --env-file-if-exists=.env src/seed/run.js --limpiar",
-    "snapshot": "node --env-file-if-exists=.env src/snapshot/run.js"
+    "seed:reset": "node --env-file-if-exists=.env src/seed/run.js --limpiar"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +20,7 @@
   "dependencies": {
     "express": "^5.2.1",
     "mongoose": "^9.11.1",
+    "node-cron": "^4.2.1",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "yaml": "^2.9.1",

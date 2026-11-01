@@ -28,3 +28,26 @@ export const obtenerProvincia = (id) => pedir(`/provinces/${id}`);
 export const listarLocalidadesDe = (provinciaId) => pedir(`/provinces/${provinciaId}/locations`);
 export const obtenerLocalidad = (id) => pedir(`/locations/${id}`);
 export const arbolDeProvincias = () => pedir('/provinces-tree');
+
+// La imagen completa de las ubicaciones: todas las localidades del árbol de provincias, por id.
+// Es lo único que el snapshot necesita de Geo.
+export const obtenerImagenDeUbicaciones = async () => {
+  const arbol = await arbolDeProvincias();
+  const localidades = new Map();
+
+  for (const provincia of arbol ?? []) {
+    for (const location of provincia.locations ?? []) {
+      localidades.set(String(location.id), {
+        id: location.id,
+        nombre: location.nombre,
+        provincia: location.provincia,
+        municipio: location.municipio ?? null,
+      });
+    }
+  }
+
+  if (localidades.size === 0) {
+    throw new ServicioExternoError('La API de Geo no devolvió ninguna localidad');
+  }
+  return localidades;
+};

@@ -1,135 +1,102 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-jest.unstable_mockModule('../../src/clients/geo.client.js', () => ({
-  arbolDeProvincias: jest.fn(),
-}));
-
-// Repositorio falso en memoria: guarda el último documento como lo haría Mongo.
-let documentoGuardado = null;
-jest.unstable_mockModule('../../src/repositories/geoSnapshot.repository.js', () => ({
-  guardar: jest.fn(async ({ datos, tomadoEn }) => {
-    documentoGuardado = { clave: 'geo', datos, tomadoEn };
-    return documentoGuardado;
-  }),
-  obtener: jest.fn(async () => documentoGuardado),
-}));
-
-const geoClient = await import('../../src/clients/geo.client.js');
 const snapshot = await import('../../src/clients/geo.snapshot.js');
 const { SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js');
-const { SnapshotInvalidoError } = await import('../../src/errors/SnapshotInvalidoError.js');
-const { ServicioExternoError } = await import('../../src/errors/ServicioExternoError.js');
 
 const LA_FLORESTA = '1401401002';
-const SAAVEDRA = '0208401002';
 
-// La forma real que devuelve /provinces-tree de la API de Geo.
-const cordoba = {
-  id: '14',
-  nombre: 'Córdoba',
-  centroide: { lat: -32.1, lon: -63.8 },
-  locations: [
-    {
-      categoria: 'Entidad',
-      centroide: { lat: -31.39, lon: -64.05 },
-      departamento: { id: '14014', nombre: 'Capital' },
-      id: LA_FLORESTA,
-      localidad_censal: { id: '14014010', nombre: 'Córdoba' },
-      municipio: { id: '140077', nombre: 'Córdoba' },
-      nombre: 'La Floresta',
-      provincia: { id: '14', nombre: 'Córdoba' },
-    },
-  ],
+const laFloresta = {
+  id: LA_FLORESTA,
+  nombre: 'La Floresta',
+  provincia: { id: '14', nombre: 'Córdoba' },
+  municipio: { id: '140077', nombre: 'Córdoba' },
 };
 
-const caba = {
-  id: '02',
-  nombre: 'Ciudad Autónoma de Buenos Aires',
-  centroide: { lat: -34.6, lon: -58.4 },
-  locations: [
-    {
-      categoria: 'Entidad',
-      id: SAAVEDRA,
-      nombre: 'Saavedra',
-      provincia: { id: '02', nombre: 'Ciudad Autónoma de Buenos Aires' },
-    },
-  ],
-};
+const carpeta = await mkdtemp(path.join(tmpdir(), 'geo-snapshot-'));
+const archivo = path.join(carpeta, 'geo-snapshot.json');
+process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
 
-beforeEach(() => {
-  jest.clearAllMocks();
-  documentoGuardado = null;
+beforeEach(async () => {
   snapshot._limpiar();
-  geoClient.arbolDeProvincias.mockResolvedValue([cordoba, caba]);
+  process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
+  await rm(archivo, { force: true });
 });
+
+afterAll(() => rm(carpeta, { recursive: true, force: true }));
 
 describe('obtenerLocalidad', () => {
   test('falla si el snapshot no está cargado', () => {
     expect(() => snapshot.obtenerLocalidad(LA_FLORESTA)).toThrow(SnapshotNoDisponibleError);
   });
 
-  test('devuelve null si la localidad no está en el snapshot', () => {
-    snapshot._cargarDesde(new Map());
+  test('devuelve null si la localidad no está en el snapshot', async () => {
+    await snapshot.guardar(new Map());
 
     expect(snapshot.obtenerLocalidad('9999999999')).toBeNull();
   });
 
-  test('acepta el id como número', () => {
-    snapshot._cargarDesde(new Map([[LA_FLORESTA, { id: LA_FLORESTA, nombre: 'La Floresta' }]]));
+  test('acepta el id como número', async () => {
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
 
-    expect(snapshot.obtenerLocalidad(Number(LA_FLORESTA))?.nombre).toBe('La Floresta');
+    expect(snapshot.obtenerLocalidad(Number(LA_FLORESTA)).nombre).toBe('La Floresta');
   });
 });
 
-describe('tomar', () => {
-  test('aplana el árbol de Geo en localidades', async () => {
-    const { cantidad } = await snapshot.tomar();
+describe('guardar', () => {
+  test('deja las localidades en memoria con la fecha indicada', async () => {
+    const fecha = new Date('2026-10-20T03:00:00Z');
 
-    expect(cantidad).toBe(2);
-    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual({
-      id: LA_FLORESTA,
-      nombre: 'La Floresta',
-      provincia: { id: '14', nombre: 'Córdoba' },
-      municipio: { id: '140077', nombre: 'Córdoba' },
-    });
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]), fecha);
+
+    expect(snapshot.estado()).toEqual({ cantidad: 1, tomadoEn: fecha });
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
   });
 
-  test('una localidad sin municipio queda con municipio null', async () => {
-    await snapshot.tomar();
+  test('escribe el respaldo en el archivo', async () => {
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
 
-    expect(snapshot.obtenerLocalidad(SAAVEDRA).municipio).toBeNull();
+    const respaldo = JSON.parse(await readFile(archivo, 'utf8'));
+    expect(respaldo.localidades).toEqual([laFloresta]);
   });
 
-  test('falla si el árbol no tiene localidades y no guarda nada', async () => {
-    geoClient.arbolDeProvincias.mockResolvedValue([{ id: '14', nombre: 'Córdoba' }]);
+  test('si no puede escribir el respaldo igual deja el snapshot en memoria', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // Un archivo no puede hacer de carpeta: la creación del directorio falla
+    await writeFile(archivo, '');
+    process.env.GEO_SNAPSHOT_ARCHIVO = path.join(archivo, 'no', 'se', 'puede.json');
 
-    await expect(snapshot.tomar()).rejects.toThrow(SnapshotInvalidoError);
-    expect(documentoGuardado).toBeNull();
-  });
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
 
-  test('si Geo está caído no guarda nada', async () => {
-    geoClient.arbolDeProvincias.mockRejectedValue(new ServicioExternoError('caído'));
-
-    await expect(snapshot.tomar()).rejects.toThrow(ServicioExternoError);
-    expect(documentoGuardado).toBeNull();
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
+    jest.restoreAllMocks();
   });
 });
 
-describe('cargar', () => {
-  test('devuelve null si nunca se tomó un snapshot', async () => {
-    expect(await snapshot.cargar()).toBeNull();
+describe('cargarRespaldo', () => {
+  test('devuelve null si no hay respaldo', async () => {
+    expect(await snapshot.cargarRespaldo()).toBeNull();
     expect(() => snapshot.obtenerLocalidad(LA_FLORESTA)).toThrow(SnapshotNoDisponibleError);
   });
 
-  test('recupera de la base lo que guardó tomar, sin consultar a Geo', async () => {
-    const tomado = await snapshot.tomar();
+  test('recupera lo que guardó guardar', async () => {
+    const fecha = new Date('2026-10-20T03:00:00Z');
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]), fecha);
     snapshot._limpiar();
-    geoClient.arbolDeProvincias.mockRejectedValue(new ServicioExternoError('caído'));
 
-    const estado = await snapshot.cargar();
+    const estado = await snapshot.cargarRespaldo();
 
-    expect(estado).toEqual({ cantidad: 2, tomadoEn: tomado.tomadoEn });
-    expect(snapshot.obtenerLocalidad(LA_FLORESTA).nombre).toBe('La Floresta');
-    expect(snapshot.obtenerLocalidad(SAAVEDRA).provincia.id).toBe('02');
+    expect(estado).toEqual({ cantidad: 1, tomadoEn: fecha });
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
+  });
+
+  test('ignora un respaldo corrupto', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await writeFile(archivo, '{ esto no es json');
+
+    expect(await snapshot.cargarRespaldo()).toBeNull();
+    jest.restoreAllMocks();
   });
 });

@@ -144,6 +144,7 @@ Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
 | `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada                                                                                                  |
 | `422`               | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
 | `502`               | Falló la API externa de Geo                                                                                                                                    |
+| `503`               | El snapshot de Geo todavía no se cargó (Geo estaba caído al arrancar)                                                                                          |
 
 Un id inexistente en la URL es un `404`; en el body, un `422`.
 
@@ -252,7 +253,7 @@ src/
 ├── domain/         entidades del dominio y sus enums
 ├── dtos/           representación de salida hacia el cliente
 ├── errors/         errores tipificados
-├── clients/        cliente de la API de Geo Information y su snapshot en memoria
+├── clients/        cliente de la API de Geo Information, su snapshot en memoria y el refresh
 ├── config/         conexión a MongoDB
 ├── notificadores/  envío simulado por medios externos
 ├── docs/           documentación
@@ -526,9 +527,21 @@ Las entidades se guardan en MongoDB con Mongoose. Cada repositorio convierte los
 entidades de dominio, de modo que los services y el dominio no conocen a Mongoose. La conexión
 está en `src/config/mongo.js`.
 
-Los datos de la API de Geo Information no se guardan en la base: cada localidad consultada queda
-en un snapshot en memoria (`src/clients/geo.snapshot.js`) para no volver a pedirla al servicio
-externo mientras la aplicación esté levantada.
+Los datos de la API de Geo Information no se guardan en la base. Las localidades viven en un
+snapshot en memoria (`src/clients/geo.snapshot.js`) que se arma así:
+
+- `geo.client.js` pide el árbol completo de provincias y lo aplana en localidades por id.
+- `geo.refresh.js` define la política de refresh: carga el snapshot al arrancar y lo renueva con un
+  cron (`GEO_REFRESH_CRON`, por defecto todos los días a las 3). Si un refresh falla se conserva el
+  snapshot anterior.
+- `geo.snapshot.js` guarda las localidades en memoria y deja un respaldo en un archivo JSON
+  (`GEO_SNAPSHOT_ARCHIVO`, por defecto `data/geo-snapshot.json`). El respaldo solo se lee al
+  arrancar si Geo no responde.
+- `ubicaciones.service.js` es el único que lee el snapshot: resuelve una `localidadId` a una
+  `Ubicacion`, o falla con un `400` si la localidad no existe.
+
+Si Geo está caído al arrancar y no hay respaldo, el servidor levanta igual: crear un colectivo con
+`localidadId` responde `503` hasta que el cron logre cargar el snapshot.
 
 ### Documentos
 
