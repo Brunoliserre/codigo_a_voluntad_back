@@ -10,7 +10,7 @@ export const listar = async (req, res) => {
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const colectivo = await colectivoService.obtenerColectivo(id);
+  const colectivo = await colectivoService.obtenerColectivoConUbicacion(id);
   res.status(200).json(colectivoDTO.desde(colectivo));
 };
 

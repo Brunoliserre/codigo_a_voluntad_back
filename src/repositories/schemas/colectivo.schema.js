@@ -1,13 +1,11 @@
 import mongoose from 'mongoose';
 
+// Solo los ids: los nombres de provincia, municipio y localidad salen del snapshot de Geo
 const ubicacionSchema = new mongoose.Schema(
   {
     provinciaId: { type: String, default: null },
-    provinciaNombre: { type: String, default: null },
-    localidadId: { type: String, default: null },
-    localidadNombre: { type: String, default: null },
     municipioId: { type: String, default: null },
-    municipioNombre: { type: String, default: null },
+    localidadId: { type: String, default: null },
   },
   { _id: false }
 );

@@ -26,8 +26,20 @@ const refrescarSinFallar = async () => {
   }
 };
 
+// Sin snapshot ni respaldo no se espera al cron de la madrugada: se reintenta seguido hasta lograrlo
+// (Geo puede tardar en despertar). El timer no mantiene vivo el proceso.
+const reintentarHastaTenerSnapshot = () => {
+  const intervalo = Number(process.env.GEO_REINTENTO_MS ?? 60000);
+  const intentar = async () => {
+    if (geoSnapshot.estado()) return;
+    await refrescarSinFallar();
+    if (!geoSnapshot.estado()) setTimeout(intentar, intervalo).unref();
+  };
+  setTimeout(intentar, intervalo).unref();
+};
+
 // Nunca falla por culpa de Geo: si no responde se usa el respaldo, y si tampoco hay respaldo el
-// servidor arranca igual y el cron reintenta. Devuelve la tarea para poder detenerla.
+// servidor arranca igual y reintenta. Devuelve la tarea para poder detenerla.
 export const iniciar = async () => {
   const expresion = process.env.GEO_REFRESH_CRON ?? CRON_POR_DEFECTO;
   if (!cron.validate(expresion)) {
@@ -42,7 +54,8 @@ export const iniciar = async () => {
     if (respaldo) {
       console.warn(`Se usa el respaldo local: ${describir(respaldo)}`);
     } else {
-      console.warn('ATENCIÓN: no hay snapshot de Geo, el cron va a reintentar.');
+      console.warn('ATENCIÓN: no hay snapshot de Geo, se va a reintentar hasta conseguirlo.');
+      reintentarHastaTenerSnapshot();
     }
   }
 

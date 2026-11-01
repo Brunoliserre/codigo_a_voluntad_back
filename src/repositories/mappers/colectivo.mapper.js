@@ -1,13 +1,11 @@
 import { Colectivo } from '../../domain/colectivo/colectivo.js';
 import { Ubicacion } from '../../domain/colectivo/ubicacion.js';
 
+// Solo se guardan los ids: los nombres se buscan en el snapshot de Geo al leer
 const ubicacionADocumento = (ubicacion) => ({
   provinciaId: ubicacion.provinciaId,
-  provinciaNombre: ubicacion.provinciaNombre,
   municipioId: ubicacion.municipioId,
-  municipioNombre: ubicacion.municipioNombre,
   localidadId: ubicacion.localidadId,
-  localidadNombre: ubicacion.localidadNombre,
 });
 
 export const aDocumento = (colectivo) => ({
@@ -26,11 +24,8 @@ export const aEntidad = (doc) =>
     ubicacion: doc.ubicacion
       ? new Ubicacion({
           provinciaId: doc.ubicacion.provinciaId,
-          provinciaNombre: doc.ubicacion.provinciaNombre,
           municipioId: doc.ubicacion.municipioId,
-          municipioNombre: doc.ubicacion.municipioNombre,
           localidadId: doc.ubicacion.localidadId,
-          localidadNombre: doc.ubicacion.localidadNombre,
         })
       : null,
   });

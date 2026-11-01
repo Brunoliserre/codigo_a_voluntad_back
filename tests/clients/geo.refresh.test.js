@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -18,9 +18,6 @@ jest.unstable_mockModule('../../src/clients/geo.client.js', () => ({
   obtenerImagenDeUbicaciones: jest.fn(),
 }));
 
-const geoClient = await import('../../src/clients/geo.client.js');
-const snapshot = await import('../../src/clients/geo.snapshot.js');
-const refresh = await import('../../src/clients/geo.refresh.js');
 const { ServicioExternoError } = await import('../../src/errors/ServicioExternoError.js');
 
 const LA_FLORESTA = '1401401002';
@@ -30,7 +27,21 @@ const laFloresta = { id: LA_FLORESTA, nombre: 'La Floresta', provincia: { id: '1
 const saavedra = { id: SAAVEDRA, nombre: 'Saavedra', provincia: { id: '02' } };
 
 const carpeta = await mkdtemp(path.join(tmpdir(), 'geo-refresh-'));
-process.env.GEO_SNAPSHOT_ARCHIVO = path.join(carpeta, 'geo-snapshot.json');
+const archivo = path.join(carpeta, 'geo-snapshot.json');
+process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
+
+let geoClient;
+let snapshot;
+let refresh;
+
+// El snapshot vive en una variable del módulo: volver a importar todo simula un proceso recién arrancado
+const reiniciar = async () => {
+  jest.resetModules();
+  geoClient = await import('../../src/clients/geo.client.js');
+  snapshot = await import('../../src/clients/geo.snapshot.js');
+  refresh = await import('../../src/clients/geo.refresh.js');
+  geoClient.obtenerImagenDeUbicaciones.mockResolvedValue(new Map([[LA_FLORESTA, laFloresta]]));
+};
 
 const geoCaido = () =>
   geoClient.obtenerImagenDeUbicaciones.mockRejectedValue(new ServicioExternoError('caído'));
@@ -42,9 +53,8 @@ beforeEach(async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   delete process.env.GEO_REFRESH_CRON;
   programada = null;
-  snapshot._limpiar();
-  await rm(process.env.GEO_SNAPSHOT_ARCHIVO, { force: true });
-  geoClient.obtenerImagenDeUbicaciones.mockResolvedValue(new Map([[LA_FLORESTA, laFloresta]]));
+  await rm(archivo, { force: true });
+  await reiniciar();
 });
 
 afterAll(() => rm(carpeta, { recursive: true, force: true }));
@@ -78,7 +88,7 @@ describe('iniciar', () => {
 
   test('si Geo está caído usa el respaldo de la última vez', async () => {
     await refresh.iniciar();
-    snapshot._limpiar();
+    await reiniciar();
     geoCaido();
 
     await refresh.iniciar();
@@ -93,6 +103,42 @@ describe('iniciar', () => {
 
     expect(snapshot.estado()).toBeNull();
     expect(programada).not.toBeNull();
+  });
+});
+
+describe('reintento al arrancar sin snapshot', () => {
+  beforeEach(() => {
+    process.env.GEO_REINTENTO_MS = '1000';
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    delete process.env.GEO_REINTENTO_MS;
+  });
+
+  test('reintenta hasta que Geo responde, sin esperar al cron', async () => {
+    geoCaido();
+    await refresh.iniciar();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(snapshot.estado()).toBeNull();
+
+    geoClient.obtenerImagenDeUbicaciones.mockResolvedValue(new Map([[LA_FLORESTA, laFloresta]]));
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(snapshot.obtenerLocalidad(LA_FLORESTA)).toEqual(laFloresta);
+  });
+
+  test('deja de reintentar una vez que hay snapshot', async () => {
+    geoCaido();
+    await refresh.iniciar();
+    geoClient.obtenerImagenDeUbicaciones.mockResolvedValue(new Map([[LA_FLORESTA, laFloresta]]));
+    await jest.advanceTimersByTimeAsync(1000);
+    geoClient.obtenerImagenDeUbicaciones.mockClear();
+
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(geoClient.obtenerImagenDeUbicaciones).not.toHaveBeenCalled();
   });
 });
 

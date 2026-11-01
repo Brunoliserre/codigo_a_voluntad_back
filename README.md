@@ -560,10 +560,15 @@ snapshot en memoria (`src/clients/geo.snapshot.js`) que se arma así:
   (`GEO_SNAPSHOT_ARCHIVO`, por defecto `data/geo-snapshot.json`). El respaldo solo se lee al
   arrancar si Geo no responde.
 - `ubicaciones.service.js` es el único que lee el snapshot: resuelve una `localidadId` a una
-  `Ubicacion`, o falla con un `400` si la localidad no existe.
+  `Ubicacion`, o falla con un `400` si la localidad no existe. Al leer un colectivo, también le
+  completa los nombres.
+
+De cada colectivo se guardan solo los ids de su ubicación; los nombres de provincia, municipio y
+localidad se buscan en el snapshot cada vez que se devuelve el colectivo.
 
 Si Geo está caído al arrancar y no hay respaldo, el servidor levanta igual: crear un colectivo con
-`localidadId` responde `503` hasta que el cron logre cargar el snapshot.
+`localidadId`, o consultar uno que tenga ubicación, responde `503` hasta que el cron logre cargar
+el snapshot.
 
 ### Documentos
 
@@ -578,8 +583,8 @@ Si Geo está caído al arrancar y no hay respaldo, el servidor levanta igual: cr
 }
 ```
 
-`colectivos` — la ubicación va embebida, sin `_id`: es un value object. Los ids y
-nombres son una copia de lo que devolvió la API de Geo Information al crearlo.
+`colectivos` — la ubicación va embebida, sin `_id`: es un value object. Solo guarda los ids; los
+nombres se buscan en el snapshot de Geo al leer.
 
 ```json
 {
@@ -589,11 +594,8 @@ nombres son una copia de lo que devolvió la API de Geo Information al crearlo.
   "tipoColectivo": "ASOCIACION_BARRIAL",
   "ubicacion": {
     "provinciaId": "14",
-    "provinciaNombre": "Córdoba",
     "municipioId": "140077",
-    "municipioNombre": "Córdoba",
-    "localidadId": "1401401002",
-    "localidadNombre": "La Floresta"
+    "localidadId": "1401401002"
   }
 }
 ```

@@ -46,7 +46,7 @@ export const save = async (proyecto) => {
   }
 
   const doc = await ProyectoModel.findByIdAndUpdate(proyecto.id, aDocumento(proyecto), {
-    new: true,
+    returnDocument: 'after',
   });
 
   // los perfiles y logros nuevos reciben su id recién al guardarse

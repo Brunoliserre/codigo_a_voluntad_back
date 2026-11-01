@@ -50,9 +50,3 @@ export const obtenerLocalidad = (id) => {
   if (!localidades) throw new SnapshotNoDisponibleError();
   return localidades.get(String(id)) ?? null;
 };
-
-// Solo para los tests: el módulo es un singleton y el estado se filtra entre ellos.
-export const _limpiar = () => {
-  localidades = null;
-  tomadoEn = null;
-};

@@ -5,6 +5,7 @@ jest.unstable_mockModule('../../src/clients/geo.snapshot.js', () => ({
 }));
 
 const geoSnapshot = await import('../../src/clients/geo.snapshot.js');
+const { Ubicacion } = await import('../../src/domain/colectivo/ubicacion.js');
 const ubicacionesService = await import('../../src/services/ubicaciones.service.js');
 const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
 const { SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js');
@@ -57,6 +58,39 @@ describe('resolverUbicacion', () => {
     });
 
     expect(() => ubicacionesService.resolverUbicacion(LOCALIDAD_ID)).toThrow(
+      SnapshotNoDisponibleError
+    );
+  });
+});
+
+describe('completarUbicacion', () => {
+  const soloIds = () =>
+    new Ubicacion({ provinciaId: '14', municipioId: '140077', localidadId: LOCALIDAD_ID });
+
+  test('agrega los nombres que faltan con los del snapshot', () => {
+    const ubicacion = ubicacionesService.completarUbicacion(soloIds());
+
+    expect(ubicacion.provinciaNombre).toBe('Córdoba');
+    expect(ubicacion.municipioNombre).toBe('Córdoba');
+    expect(ubicacion.localidadNombre).toBe('La Floresta');
+    expect(ubicacion.localidadId).toBe(LOCALIDAD_ID);
+  });
+
+  test('si la localidad ya no está en el snapshot devuelve la ubicación con solo los ids', () => {
+    geoSnapshot.obtenerLocalidad.mockReturnValue(null);
+
+    const ubicacion = ubicacionesService.completarUbicacion(soloIds());
+
+    expect(ubicacion.localidadId).toBe(LOCALIDAD_ID);
+    expect(ubicacion.localidadNombre).toBeNull();
+  });
+
+  test('deja pasar el error si el snapshot no está disponible', () => {
+    geoSnapshot.obtenerLocalidad.mockImplementation(() => {
+      throw new SnapshotNoDisponibleError();
+    });
+
+    expect(() => ubicacionesService.completarUbicacion(soloIds())).toThrow(
       SnapshotNoDisponibleError
     );
   });

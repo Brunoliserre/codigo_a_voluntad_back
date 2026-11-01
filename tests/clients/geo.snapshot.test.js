@@ -3,9 +3,6 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const snapshot = await import('../../src/clients/geo.snapshot.js');
-const { SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js');
-
 const LA_FLORESTA = '1401401002';
 
 const laFloresta = {
@@ -17,12 +14,21 @@ const laFloresta = {
 
 const carpeta = await mkdtemp(path.join(tmpdir(), 'geo-snapshot-'));
 const archivo = path.join(carpeta, 'geo-snapshot.json');
-process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
+
+let snapshot;
+let SnapshotNoDisponibleError;
+
+// El snapshot vive en una variable del módulo: volver a importarlo simula un proceso recién arrancado
+const reiniciar = async () => {
+  jest.resetModules();
+  snapshot = await import('../../src/clients/geo.snapshot.js');
+  ({ SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js'));
+};
 
 beforeEach(async () => {
-  snapshot._limpiar();
   process.env.GEO_SNAPSHOT_ARCHIVO = archivo;
   await rm(archivo, { force: true });
+  await reiniciar();
 });
 
 afterAll(() => rm(carpeta, { recursive: true, force: true }));
@@ -81,10 +87,10 @@ describe('cargarRespaldo', () => {
     expect(() => snapshot.obtenerLocalidad(LA_FLORESTA)).toThrow(SnapshotNoDisponibleError);
   });
 
-  test('recupera lo que guardó guardar', async () => {
+  test('recupera lo que guardó guardar en un proceso anterior', async () => {
     const fecha = new Date('2026-10-20T03:00:00Z');
     await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]), fecha);
-    snapshot._limpiar();
+    await reiniciar();
 
     const estado = await snapshot.cargarRespaldo();
 
