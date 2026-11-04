@@ -11,8 +11,8 @@ import {
   crearProyectoSchema,
   actualizarProyectoSchema,
 } from '../../src/schemas/proyecto.schema.js';
-import { crearPerfilSchema } from '../../src/schemas/perfil.schema.js';
-import { crearLogroSchema } from '../../src/schemas/logro.schema.js';
+import { crearPerfilSchema, actualizarPerfilSchema } from '../../src/schemas/perfil.schema.js';
+import { crearLogroSchema, actualizarLogroSchema } from '../../src/schemas/logro.schema.js';
 import {
   enviarMensajeSchema,
   marcarLeidoSchema,
@@ -31,7 +31,9 @@ const VALIDADORES = [
   ['/proyectos', 'post', crearProyectoSchema],
   ['/proyectos/{id}', 'patch', actualizarProyectoSchema],
   ['/proyectos/{id}/perfiles', 'post', crearPerfilSchema],
+  ['/proyectos/{id}/perfiles/{perfilId}', 'patch', actualizarPerfilSchema],
   ['/proyectos/{id}/logros', 'post', crearLogroSchema],
+  ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
   ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
 ];

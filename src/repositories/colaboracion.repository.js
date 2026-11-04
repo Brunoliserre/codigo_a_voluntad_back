@@ -29,6 +29,9 @@ export const findByColaboradora = async (colaboradoraId) => {
   return docs.map(aEntidad);
 };
 
+export const existsByPerfil = async (proyectoId, perfilId) =>
+  (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
+
 export const save = async (colaboracion) => {
   if (colaboracion.id === null) {
     const doc = await ColaboracionModel.create(aDocumento(colaboracion));

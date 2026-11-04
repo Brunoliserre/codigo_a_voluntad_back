@@ -3,7 +3,6 @@ import { UnidadCompromiso } from '../domain/compromiso/unidad-compromiso.js';
 import { Modalidad } from '../domain/perfil/modalidad.js';
 import { enumDe, listaDeIds, textoRequerido } from './comunes.schema.js';
 
-// El objeto anidado también es strict: strictObject solo protege el nivel donde se declara.
 const compromisoSchema = z.strictObject(
   {
     unidad: enumDe(UnidadCompromiso),
@@ -23,11 +22,27 @@ const compromisoSchema = z.strictObject(
   }
 );
 
-// El id no se recibe: lo genera la base
+const modalidadesSchema = () =>
+  z.array(enumDe(Modalidad), 'Debe ser una lista').min(1, 'Debe indicar al menos una');
+
+const habilidadesRequeridasSchema = () => listaDeIds().min(1, 'Debe indicar al menos una');
+
 export const crearPerfilSchema = z.strictObject({
   descripcion: textoRequerido(),
   compromiso: compromisoSchema,
-  modalidades: z.array(enumDe(Modalidad), 'Debe ser una lista').min(1, 'Debe indicar al menos una'),
-  habilidadesRequeridasIds: listaDeIds().min(1, 'Debe indicar al menos una'),
+  modalidades: modalidadesSchema(),
+  habilidadesRequeridasIds: habilidadesRequeridasSchema(),
   habilidadesOpcionalesIds: listaDeIds().default([]),
 });
+
+export const actualizarPerfilSchema = z
+  .strictObject({
+    descripcion: textoRequerido().optional(),
+    compromiso: compromisoSchema.optional(),
+    modalidades: modalidadesSchema().optional(),
+    habilidadesRequeridasIds: habilidadesRequeridasSchema().optional(),
+    habilidadesOpcionalesIds: listaDeIds().optional(),
+  })
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: 'Se debe indicar al menos un campo',
+  });

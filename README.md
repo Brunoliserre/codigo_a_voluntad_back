@@ -119,19 +119,22 @@ incluyendo los casos de error.
 
 ### Endpoints
 
-| Recurso        | Endpoints                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                          |
-| Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                        |
-| Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                          |
-| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
-| Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                  |
-| Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET` y `DELETE /proyectos/:id/perfiles/:perfilId` |
-| Logros         | `GET` y `POST /proyectos/:id/logros`, `DELETE /proyectos/:id/logros/:logroId`              |
-| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                  |
-| Sistema        | `GET /healthcheck`                                                                         |
+| Recurso        | Endpoints                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                                   |
+| Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
+| Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
+| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId`          |
+| Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
+| Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
+| Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
+| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
+
+Los `PATCH` de colaboradoras, perfiles y logros cambian solo los campos enviados, con las mismas
+validaciones que al crear; un body sin campos es un `400`.
 
 ### Convenciones de la API
 
@@ -141,7 +144,7 @@ Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
 | `400`               | Datos inválidos, campos desconocidos o ids mal formados                                                                                                        |
 | `404`               | No existe el recurso de la URL                                                                                                                                 |
 | `405`               | El método no está permitido en esa ruta; el header `Allow` lista los válidos                                                                                   |
-| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada                                                                                                  |
+| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada, perfil con colaboraciones                                                                       |
 | `422`               | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
 | `502`               | Falló la API externa de Geo                                                                                                                                    |
 | `503`               | El snapshot de Geo todavía no se cargó (Geo estaba caído al arrancar)                                                                                          |
@@ -705,7 +708,7 @@ embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
   (`status`, `message`, `timestamp`).
 - **Medios de contacto en las respuestas:** los DTOs de colaboradoras y de colaboraciones
   devuelven el valor de los medios de contacto, que según el dominio son privados (#16).
-- **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno ni que no tenga
-  colaboraciones, y se pueden cargar logros en un proyecto finalizado.
+- **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno, y se pueden
+  cargar o editar logros en un proyecto finalizado.
 - **Formato:** unos 28 archivos de la base no cumplen `npm run format:check`.
 - **Notificaciones externas reales:** hoy el envío es simulado.

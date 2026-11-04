@@ -240,11 +240,67 @@ const router = Router();
  *               $ref: '#/components/schemas/error_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Perfiles
+ *     summary: Actualiza un perfil de un proyecto
+ *     description: Solo se cambian los campos enviados, con las mismas reglas que al crear el perfil.
+ *       El compromiso, las modalidades y las listas de habilidades se reemplazan enteros. No se puede
+ *       editar un perfil de un proyecto finalizado.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/perfilId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/perfiles_cambios_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 descripcion: Tester E2E
+ *                 compromiso:
+ *                   unidad: HORAS_SEMANALES
+ *                   cantidad: 4
+ *             invalidoVacio:
+ *               summary: Body sin campos (400)
+ *               value: {}
+ *     responses:
+ *       200:
+ *         description: Perfil actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/perfiles_respuesta'
+ *       400:
+ *         description: Body vacío, con campos desconocidos o con valores inválidos, alguna habilidad
+ *           inexistente, o id mal formado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       404:
+ *         description: No existe el proyecto, o el perfil dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: El proyecto está finalizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
  *     tags:
  *     - Perfiles
  *     summary: Quita un perfil de un proyecto
- *     description: No valida que quede al menos un perfil ni que el perfil no tenga colaboraciones.
+ *     description: No se puede quitar un perfil que tenga colaboraciones. No valida que quede al menos
+ *       un perfil.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/perfilId'
@@ -255,6 +311,12 @@ const router = Router();
  *         $ref: '#/components/responses/ErrorValidacion'
  *       404:
  *         description: No existe el proyecto, o el perfil dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: El perfil tiene colaboraciones registradas
  *         content:
  *           application/json:
  *             schema:
@@ -317,6 +379,75 @@ const router = Router();
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /proyectos/{id}/logros/{logroId}:
+ *   get:
+ *     tags:
+ *     - Logros
+ *     summary: Obtiene un logro de un proyecto
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/logroId'
+ *     responses:
+ *       200:
+ *         description: Logro encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/logros_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         description: No existe el proyecto, o el logro dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Logros
+ *     summary: Actualiza un logro de un proyecto
+ *     description: Solo se cambian los campos enviados, con las mismas reglas que al cargar el logro.
+ *       Igual que la carga, no valida que el proyecto esté activo.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/logroId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/logros_cambios_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 porcentajeConcrecion: 45
+ *             invalidoPorcentaje:
+ *               summary: Porcentaje mayor a 100 (400)
+ *               value:
+ *                 porcentajeConcrecion: 120
+ *     responses:
+ *       200:
+ *         description: Logro actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/logros_respuesta'
+ *       400:
+ *         description: Body vacío, con campos desconocidos o con valores inválidos, o id mal formado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       404:
+ *         description: No existe el proyecto, o el logro dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
  *     tags:
  *     - Logros
@@ -358,6 +489,7 @@ router
 router
   .route('/:id/perfiles/:perfilId')
   .get(proyectoController.obtenerPerfil)
+  .patch(proyectoController.actualizarPerfil)
   .delete(proyectoController.eliminarPerfil)
   .all(metodoNoPermitido);
 
@@ -369,8 +501,9 @@ router
   .all(metodoNoPermitido);
 router
   .route('/:id/logros/:logroId')
+  .get(proyectoController.obtenerLogro)
+  .patch(proyectoController.actualizarLogro)
   .delete(proyectoController.eliminarLogro)
   .all(metodoNoPermitido);
-
 
 export default router;

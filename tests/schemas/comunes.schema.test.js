@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { z } from 'zod';
 import {
   enumDe,
+  fechaOpcional,
   idRequerido,
   listaDeIds,
   textoOpcional,
@@ -113,4 +114,31 @@ describe('listaDeIds', () => {
 
     expect(resultado.error.issues[0].path).toEqual([1]);
   });
+});
+
+describe('fechaOpcional', () => {
+  test('convierte un texto ISO 8601 en Date', () => {
+    expect(fechaOpcional().parse('2026-10-01T12:00:00Z')).toEqual(
+      new Date('2026-10-01T12:00:00.000Z')
+    );
+  });
+
+  test('acepta milisegundos y zona horaria', () => {
+    expect(fechaOpcional().parse('2026-10-01T09:00:00.500-03:00')).toEqual(
+      new Date('2026-10-01T12:00:00.500Z')
+    );
+  });
+
+  test('si se omite es válida', () => {
+    expect(fechaOpcional().parse(undefined)).toBeUndefined();
+  });
+
+  test.each([['no-es-fecha'], ['2026-10-01'], [null], [true], [0]])(
+    'rechaza %p con un mensaje propio',
+    (valor) => {
+      expect(mensajeDe(fechaOpcional(), valor)).toBe(
+        'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z'
+      );
+    }
+  );
 });

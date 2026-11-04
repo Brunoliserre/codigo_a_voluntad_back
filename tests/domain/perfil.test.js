@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { Perfil } from '../../src/domain/perfil/perfil.js';
 import { Habilidad } from '../../src/domain/habilidad/habilidad.js';
 import { Colaboradora } from '../../src/domain/colaboradora/colaboradora.js';
+import { Compromiso } from '../../src/domain/compromiso/compromiso.js';
 
 const habilidad = (codigo) => new Habilidad({ titulo: codigo, codigo, descripcion: '' });
 
@@ -49,6 +50,51 @@ describe('Perfil', () => {
       const perfil = crearPerfil([react]);
 
       expect(perfil.esCubiertoPor(crearColaboradora([]))).toBe(false);
+    });
+  });
+
+  describe('cambios', () => {
+    it('cambiarDescripcion reemplaza la descripción', () => {
+      const perfil = crearPerfil([react]);
+
+      perfil.cambiarDescripcion('Tester');
+
+      expect(perfil.descripcion).toBe('Tester');
+    });
+
+    it('cambiarCompromiso reemplaza el compromiso', () => {
+      const perfil = crearPerfil([react]);
+      const compromiso = new Compromiso({ unidad: 'HORAS_MENSUALES', cantidad: 5 });
+
+      perfil.cambiarCompromiso(compromiso);
+
+      expect(perfil.compromiso).toBe(compromiso);
+    });
+
+    it('cambiarModalidades reemplaza la lista de modalidades', () => {
+      const perfil = crearPerfil([react]);
+
+      perfil.cambiarModalidades(['CON_INCENTIVO']);
+
+      expect(perfil.modalidades).toEqual(['CON_INCENTIVO']);
+    });
+
+    it('cambiarHabilidadesRequeridas cambia quién cubre el perfil', () => {
+      const perfil = crearPerfil([react]);
+
+      perfil.cambiarHabilidadesRequeridas([python]);
+
+      expect(perfil.esCubiertoPor(crearColaboradora([python]))).toBe(true);
+      expect(perfil.esCubiertoPor(crearColaboradora([react]))).toBe(false);
+    });
+
+    it('cambiarHabilidadesOpcionales reemplaza las opcionales sin tocar las requeridas', () => {
+      const perfil = crearPerfil([react], [node]);
+
+      perfil.cambiarHabilidadesOpcionales([]);
+
+      expect(perfil.habilidadesOpcionales).toEqual([]);
+      expect(perfil.habilidadesRequeridas).toEqual([react]);
     });
   });
 });

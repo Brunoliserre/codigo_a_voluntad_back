@@ -295,6 +295,49 @@
  *           type: string
  *           format: date-time
  *           description: Si se omite se usa la fecha actual
+ *     perfiles_cambios_body:
+ *       type: object
+ *       minProperties: 1
+ *       description: Todos los campos son opcionales, pero hay que enviar al menos uno
+ *       properties:
+ *         descripcion:
+ *           type: string
+ *           example: Tester E2E
+ *         compromiso:
+ *           $ref: '#/components/schemas/proyectos_compromiso'
+ *         modalidades:
+ *           type: array
+ *           minItems: 1
+ *           items:
+ *             type: string
+ *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *           example: [GRATUITA, CON_INCENTIVO]
+ *         habilidadesRequeridasIds:
+ *           type: array
+ *           minItems: 1
+ *           items:
+ *             $ref: '#/components/schemas/object_id'
+ *         habilidadesOpcionalesIds:
+ *           type: array
+ *           description: Con una lista vacía se quitan todas las opcionales
+ *           items:
+ *             $ref: '#/components/schemas/object_id'
+ *     logros_cambios_body:
+ *       type: object
+ *       minProperties: 1
+ *       description: Todos los campos son opcionales, pero hay que enviar al menos uno
+ *       properties:
+ *         descripcion:
+ *           type: string
+ *           example: Prototipo validado con el colectivo
+ *         porcentajeConcrecion:
+ *           type: number
+ *           minimum: 0
+ *           maximum: 100
+ *           example: 45
+ *         fecha:
+ *           type: string
+ *           format: date-time
  *     proyectos_body:
  *       type: object
  *       required: [titulo, descripcion, perfiles, colectivoId]

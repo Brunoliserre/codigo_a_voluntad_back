@@ -2,9 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/g
 import * as proyectoService from '../../src/services/proyecto.service.js';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
+import * as colaboradoraService from '../../src/services/colaboradora.service.js';
+import * as colaboracionService from '../../src/services/colaboracion.service.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
+import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
@@ -207,5 +211,184 @@ describe('listarProyectos', () => {
       expect(activos.resultados).toHaveLength(1);
       expect(activos.total).toBe(2);
     });
+  });
+});
+
+describe('actualizarPerfil', () => {
+  test('persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, {
+      descripcion: 'Tester',
+      compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 3 },
+    });
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.id).toBe(perfilId);
+    expect(perfil.descripcion).toBe('Tester');
+    expect(perfil.compromiso).toEqual({ unidad: 'HORAS_MENSUALES', cantidad: 3 });
+    expect(perfil.modalidades).toEqual(['GRATUITA']);
+    expect(perfil.habilidadesRequeridas).toEqual([react]);
+  });
+
+  test('reemplaza las habilidades requeridas', async () => {
+    const python = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Python',
+      descripcion: 'Python',
+    });
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, {
+      habilidadesRequeridasIds: [python.id],
+    });
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.habilidadesRequeridas).toEqual([python]);
+  });
+
+  test('no toca los demás perfiles del proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+
+    await proyectoService.actualizarPerfil(creado.id, creado.perfiles[0].id, {
+      descripcion: 'Tester',
+    });
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.descripcion)).toEqual(['Tester', 'Backend']);
+  });
+
+  test('con una habilidad inexistente falla y no cambia nada', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, perfilId, {
+        descripcion: 'Tester',
+        habilidadesRequeridasIds: [ID_INEXISTENTE],
+      })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.descripcion).toBe('Desarrollo del frontend');
+  });
+
+  test('falla si el proyecto está finalizado', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    await proyectoService.finalizarProyecto(creado.id);
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, creado.perfiles[0].id, { descripcion: 'Tester' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('lanza NotFoundError si el perfil no existe en el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, ID_INEXISTENTE, { descripcion: 'Tester' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('quitarPerfil', () => {
+  test('quita un perfil sin colaboraciones', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+
+    await proyectoService.quitarPerfil(creado.id, creado.perfiles[0].id);
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.descripcion)).toEqual(['Backend']);
+  });
+
+  test('falla si el perfil tiene colaboraciones y lo deja en el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'devReact',
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.crearColaboracion({
+      proyectoId: creado.id,
+      perfilId,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await expect(proyectoService.quitarPerfil(creado.id, perfilId)).rejects.toThrow(
+      PerfilConColaboracionesError
+    );
+    expect((await proyectoService.listarPerfiles(creado.id)).map((p) => p.id)).toEqual([perfilId]);
+  });
+
+  test('las colaboraciones de otro perfil no impiden quitarlo', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+    const [conColaboracion, sinColaboracion] = creado.perfiles;
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'devReact',
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.crearColaboracion({
+      proyectoId: creado.id,
+      perfilId: conColaboracion.id,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await proyectoService.quitarPerfil(creado.id, sinColaboracion.id);
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.id)).toEqual([conColaboracion.id]);
+  });
+});
+
+describe('logros', () => {
+  test('obtenerLogro devuelve el logro cargado', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const cargado = await proyectoService.agregarLogro(creado.id, {
+      descripcion: 'Primer prototipo',
+      porcentajeConcrecion: 30,
+    });
+
+    const logro = await proyectoService.obtenerLogro(creado.id, cargado.id);
+
+    expect(logro.descripcion).toBe('Primer prototipo');
+    expect(logro.porcentajeConcrecion).toBe(30);
+  });
+
+  test('obtenerLogro lanza NotFoundError si el logro no existe', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(proyectoService.obtenerLogro(creado.id, ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
+  });
+
+  test('actualizarLogro persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const cargado = await proyectoService.agregarLogro(creado.id, {
+      descripcion: 'Primer prototipo',
+      porcentajeConcrecion: 30,
+    });
+
+    await proyectoService.actualizarLogro(creado.id, cargado.id, { porcentajeConcrecion: 55 });
+
+    const logro = await proyectoService.obtenerLogro(creado.id, cargado.id);
+    expect(logro.porcentajeConcrecion).toBe(55);
+    expect(logro.descripcion).toBe('Primer prototipo');
+    expect((await proyectoService.obtenerProyecto(creado.id)).porcentajeActual()).toBe(55);
+  });
+
+  test('actualizarLogro lanza NotFoundError si el logro no existe', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(
+      proyectoService.actualizarLogro(creado.id, ID_INEXISTENTE, { porcentajeConcrecion: 55 })
+    ).rejects.toThrow(NotFoundError);
   });
 });

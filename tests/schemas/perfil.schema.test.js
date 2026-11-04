@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearPerfilSchema } from '../../src/schemas/perfil.schema.js';
+import { crearPerfilSchema, actualizarPerfilSchema } from '../../src/schemas/perfil.schema.js';
 
 const ID_A = '507f1f77bcf86cd799439011';
 const ID_B = '507f191e810c19729de860ea';
@@ -104,6 +104,67 @@ describe('crearPerfilSchema', () => {
   test('falla si las habilidades requeridas tienen ids repetidos', () => {
     expect(erroresDe(datosPerfil({ habilidadesRequeridasIds: [ID_A, ID_A] }))).toEqual([
       ['habilidadesRequeridasIds', 'No puede tener ids repetidos'],
+    ]);
+  });
+});
+
+describe('actualizarPerfilSchema', () => {
+  const erroresDeCambios = (datos) =>
+    actualizarPerfilSchema
+      .safeParse(datos)
+      .error.issues.map((issue) => [issue.path.join('.'), issue.message]);
+
+  test('acepta un solo campo', () => {
+    expect(actualizarPerfilSchema.parse({ descripcion: 'Tester' })).toEqual({
+      descripcion: 'Tester',
+    });
+  });
+
+  test('acepta todos los campos', () => {
+    expect(actualizarPerfilSchema.parse(datosPerfil())).toEqual(datosPerfil());
+  });
+
+  test('no completa las habilidades opcionales si no se envían, para no borrarlas', () => {
+    const cambios = actualizarPerfilSchema.parse({ descripcion: 'Tester' });
+
+    expect(cambios).not.toHaveProperty('habilidadesOpcionalesIds');
+  });
+
+  test('acepta una lista vacía de opcionales para quitarlas todas', () => {
+    expect(actualizarPerfilSchema.parse({ habilidadesOpcionalesIds: [] })).toEqual({
+      habilidadesOpcionalesIds: [],
+    });
+  });
+
+  test('falla si no se envía ningún campo', () => {
+    expect(erroresDeCambios({})).toEqual([['', 'Se debe indicar al menos un campo']]);
+  });
+
+  test('rechaza campos no declarados', () => {
+    expect(actualizarPerfilSchema.safeParse({ titulo: 'Otro' }).error.issues[0].code).toBe(
+      'unrecognized_keys'
+    );
+  });
+
+  test('si se envían, valen las mismas reglas que al crear', () => {
+    expect(
+      erroresDeCambios({
+        descripcion: '   ',
+        compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 0 },
+        modalidades: [],
+        habilidadesRequeridasIds: [],
+      })
+    ).toEqual([
+      ['descripcion', 'No puede estar vacío'],
+      ['compromiso.cantidad', 'Debe ser mayor a 0'],
+      ['modalidades', 'Debe indicar al menos una'],
+      ['habilidadesRequeridasIds', 'Debe indicar al menos una'],
+    ]);
+  });
+
+  test('el compromiso se reemplaza entero: no acepta solo una parte', () => {
+    expect(erroresDeCambios({ compromiso: { cantidad: 5 } })).toEqual([
+      ['compromiso.unidad', 'Es obligatorio'],
     ]);
   });
 });

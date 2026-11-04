@@ -9,4 +9,16 @@ export class Logro {
   asignarId(id) {
     this.id = id;
   }
+
+  cambiarDescripcion(descripcion) {
+    this.descripcion = descripcion;
+  }
+
+  cambiarPorcentajeConcrecion(porcentajeConcrecion) {
+    this.porcentajeConcrecion = porcentajeConcrecion;
+  }
+
+  cambiarFecha(fecha) {
+    this.fecha = fecha;
+  }
 }

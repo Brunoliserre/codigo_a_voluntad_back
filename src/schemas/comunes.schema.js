@@ -16,6 +16,15 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
+// Fecha opcional en formato ISO 8601 con hora (ej: 2026-10-01T12:00:00Z), como la documenta Swagger.
+// No se usa z.coerce.date() porque convierte null, true o 0 en 1970-01-01 sin dar error.
+const MENSAJE_FECHA = 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z';
+export const fechaOpcional = () =>
+  z.iso
+    .datetime({ offset: true, error: MENSAJE_FECHA })
+    .transform((texto) => new Date(texto))
+    .optional();
+
 export const idRequerido = () =>
   z
     .string({

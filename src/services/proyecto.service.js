@@ -1,4 +1,6 @@
 import * as proyectosRepo from '../repositories/proyecto.repository.js';
+// El repositorio y no colaboracion.service: ese service ya importa a este, y se armaría un ciclo
+import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
 import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
 import { comoReferencia } from './referencia.js';
@@ -8,6 +10,27 @@ import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { Logro } from '../domain/proyecto/logro.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
+import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
+
+const perfilDe = (proyecto, perfilId) => {
+  const perfil = proyecto.buscarPerfil(perfilId);
+  if (!perfil) {
+    throw new NotFoundError(
+      `No existe el perfil con el id ${perfilId} en el proyecto ${proyecto.id}`
+    );
+  }
+  return perfil;
+};
+
+const logroDe = (proyecto, logroId) => {
+  const logro = proyecto.buscarLogro(logroId);
+  if (!logro) {
+    throw new NotFoundError(
+      `No existe el logro con el id ${logroId} en el proyecto ${proyecto.id}`
+    );
+  }
+  return logro;
+};
 
 const construirPerfil = async ({
   descripcion,
@@ -105,24 +128,58 @@ export const agregarPerfil = async (proyectoId, datosPerfil) => {
 
 export const obtenerPerfil = async (proyectoId, perfilId) => {
   const proyecto = await obtenerProyecto(proyectoId);
+  return perfilDe(proyecto, perfilId);
+};
 
-  const perfil = proyecto.buscarPerfil(perfilId);
-  if (!perfil) {
-    throw new NotFoundError(
-      `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
+// Aplica solo los campos enviados sobre el perfil guardado. Si algo falla (una habilidad inexistente),
+// se lanza antes del save y el proyecto guardado no cambia.
+export const actualizarPerfil = async (
+  proyectoId,
+  perfilId,
+  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds }
+) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  const perfil = perfilDe(proyecto, perfilId);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(
+      proyectoId,
+      `El proyecto con el id ${proyectoId} está finalizado y no admite cambios en sus perfiles`
     );
   }
 
+  if (descripcion !== undefined) {
+    perfil.cambiarDescripcion(descripcion);
+  }
+  if (compromiso !== undefined) {
+    perfil.cambiarCompromiso(new Compromiso(compromiso));
+  }
+  if (modalidades !== undefined) {
+    perfil.cambiarModalidades(modalidades);
+  }
+  if (habilidadesRequeridasIds !== undefined) {
+    perfil.cambiarHabilidadesRequeridas(
+      await habilidadService.obtenerPorIds(habilidadesRequeridasIds)
+    );
+  }
+  if (habilidadesOpcionalesIds !== undefined) {
+    perfil.cambiarHabilidadesOpcionales(
+      await habilidadService.obtenerPorIds(habilidadesOpcionalesIds)
+    );
+  }
+
+  await proyectosRepo.save(proyecto);
   return perfil;
 };
 
+// Un perfil con colaboraciones no se puede quitar: las colaboraciones quedarían apuntando a un perfil
+// que ya no existe.
 export const quitarPerfil = async (proyectoId, perfilId) => {
   const proyecto = await obtenerProyecto(proyectoId);
+  perfilDe(proyecto, perfilId);
 
-  if (!proyecto.buscarPerfil(perfilId)) {
-    throw new NotFoundError(
-      `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
-    );
+  if (await colaboracionesRepo.existsByPerfil(proyectoId, perfilId)) {
+    throw new PerfilConColaboracionesError(perfilId);
   }
 
   proyecto.quitarPerfil(perfilId);
@@ -151,14 +208,37 @@ export const listarLogros = async (proyectoId) => {
   return proyecto.logros;
 };
 
+export const obtenerLogro = async (proyectoId, logroId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  return logroDe(proyecto, logroId);
+};
+
+// Igual que agregarLogro, no valida que el proyecto esté activo
+export const actualizarLogro = async (
+  proyectoId,
+  logroId,
+  { descripcion, porcentajeConcrecion, fecha }
+) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  const logro = logroDe(proyecto, logroId);
+
+  if (descripcion !== undefined) {
+    logro.cambiarDescripcion(descripcion);
+  }
+  if (porcentajeConcrecion !== undefined) {
+    logro.cambiarPorcentajeConcrecion(porcentajeConcrecion);
+  }
+  if (fecha !== undefined) {
+    logro.cambiarFecha(fecha);
+  }
+
+  await proyectosRepo.save(proyecto);
+  return logro;
+};
+
 export const quitarLogro = async (proyectoId, logroId) => {
   const proyecto = await obtenerProyecto(proyectoId);
-
-  if (!proyecto.buscarLogro(logroId)) {
-    throw new NotFoundError(
-      `No existe el logro con el id ${logroId} en el proyecto ${proyectoId}`
-    );
-  }
+  logroDe(proyecto, logroId);
 
   proyecto.quitarLogro(logroId);
   await proyectosRepo.save(proyecto);

@@ -2,8 +2,8 @@ import * as proyectoService from '../services/proyecto.service.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import { desdePagina } from '../dtos/pagina.dto.js';
 import { idParamsSchema, perfilParamsSchema, logroParamsSchema } from '../schemas/id.schema.js';
-import { crearPerfilSchema } from '../schemas/perfil.schema.js';
-import { crearLogroSchema } from '../schemas/logro.schema.js';
+import { crearPerfilSchema, actualizarPerfilSchema } from '../schemas/perfil.schema.js';
+import { crearLogroSchema, actualizarLogroSchema } from '../schemas/logro.schema.js';
 import {
   crearProyectoSchema,
   actualizarProyectoSchema,
@@ -58,6 +58,13 @@ export const agregarPerfil = async (req, res) => {
   res.status(201).json(proyectoDTO.desdePerfil(perfil));
 };
 
+export const actualizarPerfil = async (req, res) => {
+  const { id, perfilId } = perfilParamsSchema.parse(req.params);
+  const cambios = actualizarPerfilSchema.parse(req.body);
+  const perfil = await proyectoService.actualizarPerfil(id, perfilId, cambios);
+  res.status(200).json(proyectoDTO.desdePerfil(perfil));
+};
+
 export const eliminarPerfil = async (req, res) => {
   const { id, perfilId } = perfilParamsSchema.parse(req.params);
   await proyectoService.quitarPerfil(id, perfilId);
@@ -77,6 +84,19 @@ export const agregarLogro = async (req, res) => {
   const datosValidados = crearLogroSchema.parse(req.body);
   const logro = await proyectoService.agregarLogro(id, datosValidados);
   res.status(201).json(proyectoDTO.desdeLogro(logro));
+};
+
+export const obtenerLogro = async (req, res) => {
+  const { id, logroId } = logroParamsSchema.parse(req.params);
+  const logro = await proyectoService.obtenerLogro(id, logroId);
+  res.status(200).json(proyectoDTO.desdeLogro(logro));
+};
+
+export const actualizarLogro = async (req, res) => {
+  const { id, logroId } = logroParamsSchema.parse(req.params);
+  const cambios = actualizarLogroSchema.parse(req.body);
+  const logro = await proyectoService.actualizarLogro(id, logroId, cambios);
+  res.status(200).json(proyectoDTO.desdeLogro(logro));
 };
 
 export const eliminarLogro = async (req, res) => {

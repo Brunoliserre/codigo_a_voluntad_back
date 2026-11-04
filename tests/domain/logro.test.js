@@ -31,4 +31,31 @@ describe('Logro', () => {
       expect(logro.id).toBe(3);
     });
   });
+
+  describe('cambios', () => {
+    test('cambiarDescripcion reemplaza la descripción', () => {
+      const logro = nuevoLogro();
+
+      logro.cambiarDescripcion('Prototipo validado');
+
+      expect(logro.descripcion).toBe('Prototipo validado');
+    });
+
+    test('cambiarPorcentajeConcrecion reemplaza el porcentaje', () => {
+      const logro = nuevoLogro();
+
+      logro.cambiarPorcentajeConcrecion(75);
+
+      expect(logro.porcentajeConcrecion).toBe(75);
+    });
+
+    test('cambiarFecha reemplaza la fecha', () => {
+      const logro = nuevoLogro();
+      const fecha = new Date('2026-10-01');
+
+      logro.cambiarFecha(fecha);
+
+      expect(logro.fecha).toBe(fecha);
+    });
+  });
 });
