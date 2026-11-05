@@ -11,6 +11,8 @@ const ubicacionSchema = new mongoose.Schema(
 );
 
 const colectivoSchema = new mongoose.Schema({
+  // Id de dominio: lo genera la entidad. El _id queda como detalle interno de Mongo
+  id: { type: String, required: true, unique: true },
   nombre: { type: String, required: true },
   descripcion: { type: String, required: true },
   tipoColectivo: { type: String, required: true },

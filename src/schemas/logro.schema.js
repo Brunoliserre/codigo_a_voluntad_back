@@ -9,7 +9,7 @@ const porcentajeSchema = () =>
     .min(0, 'No puede ser menor a 0')
     .max(100, 'No puede ser mayor a 100');
 
-// El id no se recibe: lo genera la base. Si se omite la fecha, el logro toma la actual
+// El id no se recibe: lo genera el dominio. Si se omite la fecha, el logro toma la actual
 export const crearLogroSchema = z.strictObject({
   descripcion: textoRequerido(),
   porcentajeConcrecion: porcentajeSchema(),

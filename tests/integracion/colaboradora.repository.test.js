@@ -69,7 +69,9 @@ describe('notificaciones externas', () => {
   });
 
   test('una colaboradora guardada antes de existir estos campos se lee con los valores por defecto', async () => {
-    const { insertedId } = await mongoose.connection.collection('colaboradoras').insertOne({
+    const id = '6ac8368e-b9e0-4b81-a2ef-cc0001000000';
+    await mongoose.connection.collection('colaboradoras').insertOne({
+      id,
       nickname: 'vieja',
       mediosDeContacto: [],
       pronombres: [],
@@ -77,7 +79,7 @@ describe('notificaciones externas', () => {
       habilidadIds: [],
     });
 
-    const vieja = await colaboradorasRepo.findById(insertedId.toString());
+    const vieja = await colaboradorasRepo.findById(id);
 
     expect(vieja.aceptaNotificacionesExternas).toBe(false);
     expect(vieja.medioPreferido).toBeNull();

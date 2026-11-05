@@ -1,19 +1,20 @@
 import { ColaboradoraModel } from './schemas/colaboradora.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboradora.mapper.js';
-import { aEntidad as habilidadAEntidad } from './mappers/habilidad.mapper.js';
+import { aEntidadesEnOrden as habilidadesAEntidades } from './mappers/habilidad.mapper.js';
 
-const construir = (doc) => aEntidad(doc, doc.habilidadIds.map(habilidadAEntidad));
+const construir = (doc) => aEntidad(doc, habilidadesAEntidades(doc.habilidadIds, doc.habilidades));
 
 // Con habilidadIds se quedan solo las que tienen al menos una de esas habilidades.
 const filtroDe = ({ habilidadIds } = {}) =>
   habilidadIds ? { habilidadIds: { $in: habilidadIds } } : {};
 
-// Con limite devuelve solo esa página; se ordena por id para que las páginas no se mezclen.
+// Con limite devuelve solo esa página. Se ordena por _id (orden de alta, interno de Mongo) para que
+// las páginas no se mezclen: nunca sale de esta capa.
 export const findAll = async ({ habilidadIds, pagina = 1, limite } = {}) => {
   let consulta = ColaboradoraModel.find(filtroDe({ habilidadIds })).sort({ _id: 1 });
   if (limite) consulta = consulta.skip((pagina - 1) * limite).limit(limite);
 
-  const docs = await consulta.populate('habilidadIds');
+  const docs = await consulta.populate('habilidades');
   return docs.map(construir);
 };
 
@@ -22,18 +23,16 @@ export const count = async ({ habilidadIds } = {}) =>
   ColaboradoraModel.countDocuments(filtroDe({ habilidadIds }));
 
 export const findById = async (id) => {
-  const doc = await ColaboradoraModel.findById(id).populate('habilidadIds');
+  const doc = await ColaboradoraModel.findOne({ id }).populate('habilidades');
   return doc ? construir(doc) : null;
 };
 
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
 export const save = async (colaboradora) => {
-  if (colaboradora.id === null) {
-    const doc = await ColaboradoraModel.create(aDocumento(colaboradora));
-    colaboradora.asignarId(doc._id.toString());
-    return colaboradora;
-  }
-
-  await ColaboradoraModel.findByIdAndUpdate(colaboradora.id, aDocumento(colaboradora));
+  await ColaboradoraModel.updateOne({ id: colaboradora.id }, aDocumento(colaboradora), {
+    upsert: true,
+    runValidators: true,
+  });
   return colaboradora;
 };
 

@@ -25,12 +25,14 @@ export const fechaOpcional = () =>
     .transform((texto) => new Date(texto))
     .optional();
 
+// Ids de dominio: UUID generado por la entidad (nunca el _id de Mongo)
 export const idRequerido = () =>
-  z
-    .string({
-      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un texto'),
-    })
-    .regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
+  z.uuid({
+    error: (issue) => {
+      if (issue.input === undefined) return 'Es obligatorio';
+      return issue.code === 'invalid_type' ? 'Debe ser un texto' : 'Debe ser un id válido';
+    },
+  });
 
 export const listaDeIds = () =>
   z
@@ -78,8 +80,6 @@ export const paginacionQuery = {
   pagina: numeroEnQuery().default(1),
   limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
 };
-
-export const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un id válido');
 
 export const geoId = () => {
   return z

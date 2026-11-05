@@ -2,7 +2,7 @@ import { MensajeInternoModel } from './schemas/mensaje-interno.schema.js';
 import { aDocumento, aEntidad } from './mappers/mensaje-interno.mapper.js';
 
 export const findById = async (id) => {
-  const doc = await MensajeInternoModel.findById(id);
+  const doc = await MensajeInternoModel.findOne({ id });
   return doc ? aEntidad(doc) : null;
 };
 
@@ -15,14 +15,12 @@ export const findByColaboradoraId = async (colaboradoraId, { leido } = {}) => {
   return docs.map(aEntidad);
 };
 
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
 export const save = async (mensaje) => {
-  if (mensaje.id === null) {
-    const doc = await MensajeInternoModel.create(aDocumento(mensaje));
-    mensaje.asignarId(doc._id.toString());
-    return mensaje;
-  }
-
-  await MensajeInternoModel.findByIdAndUpdate(mensaje.id, aDocumento(mensaje));
+  await MensajeInternoModel.updateOne({ id: mensaje.id }, aDocumento(mensaje), {
+    upsert: true,
+    runValidators: true,
+  });
   return mensaje;
 };
 

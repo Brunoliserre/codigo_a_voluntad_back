@@ -1,9 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
 import { crearColaboracionSchema } from '../../src/schemas/colaboracion.schema.js';
 
-const ID_A = '507f1f77bcf86cd799439011';
-const ID_B = '507f191e810c19729de860ea';
-const ID_C = '65f0a1b2c3d4e5f607182930';
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
+const ID_C = '65f0a1b2-c3d4-4e5f-a607-182930000000';
 
 const datosColaboracion = (extra = {}) => ({
   proyectoId: ID_A,
@@ -56,7 +56,7 @@ describe('crearColaboracionSchema', () => {
     ]);
   });
 
-  test('falla si un id no tiene formato de ObjectId', () => {
+  test('falla si un id no tiene formato de UUID', () => {
     expect(erroresDe(datosColaboracion({ proyectoId: '1' }))).toEqual([
       ['proyectoId', 'Debe ser un id válido'],
     ]);

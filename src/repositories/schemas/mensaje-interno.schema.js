@@ -11,10 +11,12 @@ const intentoDeEnvioSchema = new mongoose.Schema(
 );
 
 const mensajeInternoSchema = new mongoose.Schema({
-  colectivoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Colectivo', required: true },
-  colaboradoraId: { type: mongoose.Schema.Types.ObjectId, ref: 'Colaboradora', required: true },
-  proyectoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Proyecto', required: true },
-  perfilId: { type: mongoose.Schema.Types.ObjectId, default: null },
+  // Id de dominio: lo genera la entidad. El _id queda como detalle interno de Mongo
+  id: { type: String, required: true, unique: true },
+  colectivoId: { type: String, required: true },
+  colaboradoraId: { type: String, required: true },
+  proyectoId: { type: String, required: true },
+  perfilId: { type: String, default: null },
   contenido: { type: String, required: true },
   fecha: { type: Date, required: true },
   leido: { type: Boolean, default: false },

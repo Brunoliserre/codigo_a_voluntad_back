@@ -39,9 +39,9 @@ const router = Router();
  *             ejemplo:
  *               summary: Ejemplo válido
  *               value:
- *                 proyectoId: 6ac69263c572246614386fa9
- *                 perfilId: 6ac69263c572246614386fb1
- *                 colaboradoraId: 6ac69263c572246614386fc2
+ *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
+ *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
+ *                 colaboradoraId: 6ac69263-c572-4246-a614-386fc2000000
  *                 anonima: false
  *     responses:
  *       201:

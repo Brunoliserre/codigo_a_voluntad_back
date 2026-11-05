@@ -3,6 +3,7 @@ import { MedioDeContacto } from '../../domain/colaboradora/medio-de-contacto.js'
 import { Pronombre } from '../../domain/colaboradora/pronombre.js';
 
 export const aDocumento = (colaboradora) => ({
+  id: colaboradora.id,
   nombre: colaboradora.nombre,
   apellido: colaboradora.apellido,
   nickname: colaboradora.nickname,
@@ -22,7 +23,7 @@ export const aDocumento = (colaboradora) => ({
 
 export const aEntidad = (doc, habilidades = []) =>
   new Colaboradora({
-    id: doc._id.toString(),
+    id: doc.id,
     nombre: doc.nombre,
     apellido: doc.apellido,
     nickname: doc.nickname,

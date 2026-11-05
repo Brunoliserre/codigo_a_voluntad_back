@@ -3,10 +3,10 @@ import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
 
 const POBLAR = [
   {
-    path: 'proyectoId',
-    populate: ['perfiles.habilidadesRequeridasIds', 'perfiles.habilidadesOpcionalesIds'],
+    path: 'proyecto',
+    populate: ['perfiles.habilidadesRequeridas', 'perfiles.habilidadesOpcionales'],
   },
-  { path: 'colaboradoraId', populate: 'habilidadIds' },
+  { path: 'colaboradora', populate: 'habilidades' },
 ];
 
 export const findAll = async () => {
@@ -15,7 +15,7 @@ export const findAll = async () => {
 };
 
 export const findById = async (id) => {
-  const doc = await ColaboracionModel.findById(id).populate(POBLAR);
+  const doc = await ColaboracionModel.findOne({ id }).populate(POBLAR);
   return doc ? aEntidad(doc) : null;
 };
 
@@ -32,14 +32,12 @@ export const findByColaboradora = async (colaboradoraId) => {
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
 
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
 export const save = async (colaboracion) => {
-  if (colaboracion.id === null) {
-    const doc = await ColaboracionModel.create(aDocumento(colaboracion));
-    colaboracion.asignarId(doc._id.toString());
-    return colaboracion;
-  }
-
-  await ColaboracionModel.findByIdAndUpdate(colaboracion.id, aDocumento(colaboracion));
+  await ColaboracionModel.updateOne({ id: colaboracion.id }, aDocumento(colaboracion), {
+    upsert: true,
+    runValidators: true,
+  });
   return colaboracion;
 };
 

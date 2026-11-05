@@ -14,9 +14,9 @@ const mensajeDe = (schema, valor) => {
   return resultado.success ? null : resultado.error.issues[0].message;
 };
 
-const ID_A = '507f1f77bcf86cd799439011';
-const ID_B = '507f191e810c19729de860ea';
-const ID_C = '65f0a1b2c3d4e5f607182930';
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
+const ID_C = '65f0a1b2-c3d4-4e5f-a607-182930000000';
 
 describe('textoRequerido', () => {
   test('acepta un texto y le quita los espacios de los extremos', () => {
@@ -74,14 +74,15 @@ describe('locale', () => {
 });
 
 describe('idRequerido', () => {
-  test('acepta un id con formato de ObjectId', () => {
+  test('acepta un id de dominio (UUID)', () => {
     expect(idRequerido().parse(ID_A)).toBe(ID_A);
   });
 
   test.each([
     ['no está', undefined, 'Es obligatorio'],
     ['es un número', 7, 'Debe ser un texto'],
-    ['es más corto que 24 caracteres', 'abc123', 'Debe ser un id válido'],
+    ['es más corto que un UUID', 'abc123', 'Debe ser un id válido'],
+    ['es un _id de Mongo (ObjectId)', '507f1f77bcf86cd799439011', 'Debe ser un id válido'],
     [
       'tiene caracteres que no son hexadecimales',
       'zzzzzzzzzzzzzzzzzzzzzzzz',

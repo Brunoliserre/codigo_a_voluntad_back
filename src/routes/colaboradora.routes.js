@@ -74,7 +74,7 @@ const router = Router();
  *                 pronombres:
  *                 - pronombre: ELLA
  *                 habilidadIds:
- *                 - 6ac69263c572246614386fd3
+ *                 - 6ac69263-c572-4246-a614-386fd3000000
  *     responses:
  *       201:
  *         description: Colaboradora registrada
