@@ -27,7 +27,7 @@ const { MedioPreferidoNoRegistradoError } =
 
 const { EMAIL, WHATSAPP, SMS } = TipoMedioDeContacto;
 
-const COLABORADORA_ID = '65f0a1b2c3d4e5f607182930';
+const COLABORADORA_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
 
 const medio = (tipo, valor) => new MedioDeContacto({ tipo, valor });
 

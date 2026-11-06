@@ -6,8 +6,8 @@ import {
 
 const MENSAJE_IDENTIFICACION = 'Se requiere al menos un nickname o un nombre y apellido';
 
-const ID_A = '507f1f77bcf86cd799439011';
-const ID_B = '507f191e810c19729de860ea';
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
 
 const datosColaboradora = (extra = {}) => ({
   nickname: 'superDev123',

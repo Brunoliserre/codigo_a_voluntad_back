@@ -14,7 +14,7 @@
  *       in: path
  *       required: true
  *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         $ref: '#/components/schemas/id'
  *     pagina:
  *       name: pagina
  *       in: query
@@ -37,19 +37,19 @@
  *       in: path
  *       required: true
  *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         $ref: '#/components/schemas/id'
  *     logroId:
  *       name: logroId
  *       in: path
  *       required: true
  *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         $ref: '#/components/schemas/id'
  *     mensajeId:
  *       name: mensajeId
  *       in: path
  *       required: true
  *       schema:
- *         $ref: '#/components/schemas/object_id'
+ *         $ref: '#/components/schemas/id'
  *   responses:
  *     ErrorValidacion:
  *       description: Datos inválidos, campos desconocidos o ids mal formados
@@ -106,10 +106,11 @@
  * @openapi
  * components:
  *   schemas:
- *     object_id:
+ *     id:
  *       type: string
- *       pattern: '^[0-9a-fA-F]{24}$'
- *       example: 6ac69263c572246614386fa9
+ *       format: uuid
+ *       description: Id de dominio (UUID) generado por la aplicación
+ *       example: 6ac69263-c572-4246-a614-386fa9000000
  *     pagina_respuesta:
  *       type: object
  *       description: Datos de navegación de un listado paginado. Los resultados van en "resultados".
@@ -260,7 +261,7 @@
  *         habilidadIds:
  *           type: array
  *           items:
- *             $ref: '#/components/schemas/object_id'
+ *             $ref: '#/components/schemas/id'
  *     proyectos_compromiso:
  *       type: object
  *       required: [unidad, cantidad]
@@ -293,11 +294,11 @@
  *           type: array
  *           minItems: 1
  *           items:
- *             $ref: '#/components/schemas/object_id'
+ *             $ref: '#/components/schemas/id'
  *         habilidadesOpcionalesIds:
  *           type: array
  *           items:
- *             $ref: '#/components/schemas/object_id'
+ *             $ref: '#/components/schemas/id'
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -335,12 +336,12 @@
  *           type: array
  *           minItems: 1
  *           items:
- *             $ref: '#/components/schemas/object_id'
+ *             $ref: '#/components/schemas/id'
  *         habilidadesOpcionalesIds:
  *           type: array
  *           description: Con una lista vacía se quitan todas las opcionales
  *           items:
- *             $ref: '#/components/schemas/object_id'
+ *             $ref: '#/components/schemas/id'
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -379,7 +380,7 @@
  *           type: string
  *           format: uri
  *         colectivoId:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *     proyectos_estado_body:
  *       type: object
  *       required: [estado]
@@ -393,11 +394,11 @@
  *       required: [proyectoId, perfilId, colaboradoraId]
  *       properties:
  *         proyectoId:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         perfilId:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         colaboradoraId:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         anonima:
  *           type: boolean
  *           default: false
@@ -409,11 +410,11 @@
  *         proyectoId:
  *           type: string
  *           description: Proyecto desde el cual se envía; tiene que ser de un colectivo del usuario logueado
- *           example: 6ac69263c572246614386fa9
+ *           example: 6ac69263-c572-4246-a614-386fa9000000
  *         perfilId:
  *           type: string
  *           description: Perfil del proyecto por el que se contacta a la colaboradora (opcional)
- *           example: 6ac69263c572246614386fb1
+ *           example: 6ac69263-c572-4246-a614-386fb1000000
  *         contenido:
  *           type: string
  *           maxLength: 1000
@@ -484,7 +485,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         titulo:
  *           type: string
  *           example: Desarrollo Web React
@@ -498,7 +499,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         nombre:
  *           type: string
  *         descripcion:
@@ -539,7 +540,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         descripcion:
  *           type: string
  *         compromiso:
@@ -561,7 +562,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         descripcion:
  *           type: string
  *         porcentajeConcrecion:
@@ -573,7 +574,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         titulo:
  *           type: string
  *         descripcion:
@@ -582,7 +583,7 @@
  *           type: string
  *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *         colectivoId:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         enlaceSistema:
  *           type: string
  *           nullable: true
@@ -606,7 +607,7 @@
  *             type: object
  *             properties:
  *               id:
- *                 $ref: '#/components/schemas/object_id'
+ *                 $ref: '#/components/schemas/id'
  *               perfilId:
  *                 type: string
  *                 nullable: true
@@ -616,7 +617,7 @@
  *                 description: null si la contribución es anónima
  *                 properties:
  *                   id:
- *                     $ref: '#/components/schemas/object_id'
+ *                     $ref: '#/components/schemas/id'
  *                   nombreVisible:
  *                     type: string
  *               fechaInicio:
@@ -628,7 +629,7 @@
  *         Los medios de contacto son privados: se informa su tipo y nunca su valor.
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         nombre:
  *           type: string
  *           nullable: true
@@ -675,9 +676,9 @@
  *             type: object
  *             properties:
  *               id:
- *                 $ref: '#/components/schemas/object_id'
+ *                 $ref: '#/components/schemas/id'
  *               proyectoId:
- *                 $ref: '#/components/schemas/object_id'
+ *                 $ref: '#/components/schemas/id'
  *               proyectoTitulo:
  *                 type: string
  *               perfilDescripcion:
@@ -692,7 +693,7 @@
  *       type: object
  *       properties:
  *         id:
- *           $ref: '#/components/schemas/object_id'
+ *           $ref: '#/components/schemas/id'
  *         fechaInicio:
  *           type: string
  *           format: date-time
@@ -702,7 +703,7 @@
  *           type: object
  *           properties:
  *             id:
- *               $ref: '#/components/schemas/object_id'
+ *               $ref: '#/components/schemas/id'
  *             titulo:
  *               type: string
  *             estado:
@@ -712,7 +713,7 @@
  *           type: object
  *           properties:
  *             id:
- *               $ref: '#/components/schemas/object_id'
+ *               $ref: '#/components/schemas/id'
  *             descripcion:
  *               type: string
  *             compromiso:
@@ -728,7 +729,7 @@
  *           description: null si la contribución es anónima
  *           properties:
  *             id:
- *               $ref: '#/components/schemas/object_id'
+ *               $ref: '#/components/schemas/id'
  *             nombreVisible:
  *               type: string
  *     usuarios_respuesta:
@@ -774,17 +775,17 @@
  *       properties:
  *         id:
  *           type: string
- *           example: 6ac69263c572246614386fb0
+ *           example: 6ac69263-c572-4246-a614-386fb0000000
  *         colectivoId:
  *           type: string
- *           example: 6ac69263c572246614386fa8
+ *           example: 6ac69263-c572-4246-a614-386fa8000000
  *         proyectoId:
  *           type: string
- *           example: 6ac69263c572246614386fa9
+ *           example: 6ac69263-c572-4246-a614-386fa9000000
  *         perfilId:
  *           type: string
  *           nullable: true
- *           example: 6ac69263c572246614386fb1
+ *           example: 6ac69263-c572-4246-a614-386fb1000000
  *         enviadoPorId:
  *           type: string
  *           nullable: true

@@ -5,7 +5,7 @@ import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 // Un id mal formado tiene que dar 400 en todos los endpoints, no un 500 por el CastError de Mongoose.
 // Se prueba por HTTP porque el código de estado lo decide el error handler, no el controller.
 
-const ID_VALIDO = '6ac69263c572246614386fa9';
+const ID_VALIDO = '6ac69263-c572-4246-a614-386fa9000000';
 
 const perfilValido = {
   descripcion: 'Tester',

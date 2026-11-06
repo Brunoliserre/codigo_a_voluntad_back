@@ -2,9 +2,10 @@ import { Proyecto } from '../../domain/proyecto/proyecto.js';
 import { Perfil } from '../../domain/perfil/perfil.js';
 import { Compromiso } from '../../domain/compromiso/compromiso.js';
 import { Logro } from '../../domain/proyecto/logro.js';
-import { aEntidad as habilidadAEntidad } from './habilidad.mapper.js';
+import { aEntidadesEnOrden as habilidadesAEntidades } from './habilidad.mapper.js';
 
 export const aDocumento = (proyecto) => ({
+  id: proyecto.id,
   titulo: proyecto.titulo,
   descripcion: proyecto.descripcion,
   estado: proyecto.estado,
@@ -12,7 +13,7 @@ export const aDocumento = (proyecto) => ({
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
   perfiles: proyecto.perfiles.map((p) => ({
-    ...(p.id && { _id: p.id }),
+    id: p.id,
     descripcion: p.descripcion,
     compromiso: { unidad: p.compromiso.unidad, cantidad: p.compromiso.cantidad },
     modalidades: p.modalidades,
@@ -20,7 +21,7 @@ export const aDocumento = (proyecto) => ({
     habilidadesOpcionalesIds: p.habilidadesOpcionales.map((h) => h.id),
   })),
   logros: proyecto.logros.map((l) => ({
-    ...(l.id && { _id: l.id }),
+    id: l.id,
     descripcion: l.descripcion,
     porcentajeConcrecion: l.porcentajeConcrecion,
     fecha: l.fecha,
@@ -29,28 +30,34 @@ export const aDocumento = (proyecto) => ({
 
 export const aEntidad = (doc) =>
   new Proyecto({
-    id: doc._id.toString(),
+    id: doc.id,
     titulo: doc.titulo,
     descripcion: doc.descripcion,
     estado: doc.estado,
-    colectivoId: doc.colectivoId.toString(),
+    colectivoId: doc.colectivoId,
     enlaceSistema: doc.enlaceSistema,
     enlaceCodigoFuente: doc.enlaceCodigoFuente,
     perfiles: doc.perfiles.map(
       (p) =>
         new Perfil({
-          id: p._id.toString(),
+          id: p.id,
           descripcion: p.descripcion,
           compromiso: new Compromiso(p.compromiso),
           modalidades: [...p.modalidades],
-          habilidadesRequeridas: p.habilidadesRequeridasIds.map(habilidadAEntidad),
-          habilidadesOpcionales: p.habilidadesOpcionalesIds.map(habilidadAEntidad),
+          habilidadesRequeridas: habilidadesAEntidades(
+            p.habilidadesRequeridasIds,
+            p.habilidadesRequeridas
+          ),
+          habilidadesOpcionales: habilidadesAEntidades(
+            p.habilidadesOpcionalesIds,
+            p.habilidadesOpcionales
+          ),
         })
     ),
     logros: doc.logros.map(
       (l) =>
         new Logro({
-          id: l._id.toString(),
+          id: l.id,
           descripcion: l.descripcion,
           porcentajeConcrecion: l.porcentajeConcrecion,
           fecha: l.fecha,

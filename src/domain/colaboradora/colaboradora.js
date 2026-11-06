@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { TipoMedioDeContacto } from './tipo-medio-de-contacto.js';
 
 // Orden en que se prueban los medios, después del preferido
@@ -9,7 +10,7 @@ const PRIORIDAD_DE_MEDIOS = [
 
 export class Colaboradora {
   constructor({
-    id = null,
+    id = randomUUID(),
     nombre = null,
     apellido = null,
     nickname = null,
@@ -42,10 +43,6 @@ export class Colaboradora {
 
   get nombreVisible() {
     return this.nickname ?? `${this.nombre} ${this.apellido ?? ''}`.trim();
-  }
-
-  asignarId(id) {
-    this.id = id;
   }
 
   cargarColaboracion(colaboracion) {

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import './habilidad.schema.js';
 
 const medioDeContactoSchema = new mongoose.Schema(
   { tipo: { type: String, required: true }, valor: { type: String, required: true } },
@@ -14,6 +15,8 @@ const pronombreSchema = new mongoose.Schema(
 );
 
 const colaboradoraSchema = new mongoose.Schema({
+  // Id de dominio: lo genera la entidad. El _id queda como detalle interno de Mongo
+  id: { type: String, required: true, unique: true },
   nombre: { type: String, default: null },
   apellido: { type: String, default: null },
   nickname: { type: String, default: null },
@@ -25,7 +28,14 @@ const colaboradoraSchema = new mongoose.Schema({
   aceptaMensajesInternos: { type: Boolean, default: false },
   aceptaNotificacionesExternas: { type: Boolean, default: false },
   medioPreferido: { type: String, default: null },
-  habilidadIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad' }],
+  habilidadIds: { type: [String], default: [] },
+});
+
+// populate une por el id de dominio (foreignField), no por el _id de Mongo
+colaboradoraSchema.virtual('habilidades', {
+  ref: 'Habilidad',
+  localField: 'habilidadIds',
+  foreignField: 'id',
 });
 
 export const ColaboradoraModel = mongoose.model('Colaboradora', colaboradoraSchema);

@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { Estado } from './estado.js';
 
 export class Proyecto {
   constructor({
-    id = null,
+    id = randomUUID(),
     titulo,
     descripcion,
     estado = Estado.ACTIVO,
@@ -23,10 +24,6 @@ export class Proyecto {
     this.logros = logros;
     this.enlaceSistema = enlaceSistema;
     this.enlaceCodigoFuente = enlaceCodigoFuente;
-  }
-
-  asignarId(id) {
-    this.id = id;
   }
 
   cargarColaboracion(colaboracion) {

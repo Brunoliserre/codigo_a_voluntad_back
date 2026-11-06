@@ -33,10 +33,10 @@ const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinal
 const { HabilidadIncompatibleError } =
   await import('../../src/errors/HabilidadIncompatibleError.js');
 
-const PROYECTO_ID = '507f1f77bcf86cd799439011';
-const PERFIL_ID = '507f191e810c19729de860ea';
-const COLABORADORA_ID = '65f0a1b2c3d4e5f607182930';
-const OTRO_ID = '6ac8368eb9e0b812efccffff';
+const PROYECTO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
+const PERFIL_ID = '507f191e-810c-4197-a29d-e860ea000000';
+const COLABORADORA_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
+const OTRO_ID = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 const react = new Habilidad({ titulo: 'React', codigo: 'desarrollo_web_react' });
 const python = new Habilidad({ titulo: 'Python', codigo: 'desarrollo_python' });

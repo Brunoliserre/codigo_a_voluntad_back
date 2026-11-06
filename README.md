@@ -131,7 +131,8 @@ incluyendo los casos de error.
 | Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
-Los ids son `ObjectId` de MongoDB (24 caracteres hexadecimales).
+Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo
+`6acabe06-9094-416c-a1ca-bc7c41000000`). El `_id` de MongoDB nunca sale de la capa de repositorios.
 
 Los `PATCH` de colaboradoras, perfiles y logros cambian solo los campos enviados, con las mismas
 validaciones que al crear; un body sin campos es un `400`.
@@ -575,23 +576,28 @@ el snapshot.
 
 ### Documentos
 
+Cada documento guarda el `id` de dominio (UUID generado por la entidad, con índice único), y las
+referencias entre colecciones usan ese `id`. MongoDB agrega además su `_id`, que es un detalle
+interno: los mappers no lo leen y ni la API ni el dominio lo conocen. Los `populate` unen por `id`
+mediante virtuals (`localField` + `foreignField: 'id'`). En los ejemplos se omite el `_id`.
+
 `habilidades`
 
 ```json
 {
-  "_id": "6acabe06909416c1cabc7c3a",
+  "id": "6acabe06-9094-416c-a1ca-bc7c3a000000",
   "titulo": "Desarrollo Web React",
   "codigo": "desarrollo_web_react",
   "descripcion": "Construcción de interfaces con React"
 }
 ```
 
-`colectivos` — la ubicación va embebida, sin `_id`: es un value object. Solo guarda los ids; los
+`colectivos` — la ubicación va embebida, sin `id`: es un value object. Solo guarda los ids; los
 nombres se buscan en el snapshot de Geo al leer.
 
 ```json
 {
-  "_id": "6acabe06909416c1cabc7c41",
+  "id": "6acabe06-9094-416c-a1ca-bc7c41000000",
   "nombre": "Comedor Alegre",
   "descripcion": "Comedor infantil que funciona todos los días",
   "tipoColectivo": "ASOCIACION_BARRIAL",
@@ -605,31 +611,31 @@ nombres se buscan en el snapshot de Geo al leer.
 
 Sin `ubicacion`, el alcance del colectivo es nacional.
 
-`proyectos` — perfiles y logros embebidos, con `_id` propio porque se direccionan
+`proyectos` — perfiles y logros embebidos, con `id` propio porque se direccionan
 desde la URL y las colaboraciones los referencian.
 
 ```json
 {
-  "_id": "6acac68c7b830d65d3e05e5e",
+  "id": "6acac68c-7b83-40d6-a5d3-e05e5e000000",
   "titulo": "Sitio web institucional",
   "descripcion": "Necesitamos una web para difundir la causa",
   "estado": "ACTIVO",
-  "colectivoId": "6acabe06909416c1cabc7c41",
+  "colectivoId": "6acabe06-9094-416c-a1ca-bc7c41000000",
   "enlaceSistema": "https://comedoralegre.org",
   "enlaceCodigoFuente": "https://github.com/comedoralegre/web",
   "perfiles": [
     {
-      "_id": "6acac68c7b830d65d3e05e5f",
+      "id": "6acac68c-7b83-40d6-a5d3-e05e5f000000",
       "descripcion": "Desarrollo del frontend",
       "compromiso": { "unidad": "HORAS_SEMANALES", "cantidad": 10 },
       "modalidades": ["GRATUITA"],
-      "habilidadesRequeridasIds": ["6acabe06909416c1cabc7c3a"],
+      "habilidadesRequeridasIds": ["6acabe06-9094-416c-a1ca-bc7c3a000000"],
       "habilidadesOpcionalesIds": []
     }
   ],
   "logros": [
     {
-      "_id": "6acac68c7b830d65d3e05e60",
+      "id": "6acac68c-7b83-40d6-a5d3-e05e60000000",
       "descripcion": "Primera versión publicada",
       "porcentajeConcrecion": 30,
       "fecha": "2026-09-14T12:00:00.000Z"
@@ -645,7 +651,7 @@ referenciadas.
 
 ```json
 {
-  "_id": "6acabe06909416c1cabc7c55",
+  "id": "6acabe06-9094-416c-a1ca-bc7c55000000",
   "nombre": "Ana",
   "apellido": "Pérez",
   "nickname": "devAnonima",
@@ -659,7 +665,7 @@ referenciadas.
   "aceptaMensajesInternos": true,
   "aceptaNotificacionesExternas": true,
   "medioPreferido": "WHATSAPP",
-  "habilidadIds": ["6acabe06909416c1cabc7c3a"]
+  "habilidadIds": ["6acabe06-9094-416c-a1ca-bc7c3a000000"]
 }
 ```
 
@@ -668,10 +674,10 @@ y una colaboradora, así que ninguno de los dos puede ser su dueño.
 
 ```json
 {
-  "_id": "6acac6841bc827606d21e6c6",
-  "proyectoId": "6acac68c7b830d65d3e05e5e",
-  "perfilId": "6acac68c7b830d65d3e05e5f",
-  "colaboradoraId": "6acabe06909416c1cabc7c55",
+  "id": "6acac684-1bc8-4276-a06d-21e6c6000000",
+  "proyectoId": "6acac68c-7b83-40d6-a5d3-e05e5e000000",
+  "perfilId": "6acac68c-7b83-40d6-a5d3-e05e5f000000",
+  "colaboradoraId": "6acabe06-9094-416c-a1ca-bc7c55000000",
   "fechaInicio": "2026-09-20T14:30:00.000Z",
   "anonima": false
 }
@@ -685,11 +691,11 @@ embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
 
 ```json
 {
-  "_id": "6acad1227b830d65d3e05e9a",
-  "colectivoId": "6acabe06909416c1cabc7c41",
-  "colaboradoraId": "6acabe06909416c1cabc7c55",
-  "proyectoId": "6acac68c7b830d65d3e05e5e",
-  "perfilId": "6acac68c7b830d65d3e05e5f",
+  "id": "6acad122-7b83-40d6-a5d3-e05e9a000000",
+  "colectivoId": "6acabe06-9094-416c-a1ca-bc7c41000000",
+  "colaboradoraId": "6acabe06-9094-416c-a1ca-bc7c55000000",
+  "proyectoId": "6acac68c-7b83-40d6-a5d3-e05e5e000000",
+  "perfilId": "6acac68c-7b83-40d6-a5d3-e05e5f000000",
   "contenido": "Nos interesa tu perfil, ¿coordinamos una charla?",
   "fecha": "2026-10-12T14:00:01.000Z",
   "leido": false,

@@ -5,18 +5,17 @@ import { EstadoDeEnvio } from '../../src/domain/mensajeria/estado-de-envio.js';
 import { EstadoEntregaExterna } from '../../src/domain/mensajeria/estado-entrega-externa.js';
 import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de-contacto.js';
 
-const COLABORADORA_ID = '65f0a1b2c3d4e5f607182930';
+const COLABORADORA_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
 
 const nuevoMensaje = (extra = {}) =>
   new MensajeInterno({ colaboradoraId: COLABORADORA_ID, contenido: 'Hola, ¿te sumás?', ...extra });
 
 describe('MensajeInterno', () => {
-  test('arranca sin leer, con fecha y sin id si no se indican', () => {
+  test('arranca sin leer, con fecha y sin perfil si no se indican', () => {
     const mensaje = nuevoMensaje();
 
     expect(mensaje.leido).toBe(false);
     expect(mensaje.fecha).toBeInstanceOf(Date);
-    expect(mensaje.id).toBeNull();
     expect(mensaje.perfilId).toBeNull();
   });
 
@@ -45,17 +44,19 @@ describe('MensajeInterno', () => {
     });
 
     test('es falso para cualquier otra colaboradora', () => {
-      expect(nuevoMensaje().perteneceA('6ac8368eb9e0b812efccffff')).toBe(false);
+      expect(nuevoMensaje().perteneceA('6ac8368e-b9e0-4b81-a2ef-ccffff000000')).toBe(false);
     });
   });
 
-  describe('asignarId', () => {
-    test('asigna el id indicado', () => {
+  describe('id de dominio', () => {
+    test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const mensaje = nuevoMensaje();
 
-      mensaje.asignarId('507f1f77bcf86cd799439011');
+      expect(mensaje.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
 
-      expect(mensaje.id).toBe('507f1f77bcf86cd799439011');
+    test('cada instancia tiene un id distinto', () => {
+      expect((nuevoMensaje()).id).not.toBe((nuevoMensaje()).id);
     });
   });
 

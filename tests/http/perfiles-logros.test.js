@@ -5,7 +5,7 @@ import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.
 // PATCH de perfiles y logros, GET de un logro y el 409 al quitar un perfil con colaboraciones,
 // recorridos por HTTP: rutas, validación del controller y códigos de estado.
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 let servidor;
 let baseUrl;

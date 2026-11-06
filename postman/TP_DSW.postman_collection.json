@@ -643,7 +643,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Almas Caritativas\",\n  \"descripcion\": \"Ayudamos sin pedir nada a cambio\",\n  \"tipoColectivo\": \"ONG\",\n  \"id\": \"6ac8368eb9e0b812efcccbf6\"\n}",
+              "raw": "{\n  \"nombre\": \"Almas Caritativas\",\n  \"descripcion\": \"Ayudamos sin pedir nada a cambio\",\n  \"tipoColectivo\": \"ONG\",\n  \"id\": \"6ac8368e-b9e0-4b81-a2ef-cccbf6000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1151,7 +1151,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickname\": \"superDev123\",\n  \"habilidadIds\": [\n    \"6ac8368eb9e0b812efccffff\"\n  ]\n}",
+              "raw": "{\n  \"nickname\": \"superDev123\",\n  \"habilidadIds\": [\n    \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1829,7 +1829,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": \"6ac8368eb9e0b812efccffff\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3268,7 +3268,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": \"6ac8368eb9e0b812efccffff\",\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3310,7 +3310,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": \"6ac8368eb9e0b812efccffff\",\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
+              "raw": "{\n  \"proyectoId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3352,7 +3352,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": \"6ac8368eb9e0b812efccffff\"\n}",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4123,7 +4123,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\",\n  \"colectivoId\": \"507f1f77bcf86cd799439011\"\n}",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"contenido\": \"Hola, tu perfil encaja con nuestro proyecto\",\n  \"colectivoId\": \"507f1f77-bcf8-46cd-a799-439011000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4906,7 +4906,7 @@
     },
     {
       "key": "idInexistente",
-      "value": "6ac8368eb9e0b812efccffff"
+      "value": "6ac8368e-b9e0-4b81-a2ef-ccffff000000"
     },
     {
       "key": "habReactId",

@@ -68,8 +68,8 @@ const router = Router({ mergeParams: true });
  *             ejemplo:
  *               summary: Ejemplo válido
  *               value:
- *                 proyectoId: 6ac69263c572246614386fa9
- *                 perfilId: 6ac69263c572246614386fb1
+ *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
+ *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
  *                 contenido: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
  *     responses:
  *       201:

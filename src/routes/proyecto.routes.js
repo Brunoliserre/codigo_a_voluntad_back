@@ -73,11 +73,11 @@ const router = Router();
  *                   modalidades:
  *                   - GRATUITA
  *                   habilidadesRequeridasIds:
- *                   - 6ac69263c572246614386fd3
+ *                   - 6ac69263-c572-4246-a614-386fd3000000
  *                   habilidadesOpcionalesIds: []
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
- *                 colectivoId: 6ac69263c572246614386fa8
+ *                 colectivoId: 6ac69263-c572-4246-a614-386fa8000000
  *     responses:
  *       201:
  *         description: Proyecto creado
@@ -194,7 +194,7 @@ const router = Router();
  *                 modalidades:
  *                 - GRATUITA
  *                 habilidadesRequeridasIds:
- *                 - 6ac69263c572246614386fd3
+ *                 - 6ac69263-c572-4246-a614-386fd3000000
  *                 habilidadesOpcionalesIds: []
  *     responses:
  *       201:

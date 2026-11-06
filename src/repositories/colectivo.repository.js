@@ -7,18 +7,16 @@ export const findAll = async () => {
 };
 
 export const findById = async (id) => {
-  const doc = await ColectivoModel.findById(id);
+  const doc = await ColectivoModel.findOne({ id });
   return doc ? aEntidad(doc) : null;
 };
 
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
 export const save = async (colectivo) => {
-  if (colectivo.id === null) {
-    const doc = await ColectivoModel.create(aDocumento(colectivo));
-    colectivo.asignarId(doc._id.toString());
-    return colectivo;
-  }
-
-  await ColectivoModel.findByIdAndUpdate(colectivo.id, aDocumento(colectivo));
+  await ColectivoModel.updateOne({ id: colectivo.id }, aDocumento(colectivo), {
+    upsert: true,
+    runValidators: true,
+  });
   return colectivo;
 };
 

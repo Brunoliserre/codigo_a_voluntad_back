@@ -5,7 +5,7 @@ import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { HabilidadDuplicadaError } from '../../src/errors/HabilidadDuplicadaError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 beforeAll(iniciarMongo);
 afterAll(cerrarMongo);
@@ -18,7 +18,7 @@ describe('crearHabilidad', () => {
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    expect(habilidad.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(habilidad.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(habilidad.titulo).toBe('Desarrollador Backend');
   });
 

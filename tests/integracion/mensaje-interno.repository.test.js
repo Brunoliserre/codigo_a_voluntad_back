@@ -8,11 +8,12 @@ import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de
 import { MensajeInternoModel } from '../../src/repositories/schemas/mensaje-interno.schema.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-const COLECTIVO_ID = '507f1f77bcf86cd799439011';
-const PROYECTO_ID = '507f191e810c19729de860ea';
-const PERFIL_ID = '65f0a1b2c3d4e5f607182931';
-const ANA_ID = '65f0a1b2c3d4e5f607182930';
-const LUZ_ID = '6ac8368eb9e0b812efccffff';
+const COLECTIVO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
+const PROYECTO_ID = '507f191e-810c-4197-a29d-e860ea000000';
+const PERFIL_ID = '65f0a1b2-c3d4-4e5f-a607-182931000000';
+const ANA_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
+const LUZ_ID = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
+const VIEJO_ID = '6ac8368e-b9e0-4b81-a2ef-cc0002000000';
 
 beforeAll(iniciarMongo);
 afterAll(cerrarMongo);
@@ -28,10 +29,10 @@ const nuevoMensaje = (extra = {}) =>
   });
 
 describe('save', () => {
-  test('guarda un mensaje nuevo y le asigna el id de Mongo', async () => {
+  test('guarda un mensaje nuevo con su id de dominio', async () => {
     const mensaje = await mensajesRepo.save(nuevoMensaje({ perfilId: PERFIL_ID }));
 
-    expect(mensaje.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(mensaje.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
     const guardado = await mensajesRepo.findById(mensaje.id);
     expect(guardado.colectivoId).toBe(COLECTIVO_ID);
@@ -61,7 +62,7 @@ describe('save', () => {
 
 describe('findById', () => {
   test('devuelve null si no existe', async () => {
-    expect(await mensajesRepo.findById('6ac8368eb9e0b812efccaaaa')).toBeNull();
+    expect(await mensajesRepo.findById('6ac8368e-b9e0-4b81-a2ef-ccaaaa000000')).toBeNull();
   });
 });
 
@@ -136,17 +137,18 @@ describe('intentos de envío externo', () => {
   });
 
   test('un mensaje guardado antes de existir los intentos se lee con una lista vacía', async () => {
-    const { insertedId } = await mongoose.connection.collection('mensajes_internos').insertOne({
-      colectivoId: new mongoose.Types.ObjectId(COLECTIVO_ID),
-      colaboradoraId: new mongoose.Types.ObjectId(ANA_ID),
-      proyectoId: new mongoose.Types.ObjectId(PROYECTO_ID),
+    await mongoose.connection.collection('mensajes_internos').insertOne({
+      id: VIEJO_ID,
+      colectivoId: COLECTIVO_ID,
+      colaboradoraId: ANA_ID,
+      proyectoId: PROYECTO_ID,
       perfilId: null,
       contenido: 'Mensaje viejo',
       fecha: new Date('2026-01-01'),
       leido: false,
     });
 
-    const viejo = await mensajesRepo.findById(insertedId.toString());
+    const viejo = await mensajesRepo.findById(VIEJO_ID);
 
     expect(viejo.intentosDeEnvio).toEqual([]);
   });
@@ -156,8 +158,17 @@ describe('intentos de envío externo', () => {
     mensaje.registrarIntento(intento(EstadoDeEnvio.ENVIADO));
     await mensajesRepo.save(mensaje);
 
-    const crudo = await MensajeInternoModel.findById(mensaje.id).lean();
+    const crudo = await MensajeInternoModel.findOne({ id: mensaje.id }).lean();
 
     expect(Object.keys(crudo.intentosDeEnvio[0]).sort()).toEqual(['estado', 'fecha', 'tipoMedio']);
+  });
+
+  test('en la base el id de dominio se guarda aparte del _id de Mongo', async () => {
+    const mensaje = await mensajesRepo.save(nuevoMensaje());
+
+    const crudo = await MensajeInternoModel.findOne({ id: mensaje.id }).lean();
+
+    expect(crudo.id).toBe(mensaje.id);
+    expect(crudo._id.toString()).not.toBe(mensaje.id);
   });
 });

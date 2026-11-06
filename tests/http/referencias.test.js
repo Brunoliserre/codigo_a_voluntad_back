@@ -5,7 +5,7 @@ import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 // Un id inexistente en la URL es un 404 (el recurso pedido no está). Un id inexistente dentro del body
 // es un 422: la URL existe, lo que no se puede procesar es el contenido.
 
-const ID = '6ac69263c572246614386fa9';
+const ID = '6ac69263-c572-4246-a614-386fa9000000';
 
 let servidor;
 let baseUrl;

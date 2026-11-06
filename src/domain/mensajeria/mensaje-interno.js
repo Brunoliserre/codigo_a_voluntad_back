@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { EstadoEntregaExterna } from './estado-entrega-externa.js';
 
 export class MensajeInterno {
   constructor({
-    id = null,
+    id = randomUUID(),
     colectivoId = null,
     colaboradoraId = null,
     proyectoId = null,
@@ -26,10 +27,6 @@ export class MensajeInterno {
     this.fecha = fecha;
     this.leido = leido;
     this.intentosDeEnvio = intentosDeEnvio;
-  }
-
-  asignarId(id) {
-    this.id = id;
   }
 
   marcarLeido() {

@@ -8,7 +8,7 @@ const { EMAIL, WHATSAPP } = TipoMedioDeContacto;
 
 const crearColaboradora = () =>
   new Colaboradora({
-    id: '65f0a1b2c3d4e5f607182930',
+    id: '65f0a1b2-c3d4-4e5f-a607-182930000000',
     nickname: 'superDev123',
     mediosDeContacto: [
       new MedioDeContacto({ tipo: EMAIL, valor: 'superdev@mail.com' }),

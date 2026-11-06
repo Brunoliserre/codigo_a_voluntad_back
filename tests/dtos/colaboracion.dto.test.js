@@ -10,15 +10,15 @@ import { Compromiso } from '../../src/domain/compromiso/compromiso.js';
 
 const crearColaboracion = (anonima) =>
   new Colaboracion({
-    id: '6ac8368eb9e0b812efcc0002',
-    proyecto: new Proyecto({ id: '507f1f77bcf86cd799439011', titulo: 'Sistema de turnos' }),
+    id: '6ac8368e-b9e0-4b81-a2ef-cc0002000000',
+    proyecto: new Proyecto({ id: '507f1f77-bcf8-46cd-a799-439011000000', titulo: 'Sistema de turnos' }),
     perfil: new Perfil({
-      id: '507f191e810c19729de860ea',
+      id: '507f191e-810c-4197-a29d-e860ea000000',
       descripcion: 'Frontend',
       compromiso: new Compromiso({ unidad: 'HORAS_MENSUALES', cantidad: 5 }),
     }),
     colaboradora: new Colaboradora({
-      id: '65f0a1b2c3d4e5f607182930',
+      id: '65f0a1b2-c3d4-4e5f-a607-182930000000',
       nickname: 'superDev123',
       mediosDeContacto: [
         new MedioDeContacto({ tipo: TipoMedioDeContacto.EMAIL, valor: 'superdev@mail.com' }),
@@ -32,7 +32,7 @@ describe('colaboracion.dto', () => {
     const dto = colaboracionDTO.desde(crearColaboracion(false));
 
     expect(dto.colaboradora).toEqual({
-      id: '65f0a1b2c3d4e5f607182930',
+      id: '65f0a1b2-c3d4-4e5f-a607-182930000000',
       nombreVisible: 'superDev123',
     });
     expect(JSON.stringify(dto)).not.toContain('superdev@mail.com');
