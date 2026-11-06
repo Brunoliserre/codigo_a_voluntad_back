@@ -232,6 +232,32 @@ const CASOS = [
     }),
   ],
   [
+    'POST /colectivos',
+    () => ({
+      metodo: 'POST',
+      ruta: '/colectivos',
+      body: {
+        nombre: 'Huerta Comunitaria',
+        descripcion: 'Huerta del barrio',
+        tipoColectivo: 'ONG',
+      },
+      sinPermiso: delColectivo(colectivo),
+      conPermiso: ADMIN,
+      esperado: 201,
+    }),
+  ],
+  [
+    'POST /colaboradoras',
+    () => ({
+      metodo: 'POST',
+      ruta: '/colaboradoras',
+      body: { nickname: 'nuevaDev' },
+      sinPermiso: deLaColaboradora(colaboradora),
+      conPermiso: ADMIN,
+      esperado: 201,
+    }),
+  ],
+  [
     'POST /habilidades',
     () => ({
       metodo: 'POST',

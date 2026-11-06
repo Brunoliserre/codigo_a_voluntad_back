@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import * as colectivoController from '../controllers/colectivo.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -81,7 +83,9 @@ const router = Router();
 router
   .route('/')
   .get(colectivoController.listar)
-  .post(colectivoController.crear)
+  // Un colectivo nuevo se da de alta con POST /auth/registro, que crea el perfil y la cuenta
+  // juntos. Esta ruta queda para la carga administrativa: sin cuenta, nadie podría editarlo
+  .post(requiereRol(Rol.ADMIN), colectivoController.crear)
   .all(metodoNoPermitido);
 
 router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as proyectoController from '../controllers/proyecto.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 import { esDuenoDelProyecto, requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -472,7 +473,7 @@ const router = Router();
 router
   .route('/')
   .get(proyectoController.listar)
-  .post(requiereRol('COLECTIVO'), proyectoController.crear)
+  .post(requiereRol(Rol.COLECTIVO), proyectoController.crear)
   .all(metodoNoPermitido);
 router
   .route('/:id')

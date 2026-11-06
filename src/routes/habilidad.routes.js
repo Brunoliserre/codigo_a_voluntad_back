@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as habilidadController from '../controllers/habilidad.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 import { requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -82,7 +83,7 @@ const router = Router();
 router
   .route('/')
   .get(habilidadController.listar)
-  .post(requiereRol('ADMIN'), habilidadController.crear)
+  .post(requiereRol(Rol.ADMIN), habilidadController.crear)
   .all(metodoNoPermitido);
 router.route('/:id').get(habilidadController.obtener).all(metodoNoPermitido);
 

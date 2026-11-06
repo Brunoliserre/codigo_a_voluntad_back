@@ -10,7 +10,8 @@ import * as proyectoService from '../services/proyecto.service.js';
  * Un middleware global de sesión, montado en app.js antes de /api, lee la cookie y:
  * - si la sesión es válida, deja en req.usuario:
  *     { id, rol: 'COLECTIVO' | 'COLABORADORA' | 'ADMIN', colectivoId?, colaboradoraId? }
- *   colectivoId viene si el rol es COLECTIVO y colaboradoraId si es COLABORADORA.
+ *   colectivoId viene si el rol es COLECTIVO y colaboradoraId si es COLABORADORA; el que no
+ *   corresponde llega en null. Los roles son los de src/domain/usuario/rol.js.
  * - si no hay sesión válida, no toca req.usuario (ni lo pone en null) y sigue: NO responde 401.
  *   Los tests HTTP simulan la sesión definiendo req.usuario antes de la app (tests/helpers/sesion.js).
  *
@@ -32,7 +33,7 @@ export const requiereSesion = (req, res, next) => {
   next();
 };
 
-// Fábrica: requiereRol('COLECTIVO') devuelve el middleware que exige ese rol (o alguno de varios)
+// Fábrica: requiereRol(Rol.COLECTIVO) devuelve el middleware que exige ese rol (o alguno de varios)
 export const requiereRol =
   (...roles) =>
   (req, res, next) => {

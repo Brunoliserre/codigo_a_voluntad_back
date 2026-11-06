@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
-import { esLaColaboradora } from '../middlewares/autorizacion.js';
+import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -156,7 +157,9 @@ const router = Router();
 router
   .route('/')
   .get(colaboradoraController.listar)
-  .post(colaboradoraController.crear)
+  // Una colaboradora nueva se da de alta con POST /auth/registro, que crea el perfil y la cuenta
+  // juntos. Esta ruta queda para la carga administrativa: sin cuenta, nadie podría editarla
+  .post(requiereRol(Rol.ADMIN), colaboradoraController.crear)
   .all(metodoNoPermitido);
 router
   .route('/:id')
