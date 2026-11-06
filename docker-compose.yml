@@ -9,6 +9,8 @@ services:
       - GEO_API_URL=https://geo-information.onrender.com
       # Tipos de medio (separados por coma) cuyo envío simulado se fuerza a fallar. Vacío = ninguno
       - NOTIFICADOR_FALLAN=${NOTIFICADOR_FALLAN:-}
+      # Secreto para firmar los JWT: se toma del .env (docker compose lo lee solo). Si falta, no arranca
+      - JWT_SECRET=${JWT_SECRET:?Definí JWT_SECRET en el .env}
     volumes:
       # Respaldo del snapshot de Geo: queda en ./data y sobrevive a down y --build
       - ./data:/app/data

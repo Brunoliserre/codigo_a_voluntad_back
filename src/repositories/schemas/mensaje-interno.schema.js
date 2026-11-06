@@ -17,6 +17,8 @@ const mensajeInternoSchema = new mongoose.Schema({
   colaboradoraId: { type: String, required: true },
   proyectoId: { type: String, required: true },
   perfilId: { type: String, default: null },
+  // Id de dominio del Usuario que lo envió (null en mensajes anteriores al login)
+  enviadoPorId: { type: String, default: null },
   contenido: { type: String, required: true },
   fecha: { type: Date, required: true },
   leido: { type: Boolean, default: false },

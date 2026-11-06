@@ -11,6 +11,7 @@ export const desde = (mensaje) => ({
   colectivoId: mensaje.colectivoId,
   proyectoId: mensaje.proyectoId,
   perfilId: mensaje.perfilId,
+  enviadoPorId: mensaje.enviadoPorId,
   contenido: mensaje.contenido,
   fecha: mensaje.fecha.toISOString(),
   leido: mensaje.leido,

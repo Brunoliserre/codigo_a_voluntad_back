@@ -1,0 +1,8 @@
+import { AppError } from './AppError.js';
+
+export class EmailEnUsoError extends AppError {
+  constructor(email) {
+    super(`Ya existe una cuenta con el email ${email}`, 409);
+    this.email = email;
+  }
+}

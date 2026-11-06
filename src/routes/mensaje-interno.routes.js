@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import * as mensajeController from '../controllers/mensaje-interno.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { autenticar, autorizar } from '../middlewares/auth.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 // mergeParams: el :id de la colaboradora viene de la ruta padre (/colaboradoras/:id/mensajes)
 const router = Router({ mergeParams: true });
@@ -48,7 +50,8 @@ const router = Router({ mergeParams: true });
  *     tags:
  *     - Mensajes
  *     summary: Envía un mensaje interno a una colaboradora
- *     description: El remitente es el colectivo dueño del proyecto indicado. La colaboradora tiene que
+ *     description: Requiere login con rol COLECTIVO. El remitente es el usuario logueado, que tiene que ser una cuenta
+ *       del colectivo dueño del proyecto indicado (queda registrado en enviadoPorId). La colaboradora tiene que
  *       haber aceptado recibir mensajes internos. Si además aceptó notificaciones externas, el mensaje
  *       se replica por su medio de contacto preferido y, si ese envío falla, por los demás medios que
  *       tenga registrados, de a uno. El mensaje interno se guarda aunque fallen todos; el resultado
@@ -77,6 +80,14 @@ const router = Router({ mergeParams: true });
  *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         description: El usuario logueado no tiene rol COLECTIVO, o no es del colectivo dueño del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
  *       404:
  *         description: No existe la colaboradora
  *         content:
@@ -142,7 +153,7 @@ const router = Router({ mergeParams: true });
 router
   .route('/')
   .get(mensajeController.listar)
-  .post(mensajeController.enviar)
+  .post(autenticar, autorizar(Rol.COLECTIVO), mensajeController.enviar)
   .all(metodoNoPermitido);
 router.route('/:mensajeId').patch(mensajeController.marcarLeido).all(metodoNoPermitido);
 

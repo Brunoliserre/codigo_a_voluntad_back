@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './docs/swagger.js';
 import routes from './routes/index.js';
@@ -27,6 +28,8 @@ if (process.env.CORS_ORIGIN) {
   );
 }
 app.use(express.json());
+// Llena req.cookies: de ahí autenticar lee el token
+app.use(cookieParser());
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api', routes);
 // Una ruta de API que no existe responde 404 en JSON, nunca el HTML del front

@@ -29,6 +29,7 @@ describe('desde', () => {
       colectivoId: '507f1f77-bcf8-46cd-a799-439011000000',
       proyectoId: '507f191e-810c-4197-a29d-e860ea000000',
       perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000',
+      enviadoPorId: null,
       contenido: 'Hola, ¿te sumás?',
       fecha: '2026-05-01T10:00:00.000Z',
       leido: false,

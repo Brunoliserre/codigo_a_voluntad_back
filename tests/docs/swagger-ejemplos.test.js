@@ -17,6 +17,7 @@ import {
   enviarMensajeSchema,
   marcarLeidoSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
+import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
 
 // Los ejemplos de body del Swagger se prueban contra el schema Zod que valida la API de verdad:
 // si el documento y el código se desfasan (como pasó con ubicacion -> localidadId), falla acá.
@@ -36,6 +37,8 @@ const VALIDADORES = [
   ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
   ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
+  ['/auth/registro', 'post', registroSchema],
+  ['/auth/login', 'post', loginSchema],
 ];
 
 const ejemplosDe = (ruta, metodo) =>
