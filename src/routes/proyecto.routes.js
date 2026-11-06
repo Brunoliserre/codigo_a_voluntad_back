@@ -53,7 +53,8 @@ const router = Router();
  *     tags:
  *     - Proyectos
  *     summary: Crea un nuevo proyecto con al menos un perfil
- *     description: Los ids de habilidades de los perfiles que no corresponden a ninguna habilidad se
+ *     description: Requiere sesión con rol COLECTIVO. El proyecto queda a nombre del colectivo
+ *       logueado. Los ids de habilidades de los perfiles que no corresponden a ninguna habilidad se
  *       ignoran.
  *     requestBody:
  *       required: true
@@ -79,6 +80,8 @@ const router = Router();
  *                   habilidadesOpcionalesIds: []
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Proyecto creado
@@ -88,6 +91,10 @@ const router = Router();
  *               $ref: '#/components/schemas/proyectos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       422:
  *         $ref: '#/components/responses/ReferenciaInexistente'
  *       405:
@@ -116,7 +123,8 @@ const router = Router();
  *     tags:
  *     - Proyectos
  *     summary: Finaliza un proyecto
- *     description: Es la única actualización admitida. Una vez finalizado, no se pueden anotar nuevas
+ *     description: Requiere sesión del colectivo dueño del proyecto. Es la única actualización
+ *       admitida. Una vez finalizado, no se pueden anotar nuevas
  *       personas colaboradoras.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -131,6 +139,8 @@ const router = Router();
  *               summary: Ejemplo válido
  *               value:
  *                 estado: FINALIZADO
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Proyecto finalizado
@@ -140,6 +150,10 @@ const router = Router();
  *               $ref: '#/components/schemas/proyectos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
@@ -176,6 +190,7 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Agrega un perfil a un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -197,6 +212,8 @@ const router = Router();
  *                 habilidadesRequeridasIds:
  *                 - 6ac69263-c572-4246-a614-386fd3000000
  *                 habilidadesOpcionalesIds: []
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Perfil agregado
@@ -206,6 +223,10 @@ const router = Router();
  *               $ref: '#/components/schemas/perfiles_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
@@ -245,7 +266,8 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Actualiza un perfil de un proyecto
- *     description: Solo se cambian los campos enviados, con las mismas reglas que al crear el perfil.
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados, con las mismas reglas que al crear el perfil.
  *       El compromiso, las modalidades y las listas de habilidades se reemplazan enteros. No se puede
  *       editar un perfil de un proyecto finalizado.
  *     parameters:
@@ -268,6 +290,8 @@ const router = Router();
  *             invalidoVacio:
  *               summary: Body sin campos (400)
  *               value: {}
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Perfil actualizado
@@ -282,6 +306,10 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el perfil dentro del proyecto
  *         content:
@@ -300,16 +328,23 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Quita un perfil de un proyecto
- *     description: No se puede quitar un perfil que tenga colaboraciones. No valida que quede al menos
+ *     description: Requiere sesión del colectivo dueño del proyecto. No se puede quitar un perfil
+ *       que tenga colaboraciones. No valida que quede al menos
  *       un perfil.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/perfilId'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       204:
  *         description: Perfil quitado
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el perfil dentro del proyecto
  *         content:
@@ -350,7 +385,7 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Carga un logro en un proyecto
- *     description: No valida que el proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. No valida que el proyecto
  *       esté activo.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -366,6 +401,8 @@ const router = Router();
  *               value:
  *                 descripcion: Primer prototipo funcionando
  *                 porcentajeConcrecion: 30
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Logro cargado
@@ -375,6 +412,10 @@ const router = Router();
  *               $ref: '#/components/schemas/logros_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
@@ -408,7 +449,8 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Actualiza un logro de un proyecto
- *     description: Solo se cambian los campos enviados, con las mismas reglas que al cargar el logro.
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados, con las mismas reglas que al cargar el logro.
  *       Igual que la carga, no valida que el proyecto esté activo.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -428,6 +470,8 @@ const router = Router();
  *               summary: Porcentaje mayor a 100 (400)
  *               value:
  *                 porcentajeConcrecion: 120
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Logro actualizado
@@ -441,6 +485,10 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el logro dentro del proyecto
  *         content:
@@ -453,14 +501,21 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Quita un logro de un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/logroId'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       204:
  *         description: Logro quitado
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el logro dentro del proyecto
  *         content:

@@ -29,6 +29,8 @@ const router = Router();
  *     tags:
  *     - Colectivos
  *     summary: Inscribe un nuevo colectivo
+ *     description: Requiere sesión con rol ADMIN. El alta normal es POST /auth/registro, que crea
+ *       el perfil y la cuenta.
  *     requestBody:
  *       required: true
  *       content:
@@ -48,6 +50,8 @@ const router = Router();
  *               value:
  *                 nombre: Comedor Alegre
  *                 descripcion: Comedor infantil ubicado en el barrio de Liniers
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Colectivo creado
@@ -57,6 +61,10 @@ const router = Router();
  *               $ref: '#/components/schemas/colectivos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colectivos/{id}:

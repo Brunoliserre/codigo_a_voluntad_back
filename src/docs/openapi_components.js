@@ -8,6 +8,13 @@
 /**
  * @openapi
  * components:
+ *   securitySchemes:
+ *     cookieSesion:
+ *       type: apiKey
+ *       in: cookie
+ *       name: token
+ *       description: JWT que deja POST /auth/login en una cookie httpOnly. El navegador la manda sola
+ *         en cada request, así que en esta página alcanza con hacer login con Try it out.
  *   parameters:
  *     id:
  *       name: id
@@ -87,8 +94,8 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
- *     AccesoDenegado:
- *       description: Sabemos quién es, pero su rol no alcanza para esta acción
+ *     SinPermiso:
+ *       description: Hay sesión, pero el usuario no es el dueño del recurso o su rol no alcanza
  *       content:
  *         application/json:
  *           schema:

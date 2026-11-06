@@ -121,6 +121,8 @@ const router = Router();
  *     summary: Devuelve el usuario logueado
  *     description: 'Como el front no puede leer la cookie (es httpOnly), la llama al cargar para saber
  *       quién está logueado y con qué rol. 401 si no hay token o si es inválido o venció.'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Usuario logueado
