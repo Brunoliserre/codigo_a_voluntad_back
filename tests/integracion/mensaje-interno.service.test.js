@@ -17,6 +17,8 @@ import { EstadoDeEnvio } from '../../src/domain/mensajeria/estado-de-envio.js';
 import { EstadoEntregaExterna } from '../../src/domain/mensajeria/estado-entrega-externa.js';
 import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de-contacto.js';
 import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
+import { Usuario } from '../../src/domain/usuario/usuario.js';
+import { Rol } from '../../src/domain/usuario/rol.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const { EMAIL, WHATSAPP, SMS } = TipoMedioDeContacto;
@@ -76,11 +78,21 @@ const crearColaboradora = (extra = {}) =>
     ...extra,
   });
 
-const enviar = (colaboradora) =>
-  mensajeService.enviarMensaje(colaboradora.id, {
-    proyectoId: proyecto.id,
-    contenido: 'Hola, ¿te sumás?',
+// Una cuenta del colectivo dueño del proyecto: el service solo mira su rol y su colectivo
+const remitente = () =>
+  new Usuario({
+    email: 'equipo@almas.org',
+    passwordHash: 'hash',
+    rol: Rol.COLECTIVO,
+    colectivoId: proyecto.colectivoId,
   });
+
+const enviar = (colaboradora) =>
+  mensajeService.enviarMensaje(
+    colaboradora.id,
+    { proyectoId: proyecto.id, contenido: 'Hola, ¿te sumás?' },
+    remitente()
+  );
 
 const resumen = (mensaje) => mensaje.intentosDeEnvio.map((i) => [i.tipoMedio, i.estado]);
 

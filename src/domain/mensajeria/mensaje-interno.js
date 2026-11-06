@@ -7,6 +7,7 @@ export class MensajeInterno {
     colaboradoraId = null,
     proyectoId = null,
     perfilId = null,
+    enviadoPorId = null,
     contenido,
     fecha = new Date(),
     leido = false,
@@ -17,6 +18,10 @@ export class MensajeInterno {
     this.colaboradoraId = colaboradoraId;
     this.proyectoId = proyectoId;
     this.perfilId = perfilId;
+    // Usuario (miembro del colectivo) que lo envió. Un colectivo puede tener varias cuentas, así que
+    // colectivoId dice en nombre de quién se mandó y enviadoPorId qué persona lo hizo.
+    // Es null en los mensajes anteriores al login.
+    this.enviadoPorId = enviadoPorId;
     this.contenido = contenido;
     this.fecha = fecha;
     this.leido = leido;

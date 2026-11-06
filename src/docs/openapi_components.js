@@ -81,6 +81,25 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
+ *     NoAutenticado:
+ *       description: No mandó el token (cookie "token"), o el token es inválido o venció
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     AccesoDenegado:
+ *       description: Sabemos quién es, pero su rol no alcanza para esta acción
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *   headers:
+ *     CookieConToken:
+ *       description: 'Cookie httpOnly "token" con el JWT firmado (vence en 1 hora). El navegador la manda
+ *         sola en cada request y JavaScript no la puede leer'
+ *       schema:
+ *         type: string
+ *         example: token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax
  */
 
 /**
@@ -389,7 +408,7 @@
  *       properties:
  *         proyectoId:
  *           type: string
- *           description: Proyecto desde el cual se envía; su colectivo es el remitente
+ *           description: Proyecto desde el cual se envía; tiene que ser de un colectivo del usuario logueado
  *           example: 6ac69263c572246614386fa9
  *         perfilId:
  *           type: string
@@ -407,6 +426,39 @@
  *           type: boolean
  *           enum: [true]
  *           example: true
+ *     auth_registro_body:
+ *       type: object
+ *       required: [tipo, email, password]
+ *       description: 'Con tipo COLABORADORA se envía "colaboradora"; con tipo COLECTIVO, "colectivo"'
+ *       properties:
+ *         tipo:
+ *           type: string
+ *           enum: [COLABORADORA, COLECTIVO]
+ *           example: COLABORADORA
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: ana@mail.com
+ *         password:
+ *           type: string
+ *           minLength: 8
+ *           maxLength: 128
+ *           example: unaClaveSegura
+ *         colaboradora:
+ *           $ref: '#/components/schemas/colaboradoras_body'
+ *         colectivo:
+ *           $ref: '#/components/schemas/colectivos_body'
+ *     auth_login_body:
+ *       type: object
+ *       required: [email, password]
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: ana@mail.com
+ *         password:
+ *           type: string
+ *           example: unaClaveSegura
  *     colaboradoras_preferencias_body:
  *       type: object
  *       minProperties: 1
@@ -679,6 +731,29 @@
  *               $ref: '#/components/schemas/object_id'
  *             nombreVisible:
  *               type: string
+ *     usuarios_respuesta:
+ *       type: object
+ *       description: Nunca incluye la contraseña. Solo uno de colectivoId y colaboradoraId tiene valor (ninguno si es ADMIN)
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         email:
+ *           type: string
+ *           example: ana@mail.com
+ *         rol:
+ *           type: string
+ *           enum: [COLECTIVO, COLABORADORA, ADMIN]
+ *           example: COLABORADORA
+ *         colectivoId:
+ *           type: string
+ *           nullable: true
+ *           example: null
+ *         colaboradoraId:
+ *           type: string
+ *           nullable: true
+ *           example: 6ac69263c572246614386fa9
  *     mensajes_intento_de_envio:
  *       type: object
  *       description: Un intento de replicar el mensaje por un medio externo. Nunca incluye el valor del contacto
@@ -710,6 +785,11 @@
  *           type: string
  *           nullable: true
  *           example: 6ac69263c572246614386fb1
+ *         enviadoPorId:
+ *           type: string
+ *           nullable: true
+ *           description: Usuario del colectivo que envió el mensaje (null en mensajes anteriores al login)
+ *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
  *         contenido:
  *           type: string
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?

@@ -19,6 +19,7 @@ const options = {
   { url: 'http://localhost:3000', description: 'Entorno local' },
 ],
     tags: [
+      { name: 'Auth', description: 'Registro, login y sesión (cookie httpOnly)' },
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
       {

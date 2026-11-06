@@ -9,12 +9,26 @@ import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
+import { AccesoDenegadoError } from '../errors/AccesoDenegadoError.js';
 
-export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = null, contenido }) => {
+// El remitente es el usuario logueado: tiene que ser una cuenta del colectivo dueño del proyecto.
+// Ya no alcanza con conocer el id de un proyecto para escribir en su nombre.
+export const enviarMensaje = async (
+  colaboradoraId,
+  { proyectoId, perfilId = null, contenido },
+  remitente
+) => {
   // En secuencia (y no con Promise.all): si no existen ni la colaboradora ni el proyecto,
   // siempre se informa primero la colaboradora, sin depender del timing.
   const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
   const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
+
+  // Antes que el resto de las reglas: a quien no es del colectivo no se le cuenta nada más del proyecto
+  if (!remitente?.esDelColectivo(proyecto.colectivoId)) {
+    throw new AccesoDenegadoError(
+      'Solo una cuenta del colectivo dueño del proyecto puede enviar mensajes desde él'
+    );
+  }
 
   if (perfilId && !proyecto.buscarPerfil(perfilId)) {
     throw new ReferenciaInexistenteError(
@@ -38,10 +52,11 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
   }
 
   const mensaje = new MensajeInterno({
-    colectivoId: proyecto.colectivoId,
+    colectivoId: remitente.colectivoId,
     colaboradoraId: colaboradora.id,
     proyectoId: proyecto.id,
     perfilId,
+    enviadoPorId: remitente.id,
     contenido,
   });
 

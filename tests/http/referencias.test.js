@@ -61,9 +61,19 @@ describe('referencias inexistentes en el body', () => {
   });
 
   test('un id inexistente en la URL sigue siendo 404', async () => {
-    const respuesta = await enviar('POST', `/colaboradoras/${ID}/mensajes`, {
-      proyectoId: ID,
-      contenido: 'Hola',
+    // Enviar un mensaje requiere login de un colectivo: se registra uno y se usa su cookie con el token
+    const registro = await enviar('POST', '/auth/registro', {
+      tipo: 'COLECTIVO',
+      email: 'equipo@referencias.org',
+      password: 'unaClaveSegura',
+      colectivo: { nombre: 'Referencias', descripcion: 'Para el test', tipoColectivo: 'ONG' },
+    });
+    const cookie = registro.headers.get('set-cookie').split(';')[0];
+
+    const respuesta = await fetch(`${baseUrl}/colaboradoras/${ID}/mensajes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ proyectoId: ID, contenido: 'Hola' }),
     });
 
     expect(respuesta.status).toBe(404);
