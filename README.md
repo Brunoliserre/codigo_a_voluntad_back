@@ -6,7 +6,7 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
-**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api-docs/api-docs)
+**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api/docs)
 
 > Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
 > tarda cerca de un minuto mientras el servicio levanta.
@@ -34,7 +34,7 @@ personas colaboradoras del ámbito del desarrollo.
 docker compose up --build
 ```
 
-Levanta la API en `http://localhost:3000` y MongoDB. Los datos persisten en el volumen
+Levanta la API en `http://localhost:3000/api` y MongoDB. Los datos persisten en el volumen
 `mongo-data`.
 
 ### Local
@@ -44,13 +44,24 @@ puerto 27018:
 
 ```bash
 docker compose up -d mongo
-cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN
+cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN, CORS_ORIGIN
 npm install
 npm run dev
 ```
 
-La API queda en `http://localhost:3000`. El endpoint `/healthcheck` verifica que el servicio esté
-operativo.
+La API queda en `http://localhost:3000/api`. El endpoint `/api/healthcheck` verifica que el servicio
+esté operativo.
+
+### Front servido por el backend
+
+En producción el mismo servidor expone la API y el front compilado, así que comparten origen:
+
+- Todo lo que empieza con `/api` es la API. Una ruta de API inexistente responde `404` en JSON.
+- Si existe la carpeta `FRONT_DIST` (por defecto `public/`) con un `index.html`, se sirven sus
+  archivos, y cualquier otro `GET` devuelve el `index.html` para que React Router resuelva la
+  página. Sin esa carpeta el backend funciona solo como API.
+- CORS se activa únicamente si se define `CORS_ORIGIN`. Hace falta en desarrollo cuando el front
+  (Vite, `localhost:5173`) llama directo a este puerto; en producción no se define.
 
 ### Datos de prueba (seed)
 
@@ -86,7 +97,7 @@ Las variables se cargan desde el panel de Render, no desde el repositorio:
 | `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
 | `GEO_API_URL` | `https://geo-information.onrender.com`                   |
 
-El health check apunta a `/healthcheck`.
+`CORS_ORIGIN` no se define en producción. El health check apunta a `/api/healthcheck`.
 
 ### Redesplegar
 
@@ -107,7 +118,7 @@ despertar las dos unos minutos antes.
 ## Documentación de la API
 
 La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta
-y está disponible, con el proyecto corriendo, en `http://localhost:3000/api-docs`. Es la fuente de
+y está disponible, con el proyecto corriendo, en `http://localhost:3000/api/docs`. Es la fuente de
 verdad de cada endpoint: sus bodies, respuestas y códigos de error.
 
 Tests automáticos evitan que se desactualice: los ejemplos de body se validan contra los schemas
@@ -118,6 +129,8 @@ En [`postman/`](postman/) está la colección de Postman con los casos de uso pr
 incluyendo los casos de error.
 
 ### Endpoints
+
+Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 
 | Recurso        | Endpoints                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------- |

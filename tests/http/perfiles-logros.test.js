@@ -17,7 +17,7 @@ beforeAll(async () => {
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}`;
+  baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
 
 afterAll(async () => {
