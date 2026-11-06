@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as proyectoController from '../controllers/proyecto.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { esDuenoDelProyecto, requiereRol } from '../middlewares/autorizacion.js';
 
 const router = Router();
 
@@ -77,7 +78,6 @@ const router = Router();
  *                   habilidadesOpcionalesIds: []
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
- *                 colectivoId: 6ac69263-c572-4246-a614-386fa8000000
  *     responses:
  *       201:
  *         description: Proyecto creado
@@ -472,38 +472,38 @@ const router = Router();
 router
   .route('/')
   .get(proyectoController.listar)
-  .post(proyectoController.crear)
+  .post(requiereRol('COLECTIVO'), proyectoController.crear)
   .all(metodoNoPermitido);
 router
   .route('/:id')
   .get(proyectoController.obtener)
-  .patch(proyectoController.actualizar)
+  .patch(esDuenoDelProyecto, proyectoController.actualizar)
   .all(metodoNoPermitido);
 
 // Rutas de perfiles
 router
   .route('/:id/perfiles')
   .get(proyectoController.listarPerfiles)
-  .post(proyectoController.agregarPerfil)
+  .post(esDuenoDelProyecto, proyectoController.agregarPerfil)
   .all(metodoNoPermitido);
 router
   .route('/:id/perfiles/:perfilId')
   .get(proyectoController.obtenerPerfil)
-  .patch(proyectoController.actualizarPerfil)
-  .delete(proyectoController.eliminarPerfil)
+  .patch(esDuenoDelProyecto, proyectoController.actualizarPerfil)
+  .delete(esDuenoDelProyecto, proyectoController.eliminarPerfil)
   .all(metodoNoPermitido);
 
 // Rutas de logros
 router
   .route('/:id/logros')
   .get(proyectoController.listarLogros)
-  .post(proyectoController.agregarLogro)
+  .post(esDuenoDelProyecto, proyectoController.agregarLogro)
   .all(metodoNoPermitido);
 router
   .route('/:id/logros/:logroId')
   .get(proyectoController.obtenerLogro)
-  .patch(proyectoController.actualizarLogro)
-  .delete(proyectoController.eliminarLogro)
+  .patch(esDuenoDelProyecto, proyectoController.actualizarLogro)
+  .delete(esDuenoDelProyecto, proyectoController.eliminarLogro)
   .all(metodoNoPermitido);
 
 export default router;

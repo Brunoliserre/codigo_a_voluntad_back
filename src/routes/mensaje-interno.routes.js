@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as mensajeController from '../controllers/mensaje-interno.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
 
 // mergeParams: el :id de la colaboradora viene de la ruta padre (/colaboradoras/:id/mensajes)
 const router = Router({ mergeParams: true });
@@ -141,9 +142,14 @@ const router = Router({ mergeParams: true });
  */
 router
   .route('/')
-  .get(mensajeController.listar)
-  .post(mensajeController.enviar)
+  .get(esLaColaboradora, mensajeController.listar)
+  // Que el proyectoId del body sea del colectivo logueado se verifica con el remitente desde la
+  // sesión (ítem de la Etapa 1 a cargo de la autenticación)
+  .post(requiereRol('COLECTIVO'), mensajeController.enviar)
   .all(metodoNoPermitido);
-router.route('/:mensajeId').patch(mensajeController.marcarLeido).all(metodoNoPermitido);
+router
+  .route('/:mensajeId')
+  .patch(esLaColaboradora, mensajeController.marcarLeido)
+  .all(metodoNoPermitido);
 
 export default router;

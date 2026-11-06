@@ -16,7 +16,6 @@ const datosPerfil = (extra = {}) => ({
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  colectivoId: ID_B,
   perfiles: [datosPerfil()],
   ...extra,
 });
@@ -92,16 +91,11 @@ describe('crearProyectoSchema', () => {
     expect(erroresDe(datos)).toEqual([['perfiles.1.compromiso.cantidad', 'Debe ser mayor a 0']]);
   });
 
-  test('falla si falta el colectivo', () => {
-    expect(erroresDe(datosProyecto({ colectivoId: undefined }))).toEqual([
-      ['colectivoId', 'Es obligatorio'],
-    ]);
-  });
+  test('rechaza que el cliente envíe el colectivo, porque el dueño es el de la sesión', () => {
+    const resultado = crearProyectoSchema.safeParse(datosProyecto({ colectivoId: ID_B }));
 
-  test('falla si el colectivo no es un id válido', () => {
-    expect(erroresDe(datosProyecto({ colectivoId: '1' }))).toEqual([
-      ['colectivoId', 'Debe ser un id válido'],
-    ]);
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    expect(resultado.error.issues[0].keys).toEqual(['colectivoId']);
   });
 
   test('informa todos los errores juntos, no solo el primero', () => {
@@ -109,7 +103,6 @@ describe('crearProyectoSchema', () => {
       ['titulo', 'Es obligatorio'],
       ['descripcion', 'Es obligatorio'],
       ['perfiles', 'Debe ser una lista'],
-      ['colectivoId', 'Es obligatorio'],
     ]);
   });
 

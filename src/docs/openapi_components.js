@@ -341,7 +341,7 @@
  *           format: date-time
  *     proyectos_body:
  *       type: object
- *       required: [titulo, descripcion, perfiles, colectivoId]
+ *       required: [titulo, descripcion, perfiles]
  *       properties:
  *         titulo:
  *           type: string
@@ -360,8 +360,6 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
- *         colectivoId:
- *           $ref: '#/components/schemas/id'
  *     proyectos_estado_body:
  *       type: object
  *       required: [estado]

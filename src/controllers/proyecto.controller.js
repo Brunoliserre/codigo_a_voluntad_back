@@ -24,7 +24,11 @@ export const obtener = async (req, res) => {
 
 export const crear = async (req, res) => {
   const datosProyecto = crearProyectoSchema.parse(req.body);
-  const proyecto = await proyectoService.crearProyecto(datosProyecto);
+  // El colectivo dueño es el de la sesión: no se acepta en el body (requiereRol garantiza que hay uno)
+  const proyecto = await proyectoService.crearProyecto({
+    ...datosProyecto,
+    colectivoId: req.usuario.colectivoId,
+  });
   res.status(201).json(proyectoDTO.desde(proyecto));
 };
 
