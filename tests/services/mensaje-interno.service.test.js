@@ -46,7 +46,7 @@ const { ReferenciaInexistenteError } =
 const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
 const { MensajeriaNoAceptadaError } = await import('../../src/errors/MensajeriaNoAceptadaError.js');
 const { SinMediosDeContactoError } = await import('../../src/errors/SinMediosDeContactoError.js');
-const { AccesoDenegadoError } = await import('../../src/errors/AccesoDenegadoError.js');
+const { SinPermisoError } = await import('../../src/errors/SinPermisoError.js');
 
 const COLECTIVO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
 const PROYECTO_ID = '507f191e-810c-4197-a29d-e860ea000000';
@@ -276,7 +276,7 @@ describe('enviarMensaje: el remitente sale de la sesión', () => {
   ])('rechaza con 403 si el usuario %s y no guarda nada', async (_caso, remitente) => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
 
-    await expect(enviar({}, remitente)).rejects.toThrow(AccesoDenegadoError);
+    await expect(enviar({}, remitente)).rejects.toThrow(SinPermisoError);
 
     expect(mensajesRepo.save).not.toHaveBeenCalled();
     expect(notificacionService.replicarPorMedioExterno).not.toHaveBeenCalled();
@@ -286,7 +286,7 @@ describe('enviarMensaje: el remitente sale de la sesión', () => {
     dadoQueExisten(crearProyecto({ estado: Estado.FINALIZADO }), crearColaboradora());
 
     await expect(enviar({ perfilId: OTRO_ID }, usuario({ colectivoId: OTRO_ID }))).rejects.toThrow(
-      AccesoDenegadoError
+      SinPermisoError
     );
   });
 

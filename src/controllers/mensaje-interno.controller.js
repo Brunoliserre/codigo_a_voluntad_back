@@ -11,7 +11,7 @@ import {
 export const enviar = async (req, res) => {
   const { id } = mensajesParamsSchema.parse(req.params);
   const datosMensaje = enviarMensajeSchema.parse(req.body);
-  // El remitente no viene en el body: es el usuario del token (autenticar ya garantizó que hay uno)
+  // El remitente no viene en el body: es el usuario de la sesión (requiereRol ya garantizó que hay uno)
   const mensaje = await mensajeService.enviarMensaje(id, datosMensaje, req.usuario);
   res.status(201).json(mensajeDTO.desde(mensaje));
 };

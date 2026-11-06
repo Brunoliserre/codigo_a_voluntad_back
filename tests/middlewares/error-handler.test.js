@@ -4,6 +4,8 @@ import { errorHandler } from '../../src/middlewares/error-handler.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { MetodoNoPermitidoError } from '../../src/errors/MetodoNoPermitidoError.js';
+import { NoAutenticadoError } from '../../src/errors/NoAutenticadoError.js';
+import { SinPermisoError } from '../../src/errors/SinPermisoError.js';
 
 const schema = z.strictObject({
   titulo: z.string(),
@@ -93,6 +95,17 @@ describe('errorHandler con errores de negocio (AppError)', () => {
     expect(codigo).toBe(422);
     expect(cuerpo.status).toBe('fail');
     expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
+  });
+
+  test.each([
+    [new NoAutenticadoError(), 401, 'Tenés que iniciar sesión para acceder a este recurso'],
+    [new SinPermisoError(), 403, 'No tenés permiso para realizar esta acción'],
+  ])('%p responde %i con status fail', (error, codigoEsperado, mensaje) => {
+    const { codigo, cuerpo } = responderA(error);
+
+    expect(codigo).toBe(codigoEsperado);
+    expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.message).toBe(mensaje);
   });
 
   test('un método no permitido responde 405 y copia el header Allow', () => {

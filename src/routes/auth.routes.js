@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
-import { autenticar } from '../middlewares/auth.js';
+import { requiereSesion } from '../middlewares/autorizacion.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
@@ -148,7 +148,7 @@ const router = Router();
  */
 router.route('/registro').post(authController.registro).all(metodoNoPermitido);
 router.route('/login').post(authController.login).all(metodoNoPermitido);
-router.route('/yo').get(autenticar, authController.yo).all(metodoNoPermitido);
+router.route('/yo').get(requiereSesion, authController.yo).all(metodoNoPermitido);
 router.route('/logout').post(authController.logout).all(metodoNoPermitido);
 
 export default router;

@@ -1,58 +1,46 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { autenticar, autorizar } from '../../src/middlewares/auth.js';
+import jwt from 'jsonwebtoken';
+import { cargarUsuario } from '../../src/middlewares/auth.js';
 import { firmar } from '../../src/services/token.service.js';
 import { Usuario } from '../../src/domain/usuario/usuario.js';
 import { Rol } from '../../src/domain/usuario/rol.js';
-import { NoAutenticadoError } from '../../src/errors/NoAutenticadoError.js';
-import { AccesoDenegadoError } from '../../src/errors/AccesoDenegadoError.js';
 
 const usuario = new Usuario({ rol: Rol.COLABORADORA, colaboradoraId: 'c1' });
 
-// Corre el middleware y devuelve con qué se llamó a next (undefined = siguió de largo)
-const correr = (middleware, req) => {
+// Corre el middleware: siempre tiene que seguir (next sin error), nunca responde 401 por su cuenta
+const correr = (req) => {
   const next = jest.fn();
-  middleware(req, {}, next);
-  expect(next).toHaveBeenCalledTimes(1);
-  return next.mock.calls[0][0];
+  cargarUsuario(req, {}, next);
+  expect(next).toHaveBeenCalledWith();
+  return req;
 };
 
-describe('autenticar (¿quién sos?)', () => {
-  test('con un token válido en la cookie deja el usuario en req.usuario', () => {
-    const req = { cookies: { token: firmar(usuario) } };
+describe('cargarUsuario (autenticación global)', () => {
+  test('con un token válido deja en req.usuario el objeto del contrato de autorizacion.js', () => {
+    const req = correr({ cookies: { token: firmar(usuario) } });
 
-    expect(correr(autenticar, req)).toBeUndefined();
-    expect(req.usuario.id).toBe(usuario.id);
-    expect(req.usuario.rol).toBe(Rol.COLABORADORA);
+    expect(req.usuario).toEqual({
+      id: usuario.id,
+      rol: Rol.COLABORADORA,
+      colectivoId: null,
+      colaboradoraId: 'c1',
+    });
   });
 
-  test('sin token responde 401 "No autenticado"', () => {
-    const error = correr(autenticar, { cookies: {} });
-
-    expect(error).toBeInstanceOf(NoAutenticadoError);
-    expect(error.statusCode).toBe(401);
-    expect(error.message).toBe('No autenticado');
+  test('sin token no toca req.usuario y sigue', () => {
+    expect(correr({ cookies: {} })).not.toHaveProperty('usuario');
   });
 
-  test('con un token inválido responde 401 "Token inválido o vencido"', () => {
-    const error = correr(autenticar, { cookies: { token: 'cualquier.cosa.rara' } });
-
-    expect(error).toBeInstanceOf(NoAutenticadoError);
-    expect(error.message).toBe('Token inválido o vencido');
-  });
-});
-
-describe('autorizar (¿qué podés hacer?)', () => {
-  test('deja pasar si el rol está entre los permitidos', () => {
-    const req = { usuario };
-
-    expect(correr(autorizar(Rol.COLECTIVO, Rol.COLABORADORA), req)).toBeUndefined();
+  test('con un token inválido no toca req.usuario y sigue', () => {
+    expect(correr({ cookies: { token: 'cualquier.cosa.rara' } })).not.toHaveProperty('usuario');
   });
 
-  test('responde 403 si el rol no alcanza', () => {
-    const error = correr(autorizar(Rol.ADMIN), { usuario });
+  test('con un token vencido no toca req.usuario y sigue', () => {
+    const vencido = jwt.sign(
+      { sub: usuario.id, rol: Rol.COLABORADORA, exp: Math.floor(Date.now() / 1000) - 10 },
+      process.env.JWT_SECRET
+    );
 
-    expect(error).toBeInstanceOf(AccesoDenegadoError);
-    expect(error.statusCode).toBe(403);
-    expect(error.message).toBe('No tenés permisos');
+    expect(correr({ cookies: { token: vencido } })).not.toHaveProperty('usuario');
   });
 });

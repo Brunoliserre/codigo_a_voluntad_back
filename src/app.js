@@ -8,6 +8,7 @@ import { swaggerSpec } from './docs/swagger.js';
 import routes from './routes/index.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { errorHandler } from './middlewares/error-handler.js';
+import { cargarUsuario } from './middlewares/auth.js';
 
 // Carpeta con el bundle del front (vite build). Si no existe, el backend corre solo como API
 const carpetaFront = resolve(process.env.FRONT_DIST ?? 'public');
@@ -28,8 +29,9 @@ if (process.env.CORS_ORIGIN) {
   );
 }
 app.use(express.json());
-// Llena req.cookies: de ahí autenticar lee el token
+// Llena req.cookies, y cargarUsuario deja en req.usuario el usuario del JWT (si hay uno válido)
 app.use(cookieParser());
+app.use(cargarUsuario);
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api', routes);
 // Una ruta de API que no existe responde 404 en JSON, nunca el HTML del front

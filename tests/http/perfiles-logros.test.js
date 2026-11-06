@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
-import app from '../../src/app.js';
+import { appConSesion, comoUsuario } from '../helpers/sesion.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 // PATCH de perfiles y logros, GET de un logro y el 409 al quitar un perfil con colaboraciones,
@@ -11,11 +11,15 @@ let servidor;
 let baseUrl;
 let proyecto;
 let habilidad;
+// Usuario con el que se hace cada pedido: el colectivo dueño del proyecto, salvo que se indique otro
+let sesion;
+
+const ADMIN = { id: 'admin', rol: 'ADMIN' };
 
 beforeAll(async () => {
   await iniciarMongo();
   await new Promise((resolver) => {
-    servidor = app.listen(0, resolver);
+    servidor = appConSesion().listen(0, resolver);
   });
   baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
@@ -25,10 +29,10 @@ afterAll(async () => {
   await cerrarMongo();
 });
 
-const enviar = async (metodo, ruta, body) => {
+const enviar = async (metodo, ruta, body, usuario = sesion) => {
   const respuesta = await fetch(`${baseUrl}${ruta}`, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(usuario && comoUsuario(usuario)) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const texto = await respuesta.text();
@@ -39,7 +43,12 @@ beforeEach(async () => {
   await limpiarColecciones();
 
   habilidad = (
-    await enviar('POST', '/habilidades', { titulo: 'Desarrollo Web React', descripcion: 'React' })
+    await enviar(
+      'POST',
+      '/habilidades',
+      { titulo: 'Desarrollo Web React', descripcion: 'React' },
+      ADMIN
+    )
   ).cuerpo;
   const colectivo = (
     await enviar('POST', '/colectivos', {
@@ -48,11 +57,11 @@ beforeEach(async () => {
       tipoColectivo: 'ONG',
     })
   ).cuerpo;
+  sesion = { id: 'u1', rol: 'COLECTIVO', colectivoId: colectivo.id };
   proyecto = (
     await enviar('POST', '/proyectos', {
       titulo: 'Sitio web institucional',
       descripcion: 'Necesitamos una web para difundir la causa',
-      colectivoId: colectivo.id,
       perfiles: [
         {
           descripcion: 'Frontend',

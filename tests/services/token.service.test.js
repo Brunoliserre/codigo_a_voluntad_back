@@ -18,12 +18,12 @@ const b64 = (objeto) => Buffer.from(JSON.stringify(objeto)).toString('base64url'
 
 describe('token.service', () => {
   test('firma un JWT con el id (sub), el rol y el perfil, y lo verifica', () => {
-    const verificado = verificar(firmar(usuario));
-
-    expect(verificado).toBeInstanceOf(Usuario);
-    expect(verificado.id).toBe(usuario.id);
-    expect(verificado.rol).toBe(Rol.COLECTIVO);
-    expect(verificado.esDelColectivo(COLECTIVO_ID)).toBe(true);
+    expect(verificar(firmar(usuario))).toEqual({
+      id: usuario.id,
+      rol: Rol.COLECTIVO,
+      colectivoId: COLECTIVO_ID,
+      colaboradoraId: null,
+    });
   });
 
   test('el payload es legible pero no lleva datos sensibles', () => {

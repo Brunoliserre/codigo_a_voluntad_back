@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import app from '../../src/app.js';
+import * as habilidadService from '../../src/services/habilidad.service.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 // Registro, login, /auth/yo y logout de punta a punta, con la cookie "token" (JWT) como la manejaría
@@ -194,15 +195,15 @@ describe('POST /colaboradoras/:id/mensajes con el remitente del token', () => {
     usuarioComedor = comedor.cuerpo;
     cookieOtroColectivo = cookieDe((await registrarColectivo('equipo@otro.org', 'Otro')).setCookie);
 
-    const habilidad = (
-      await pedir('POST', '/habilidades', { body: { titulo: 'React', descripcion: 'UI' } })
-    ).cuerpo;
+    // Las habilidades las carga el admin: acá se crean directo con el service
+    const habilidad = await habilidadService.crearHabilidad({ titulo: 'React', descripcion: 'UI' });
+    // El proyecto lo crea el colectivo logueado: su colectivo sale del token, no del body
     proyecto = (
       await pedir('POST', '/proyectos', {
+        cookie: cookieComedor,
         body: {
           titulo: 'Sitio web',
           descripcion: 'Para difundir la causa',
-          colectivoId: usuarioComedor.colectivoId,
           perfiles: [
             {
               descripcion: 'Frontend',
@@ -230,7 +231,7 @@ describe('POST /colaboradoras/:id/mensajes con el remitente del token', () => {
     expect((await enviarMensaje(cookieOtroColectivo)).status).toBe(403);
   });
 
-  test('con el token de una colaboradora responde 403 (rol que no alcanza)', async () => {
+  test('con el token de una colaboradora responde 403 (su rol no alcanza)', async () => {
     const cookieColaboradora = cookieDe(
       (
         await pedir('POST', '/auth/login', {

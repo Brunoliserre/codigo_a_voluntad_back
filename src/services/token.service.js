@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
 import { duracionTokenSegundos, jwtSecret } from '../config/auth.js';
-import { Usuario } from '../domain/usuario/usuario.js';
 
 // Stateless: el servidor no guarda nada. Los datos del usuario viajan en el token firmado y en cada
 // request solo se verifica la firma. El payload es público (cualquiera lo puede leer), así que lleva
@@ -23,12 +22,12 @@ export const firmar = (usuario) =>
 export const verificar = (token) => {
   const payload = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
 
-  // Se arma un Usuario con lo que trae el token, para usar sus reglas (esDelColectivo, etc.)
+  // La forma de req.usuario que esperan los middlewares de autorizacion.js. Sale toda del token,
   // sin ir a la base. No tiene email ni hash: no viajan en el token.
-  return new Usuario({
+  return {
     id: payload.sub,
     rol: payload.rol,
     colectivoId: payload.colectivoId ?? null,
     colaboradoraId: payload.colaboradoraId ?? null,
-  });
+  };
 };

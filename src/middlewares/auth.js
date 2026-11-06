@@ -1,27 +1,21 @@
 import * as tokenService from '../services/token.service.js';
 import { NOMBRE_COOKIE } from '../config/auth.js';
-import { NoAutenticadoError } from '../errors/NoAutenticadoError.js';
-import { AccesoDenegadoError } from '../errors/AccesoDenegadoError.js';
 
-// Siempre en este orden: primero autenticar, después autorizar.
-//   autenticar        -> "¿quién sos?"    -> si falla, 401
-//   autorizar(roles)  -> "¿qué podés?"    -> si falla, 403
-// Tres niveles de ruta: pública (sin nada), logueado (autenticar), con rol (autenticar + autorizar).
-
-export const autenticar = (req, res, next) => {
+// Autenticación ("¿quién sos?"), según el contrato de src/middlewares/autorizacion.js.
+// Va global en app.js, antes de /api: lee el JWT de la cookie httpOnly y, si la firma es válida y no
+// venció, deja en req.usuario { id, rol, colectivoId, colaboradoraId }.
+// Si no hay token, o es inválido o venció, no toca req.usuario y sigue: NO responde 401 acá, porque
+// hay rutas públicas. El 401 y el 403 los responden los middlewares de autorizacion.js en cada ruta
+// protegida (requiereSesion, requiereRol, esLaColaboradora, esDuenoDelProyecto), siempre en ese orden:
+// primero autenticar, después autorizar.
+export const cargarUsuario = (req, res, next) => {
   const token = req.cookies?.[NOMBRE_COOKIE];
-  if (!token) return next(new NoAutenticadoError('No autenticado'));
-
-  try {
-    // Después de autenticar, req.usuario tiene id, rol y el perfil que representa
-    req.usuario = tokenService.verificar(token);
-  } catch {
-    return next(new NoAutenticadoError('Token inválido o vencido'));
+  if (token) {
+    try {
+      req.usuario = tokenService.verificar(token);
+    } catch {
+      // Token inválido o vencido: es como no tener sesión
+    }
   }
   next();
 };
-
-export const autorizar =
-  (...roles) =>
-  (req, res, next) =>
-    roles.includes(req.usuario?.rol) ? next() : next(new AccesoDenegadoError('No tenés permisos'));
