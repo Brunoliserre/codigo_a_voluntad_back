@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 export class Perfil {
   constructor({
-    id = null,
+    id = randomUUID(),
     descripcion,
     compromiso,
     modalidades = [],
@@ -18,10 +20,6 @@ export class Perfil {
   esCubiertoPor(colaboradora) {
     const codigos = colaboradora.habilidades.map((hab) => hab.codigo);
     return this.habilidadesRequeridas.some((req) => codigos.includes(req.codigo));
-  }
-
-  asignarId(id) {
-    this.id = id;
   }
 
   cambiarDescripcion(descripcion) {

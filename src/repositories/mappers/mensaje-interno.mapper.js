@@ -2,6 +2,7 @@ import { MensajeInterno } from '../../domain/mensajeria/mensaje-interno.js';
 import { IntentoDeEnvio } from '../../domain/mensajeria/intento-de-envio.js';
 
 export const aDocumento = (mensaje) => ({
+  id: mensaje.id,
   colectivoId: mensaje.colectivoId,
   colaboradoraId: mensaje.colaboradoraId,
   proyectoId: mensaje.proyectoId,
@@ -18,11 +19,11 @@ export const aDocumento = (mensaje) => ({
 
 export const aEntidad = (doc) =>
   new MensajeInterno({
-    id: doc._id.toString(),
-    colectivoId: doc.colectivoId.toString(),
-    colaboradoraId: doc.colaboradoraId.toString(),
-    proyectoId: doc.proyectoId.toString(),
-    perfilId: doc.perfilId?.toString() ?? null,
+    id: doc.id,
+    colectivoId: doc.colectivoId,
+    colaboradoraId: doc.colaboradoraId,
+    proyectoId: doc.proyectoId,
+    perfilId: doc.perfilId ?? null,
     contenido: doc.contenido,
     fecha: doc.fecha,
     leido: doc.leido,

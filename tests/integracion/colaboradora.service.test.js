@@ -7,7 +7,7 @@ import { ConsentimientoInconsistenteError } from '../../src/errors/Consentimient
 import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 const datosColaboradora = (extra = {}) => ({
   nickname: 'superDev123',
@@ -23,7 +23,7 @@ describe('crearColaboradora', () => {
   test('crea una colaboradora con los datos indicados', async () => {
     const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(colaboradora.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(colaboradora.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(colaboradora.nickname).toBe('superDev123');
     expect(colaboradora.habilidades).toEqual([]);
   });

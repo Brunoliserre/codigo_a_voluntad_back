@@ -10,7 +10,7 @@ import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoErro
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 let react;
 let python;
@@ -83,7 +83,7 @@ describe('crearColaboracion', () => {
   test('anota a la colaboradora cuando cubre el perfil', async () => {
     const colaboracion = await anotarColaboradora();
 
-    expect(colaboracion.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(colaboracion.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(colaboracion.proyecto.id).toBe(proyecto.id);
     expect(colaboracion.perfil.id).toBe(perfil.id);
     expect(colaboracion.colaboradora.id).toBe(colaboradora.id);

@@ -12,7 +12,7 @@ import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColabora
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 let colectivo;
 let react;
@@ -56,7 +56,7 @@ describe('crearProyecto', () => {
   test('crea un proyecto con los datos indicados', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(proyecto.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(proyecto.titulo).toBe('Sitio web institucional');
     expect(proyecto.estado).toBe(Estado.ACTIVO);
     expect(proyecto.colectivoId).toBe(colectivo.id);
@@ -73,7 +73,7 @@ describe('crearProyecto', () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
     expect(proyecto.perfiles).toHaveLength(1);
-    expect(proyecto.perfiles[0].id).toMatch(/^[0-9a-f]{24}$/);
+    expect(proyecto.perfiles[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(proyecto.perfiles[0].habilidadesRequeridas).toEqual([react]);
   });
 

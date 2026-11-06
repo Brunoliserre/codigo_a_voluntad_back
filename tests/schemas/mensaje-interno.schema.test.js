@@ -8,8 +8,8 @@ import {
   mensajesParamsSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
 
-const ID = '507f1f77bcf86cd799439011';
-const OTRO_ID = '65f0a1b2c3d4e5f607182930';
+const ID = '507f1f77-bcf8-46cd-a799-439011000000';
+const OTRO_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
 
 const mensajeValido = (extra = {}) => ({ proyectoId: ID, contenido: 'Hola, ¿te sumás?', ...extra });
 

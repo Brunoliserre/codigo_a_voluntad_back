@@ -10,10 +10,10 @@ const { EMAIL, WHATSAPP } = TipoMedioDeContacto;
 
 const crearMensaje = (extra = {}) =>
   new MensajeInterno({
-    id: '6ac8368eb9e0b812efcc0001',
-    colectivoId: '507f1f77bcf86cd799439011',
-    colaboradoraId: '65f0a1b2c3d4e5f607182930',
-    proyectoId: '507f191e810c19729de860ea',
+    id: '6ac8368e-b9e0-4b81-a2ef-cc0001000000',
+    colectivoId: '507f1f77-bcf8-46cd-a799-439011000000',
+    colaboradoraId: '65f0a1b2-c3d4-4e5f-a607-182930000000',
+    proyectoId: '507f191e-810c-4197-a29d-e860ea000000',
     contenido: 'Hola, ¿te sumás?',
     fecha: new Date('2026-05-01T10:00:00.000Z'),
     ...extra,
@@ -24,11 +24,11 @@ const intento = (tipoMedio, estado, fecha = new Date('2026-05-01T10:00:01.000Z')
 
 describe('desde', () => {
   test('devuelve los campos del mensaje con la fecha en formato ISO', () => {
-    expect(mensajeDTO.desde(crearMensaje({ perfilId: '65f0a1b2c3d4e5f607182931' }))).toEqual({
-      id: '6ac8368eb9e0b812efcc0001',
-      colectivoId: '507f1f77bcf86cd799439011',
-      proyectoId: '507f191e810c19729de860ea',
-      perfilId: '65f0a1b2c3d4e5f607182931',
+    expect(mensajeDTO.desde(crearMensaje({ perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000' }))).toEqual({
+      id: '6ac8368e-b9e0-4b81-a2ef-cc0001000000',
+      colectivoId: '507f1f77-bcf8-46cd-a799-439011000000',
+      proyectoId: '507f191e-810c-4197-a29d-e860ea000000',
+      perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000',
       contenido: 'Hola, ¿te sumás?',
       fecha: '2026-05-01T10:00:00.000Z',
       leido: false,

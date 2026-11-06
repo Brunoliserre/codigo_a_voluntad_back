@@ -59,13 +59,15 @@ describe('Proyecto', () => {
     });
   });
 
-  describe('asignarId', () => {
-    test('asigna el id indicado', () => {
+  describe('id de dominio', () => {
+    test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const proyecto = new Proyecto(datosProyecto());
 
-      proyecto.asignarId(7);
+      expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
 
-      expect(proyecto.id).toBe(7);
+    test('cada instancia tiene un id distinto', () => {
+      expect((new Proyecto(datosProyecto())).id).not.toBe((new Proyecto(datosProyecto())).id);
     });
   });
 

@@ -9,6 +9,7 @@ const ubicacionADocumento = (ubicacion) => ({
 });
 
 export const aDocumento = (colectivo) => ({
+  id: colectivo.id,
   nombre: colectivo.nombre,
   descripcion: colectivo.descripcion,
   tipoColectivo: colectivo.tipoColectivo,
@@ -17,7 +18,7 @@ export const aDocumento = (colectivo) => ({
 
 export const aEntidad = (doc) =>
   new Colectivo({
-    id: doc._id.toString(),
+    id: doc.id,
     nombre: doc.nombre,
     descripcion: doc.descripcion,
     tipoColectivo: doc.tipoColectivo,

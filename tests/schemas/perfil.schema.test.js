@@ -1,8 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 import { crearPerfilSchema, actualizarPerfilSchema } from '../../src/schemas/perfil.schema.js';
 
-const ID_A = '507f1f77bcf86cd799439011';
-const ID_B = '507f191e810c19729de860ea';
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
 
 const datosPerfil = (extra = {}) => ({
   descripcion: 'Desarrollo del frontend del sitio',

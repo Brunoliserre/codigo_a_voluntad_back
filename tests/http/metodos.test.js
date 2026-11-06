@@ -5,7 +5,7 @@ import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 // Un método que la ruta no declara responde 405 con el header Allow, no un 404: la URL existe.
 // El 405 sale antes de los controllers, así que los ids de estos pedidos no necesitan existir.
 
-const ID = '6ac69263c572246614386fa9';
+const ID = '6ac69263-c572-4246-a614-386fa9000000';
 
 let servidor;
 let baseUrl;

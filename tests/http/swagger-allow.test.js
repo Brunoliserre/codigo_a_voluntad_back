@@ -6,7 +6,7 @@ import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 // Los métodos documentados de cada path tienen que ser los que la API realmente admite, tal como
 // quedan montados las rutas. El Allow de un OPTIONS los informa sin ejecutar ningún controller.
 
-const ID = '6ac69263c572246614386fa9';
+const ID = '6ac69263-c572-4246-a614-386fa9000000';
 
 let servidor;
 let baseUrl;

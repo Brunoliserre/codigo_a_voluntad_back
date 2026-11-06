@@ -13,7 +13,7 @@ const colectivoService = await import('../../src/services/colectivo.service.js')
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
 const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
 
-const ID_INEXISTENTE = '6ac8368eb9e0b812efccffff';
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 const LOCALIDAD_ID = '1401401002';
 
 const datosColectivo = (extra = {}) => ({
@@ -48,7 +48,7 @@ describe('crearColectivo', () => {
   test('crea un colectivo con los datos indicados', async () => {
     const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    expect(colectivo.id).toMatch(/^[0-9a-f]{24}$/);
+    expect(colectivo.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(colectivo.nombre).toBe('Almas Caritativas');
   });
 
