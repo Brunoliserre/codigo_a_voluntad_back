@@ -214,6 +214,67 @@ describe('listarProyectos', () => {
   });
 });
 
+describe('cupo y convocatoria', () => {
+  test('un proyecto sin datos de convocatoria nace con la búsqueda abierta y sin cupos', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toBeNull();
+    expect(proyecto.perfiles[0].cupo).toBeNull();
+  });
+
+  test('persiste el cupo de cada perfil y la convocatoria del proyecto', async () => {
+    const hasta = new Date('2026-12-31T23:59:59Z');
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({
+        busquedaAbierta: false,
+        busquedaHasta: hasta,
+        perfiles: [datosPerfil({ cupo: 2 }), datosPerfil({ descripcion: 'Backend' })],
+      })
+    );
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.busquedaHasta).toEqual(hasta);
+    expect(proyecto.perfiles.map((p) => p.cupo)).toEqual([2, null]);
+  });
+
+  test('agregar un perfil con cupo lo persiste', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    const perfil = await proyectoService.agregarPerfil(creado.id, datosPerfil({ cupo: 3 }));
+
+    expect((await proyectoService.obtenerPerfil(creado.id, perfil.id)).cupo).toBe(3);
+  });
+
+  test('actualizarPerfil cambia el cupo y con null lo quita', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil({ cupo: 2 })] })
+    );
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, { cupo: 5 });
+    expect((await proyectoService.obtenerPerfil(creado.id, perfilId)).cupo).toBe(5);
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, { cupo: null });
+    expect((await proyectoService.obtenerPerfil(creado.id, perfilId)).cupo).toBeNull();
+  });
+
+  test('actualizarPerfil sin cupo no toca el que ya tenía', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil({ cupo: 2 })] })
+    );
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, { descripcion: 'Tester' });
+
+    expect((await proyectoService.obtenerPerfil(creado.id, perfilId)).cupo).toBe(2);
+  });
+});
+
 describe('actualizarPerfil', () => {
   test('persiste solo los campos enviados', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());

@@ -9,6 +9,7 @@ const perfilADTO = (perfil) => ({
     cantidad: perfil.compromiso.cantidad,
   },
   modalidades: perfil.modalidades,
+  cupo: perfil.cupo,
   habilidadesRequeridas: habilidadDTO.desdeLista(perfil.habilidadesRequeridas),
   habilidadesOpcionales: habilidadDTO.desdeLista(perfil.habilidadesOpcionales),
 });
@@ -28,6 +29,9 @@ export const desde = (proyecto) => ({
   colectivoId: proyecto.colectivoId,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
+  busquedaAbierta: proyecto.busquedaAbierta,
+  busquedaHasta: proyecto.busquedaHasta?.toISOString() ?? null,
+  aceptaPostulaciones: proyecto.aceptaPostulaciones(),
   porcentajeActual: proyecto.porcentajeActual(),
   perfiles: proyecto.perfiles.map(perfilADTO),
   logros: proyecto.logros.map(logroADTO),

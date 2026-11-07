@@ -38,6 +38,7 @@ const construirPerfil = async ({
   modalidades = [],
   habilidadesRequeridasIds = [],
   habilidadesOpcionalesIds = [],
+  cupo = null,
 }) => {
   const habilidadesRequeridas = await habilidadService.obtenerPorIds(habilidadesRequeridasIds);
   const habilidadesOpcionales = await habilidadService.obtenerPorIds(habilidadesOpcionalesIds);
@@ -48,6 +49,7 @@ const construirPerfil = async ({
     modalidades,
     habilidadesRequeridas,
     habilidadesOpcionales,
+    cupo,
   });
 };
 
@@ -78,6 +80,8 @@ export const crearProyecto = async ({
   perfiles = [],
   enlaceSistema = null,
   enlaceCodigoFuente = null,
+  busquedaAbierta = true,
+  busquedaHasta = null,
   colectivoId,
 }) => {
   const colectivo = await comoReferencia(() => colectivoService.obtenerColectivo(colectivoId));
@@ -93,6 +97,8 @@ export const crearProyecto = async ({
     perfiles: perfilesConstruidos,
     enlaceSistema,
     enlaceCodigoFuente,
+    busquedaAbierta,
+    busquedaHasta,
     colectivoId: colectivo.id,
   });
 
@@ -136,7 +142,7 @@ export const obtenerPerfil = async (proyectoId, perfilId) => {
 export const actualizarPerfil = async (
   proyectoId,
   perfilId,
-  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds }
+  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds, cupo }
 ) => {
   const proyecto = await obtenerProyecto(proyectoId);
   const perfil = perfilDe(proyecto, perfilId);
@@ -166,6 +172,10 @@ export const actualizarPerfil = async (
     perfil.cambiarHabilidadesOpcionales(
       await habilidadService.obtenerPorIds(habilidadesOpcionalesIds)
     );
+  }
+
+  if (cupo !== undefined) {
+    perfil.cambiarCupo(cupo);
   }
 
   await proyectosRepo.save(proyecto);

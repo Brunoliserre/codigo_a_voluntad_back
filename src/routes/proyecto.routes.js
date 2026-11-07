@@ -78,8 +78,11 @@ const router = Router();
  *                   habilidadesRequeridasIds:
  *                   - 6ac69263-c572-4246-a614-386fd3000000
  *                   habilidadesOpcionalesIds: []
+ *                   cupo: 2
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: "2026-12-31T23:59:59Z"
  *     security:
  *     - cookieSesion: []
  *     responses:

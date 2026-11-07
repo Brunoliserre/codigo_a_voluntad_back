@@ -306,6 +306,11 @@
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           description: Límite de colaboraciones del perfil. Si se omite, no hay límite
+ *           example: 2
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -349,6 +354,12 @@
  *           description: Con una lista vacía se quitan todas las opcionales
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           nullable: true
+ *           description: Con null se quita el límite
+ *           example: 3
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -386,6 +397,14 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
+ *         busquedaAbierta:
+ *           type: boolean
+ *           default: true
+ *           description: Si el proyecto recibe postulaciones. Si se omite, la búsqueda nace abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
  *     proyectos_estado_body:
  *       type: object
  *       required: [estado]
@@ -555,6 +574,10 @@
  *           items:
  *             type: string
  *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *         cupo:
+ *           type: integer
+ *           nullable: true
+ *           description: Límite de colaboraciones del perfil, null si no tiene
  *         habilidadesRequeridas:
  *           type: array
  *           items:
@@ -595,6 +618,16 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           nullable: true
+ *         busquedaAbierta:
+ *           type: boolean
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha límite de la búsqueda, null si no tiene
+ *         aceptaPostulaciones:
+ *           type: boolean
+ *           description: true si el proyecto está activo, con la búsqueda abierta y dentro de la fecha
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto
