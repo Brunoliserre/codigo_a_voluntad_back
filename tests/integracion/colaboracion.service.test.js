@@ -8,6 +8,10 @@ import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
+import { BusquedaCerradaError } from '../../src/errors/BusquedaCerradaError.js';
+import { PostulacionNoPermitidaError } from '../../src/errors/PostulacionNoPermitidaError.js';
+import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
+import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -181,6 +185,78 @@ describe('obtenerContacto', () => {
     await expect(colaboracionService.obtenerContacto(ID_INEXISTENTE)).rejects.toThrow(
       NotFoundError
     );
+  });
+});
+
+describe('postular', () => {
+  const postularse = (extra = {}) =>
+    colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+      ...extra,
+    });
+
+  // Resuelve la postulación como lo haría el colectivo y la vuelve a guardar
+  const resolver = async (colaboracion, accion) => {
+    const guardada = await colaboracionService.obtenerColaboracion(colaboracion.id);
+    guardada[accion]();
+    await colaboracionesRepo.save(guardada);
+  };
+
+  test('guarda la postulación pendiente y la recupera con su estado', async () => {
+    const creada = await postularse();
+
+    const guardada = await colaboracionService.obtenerColaboracion(creada.id);
+
+    expect(guardada.estado).toBe(EstadoColaboracion.PENDIENTE);
+    expect(guardada.fechaInicio).toBeNull();
+    expect(guardada.colaboradora.id).toBe(colaboradora.id);
+    expect(guardada.perfil.id).toBe(perfil.id);
+  });
+
+  test('no permite postularse dos veces al mismo perfil', async () => {
+    await postularse();
+
+    await expect(postularse()).rejects.toThrow(PostulacionNoPermitidaError);
+
+    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(1);
+  });
+
+  test('no permite volver a postularse después de un rechazo', async () => {
+    await resolver(await postularse(), 'rechazar');
+
+    await expect(postularse()).rejects.toThrow(PostulacionNoPermitidaError);
+  });
+
+  test('permite volver a postularse después de cancelar', async () => {
+    await resolver(await postularse(), 'cancelar');
+
+    const nueva = await postularse();
+
+    expect(nueva.estado).toBe(EstadoColaboracion.PENDIENTE);
+    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(2);
+  });
+
+  test('no permite postularse con la búsqueda cerrada', async () => {
+    proyecto.cerrarBusqueda();
+    await proyectoService.guardar(proyecto);
+
+    await expect(postularse()).rejects.toThrow(BusquedaCerradaError);
+  });
+
+  test('no permite postularse si no cubre el perfil', async () => {
+    const otraColaboradora = await crearPythonista();
+
+    await expect(postularse({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
+      HabilidadIncompatibleError
+    );
+  });
+
+  test('no permite postularse a un proyecto finalizado', async () => {
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(postularse()).rejects.toThrow(ProyectoFinalizadoError);
   });
 });
 

@@ -8,6 +8,8 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
+import { BusquedaCerradaError } from '../errors/BusquedaCerradaError.js';
+import { PostulacionNoPermitidaError } from '../errors/PostulacionNoPermitidaError.js';
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
@@ -17,12 +19,7 @@ export const obtenerColaboracion = async (id) => {
   return colaboracion;
 };
 
-export const crearColaboracion = async ({
-  proyectoId,
-  perfilId,
-  colaboradoraId,
-  anonima = false,
-}) => {
+const cargarReferencias = async ({ proyectoId, perfilId, colaboradoraId }) => {
   // En secuencia (y no con Promise.all): si no existen ni el proyecto ni la colaboradora,
   // siempre se informa primero el proyecto, sin depender del timing.
   const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
@@ -36,6 +33,70 @@ export const crearColaboracion = async ({
       `No existe el perfil con el id ${perfilId} en el proyecto ${proyectoId}`
     );
   }
+
+  return { proyecto, perfil, colaboradora };
+};
+
+// Un rechazo o una baja anteriores en el proyecto son permanentes. Aparte, no puede haber dos
+// postulaciones en pie para el mismo perfil.
+const exigirQuePuedaPostularse = (anteriores, perfilId) => {
+  const bloqueo = anteriores.find((c) => c.impideNuevasPostulaciones());
+  if (bloqueo) {
+    const motivo =
+      bloqueo.estado === EstadoColaboracion.RECHAZADA ? 'fue rechazada' : 'fue dada de baja';
+    throw new PostulacionNoPermitidaError(
+      `La colaboradora ya no puede postularse a este proyecto: ${motivo} y no puede volver`
+    );
+  }
+
+  if (anteriores.some((c) => c.perfil.id === perfilId && c.estaActiva())) {
+    throw new PostulacionNoPermitidaError(
+      'La colaboradora ya tiene una postulación en curso para este perfil'
+    );
+  }
+};
+
+// La colaboradora se postula para un perfil y queda PENDIENTE de revisión del colectivo
+export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima = false }) => {
+  const { proyecto, perfil, colaboradora } = await cargarReferencias({
+    proyectoId,
+    perfilId,
+    colaboradoraId,
+  });
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(proyecto.id);
+  }
+
+  if (!proyecto.aceptaPostulaciones()) {
+    throw new BusquedaCerradaError(proyecto.id);
+  }
+
+  if (!perfil.esCubiertoPor(colaboradora)) {
+    throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
+  }
+
+  const anteriores = await colaboracionesRepo.findByProyectoYColaboradora(
+    proyecto.id,
+    colaboradora.id
+  );
+  exigirQuePuedaPostularse(anteriores, perfil.id);
+
+  const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
+  return colaboracionesRepo.save(colaboracion);
+};
+
+export const crearColaboracion = async ({
+  proyectoId,
+  perfilId,
+  colaboradoraId,
+  anonima = false,
+}) => {
+  const { proyecto, perfil, colaboradora } = await cargarReferencias({
+    proyectoId,
+    perfilId,
+    colaboradoraId,
+  });
 
   if (proyecto.estaFinalizado()) {
     throw new ProyectoFinalizadoError(proyecto.id);

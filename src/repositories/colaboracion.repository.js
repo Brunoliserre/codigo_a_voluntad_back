@@ -29,6 +29,11 @@ export const findByColaboradora = async (colaboradoraId) => {
   return docs.map(aEntidad);
 };
 
+export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) => {
+  const docs = await ColaboracionModel.find({ proyectoId, colaboradoraId }).populate(POBLAR);
+  return docs.map(aEntidad);
+};
+
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
 
