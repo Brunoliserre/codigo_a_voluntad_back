@@ -1,7 +1,16 @@
 import { describe, expect, test } from '@jest/globals';
 import { crearColaboracionSchema } from '../../src/schemas/colaboracion.schema.js';
 
-const datosColaboracion = (extra = {}) => ({ proyectoId: 1, colaboradoraId: 2, ...extra });
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
+const ID_C = '65f0a1b2-c3d4-4e5f-a607-182930000000';
+
+const datosColaboracion = (extra = {}) => ({
+  proyectoId: ID_A,
+  perfilId: ID_B,
+  colaboradoraId: ID_C,
+  ...extra,
+});
 
 // Devuelve [campo, mensaje] de cada problema, para comparar todos los errores juntos
 const erroresDe = (datos) =>
@@ -10,35 +19,53 @@ const erroresDe = (datos) =>
     .error.issues.map((issue) => [issue.path.join('.'), issue.message]);
 
 describe('crearColaboracionSchema', () => {
-  test('acepta un proyecto y una colaboradora', () => {
-    expect(crearColaboracionSchema.parse(datosColaboracion())).toEqual(datosColaboracion());
+  test('acepta un proyecto, un perfil y una colaboradora', () => {
+    expect(crearColaboracionSchema.parse(datosColaboracion())).toEqual({
+      ...datosColaboracion(),
+      anonima: false,
+    });
   });
 
-  test('falla si falta el proyecto', () => {
-    expect(erroresDe(datosColaboracion({ proyectoId: undefined }))).toEqual([
-      ['proyectoId', 'Es obligatorio'],
+  test('la colaboración no es anónima si no se indica lo contrario', () => {
+    expect(crearColaboracionSchema.parse(datosColaboracion()).anonima).toBe(false);
+  });
+
+  test('acepta que la colaboración sea anónima', () => {
+    expect(crearColaboracionSchema.parse(datosColaboracion({ anonima: true })).anonima).toBe(true);
+  });
+
+  test('falla si anonima no es un booleano', () => {
+    expect(erroresDe(datosColaboracion({ anonima: 'si' }))).toEqual([
+      ['anonima', 'Debe ser verdadero o falso'],
     ]);
   });
 
-  test('falla si falta la colaboradora', () => {
-    expect(erroresDe({ proyectoId: 1 })).toEqual([['colaboradoraId', 'Es obligatorio']]);
-  });
-
-  test('falla si un id no es un número', () => {
-    expect(erroresDe(datosColaboracion({ proyectoId: '1' }))).toEqual([
-      ['proyectoId', 'Debe ser un número'],
+  test.each([
+    ['el proyecto', 'proyectoId'],
+    ['el perfil', 'perfilId'],
+    ['la colaboradora', 'colaboradoraId'],
+  ])('falla si falta %s', (_caso, campo) => {
+    expect(erroresDe(datosColaboracion({ [campo]: undefined }))).toEqual([
+      [campo, 'Es obligatorio'],
     ]);
   });
 
-  test('falla si un id no es un entero mayor a 0', () => {
+  test('falla si un id no es un texto', () => {
     expect(erroresDe(datosColaboracion({ colaboradoraId: 0 }))).toEqual([
-      ['colaboradoraId', 'Debe ser mayor a 0'],
+      ['colaboradoraId', 'Debe ser un texto'],
+    ]);
+  });
+
+  test('falla si un id no tiene formato de UUID', () => {
+    expect(erroresDe(datosColaboracion({ proyectoId: '1' }))).toEqual([
+      ['proyectoId', 'Debe ser un id válido'],
     ]);
   });
 
   test('informa todos los errores juntos, no solo el primero', () => {
     expect(erroresDe({})).toEqual([
       ['proyectoId', 'Es obligatorio'],
+      ['perfilId', 'Es obligatorio'],
       ['colaboradoraId', 'Es obligatorio'],
     ]);
   });

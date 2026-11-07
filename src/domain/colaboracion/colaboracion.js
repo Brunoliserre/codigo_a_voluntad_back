@@ -1,12 +1,19 @@
+import { randomUUID } from 'node:crypto';
+
 export class Colaboracion {
-  constructor({ id = null, proyecto, colaboradora, fechaInicio = new Date() }) {
+  constructor({
+    id = randomUUID(),
+    proyecto,
+    perfil,
+    colaboradora,
+    fechaInicio = new Date(),
+    anonima = false,
+  }) {
     this.id = id;
     this.proyecto = proyecto;
+    this.perfil = perfil;
     this.colaboradora = colaboradora;
     this.fechaInicio = fechaInicio;
-  }
-
-  asignarId(id) {
-    this.id = id;
+    this.anonima = anonima;
   }
 }

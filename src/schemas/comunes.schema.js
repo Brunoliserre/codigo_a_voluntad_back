@@ -16,20 +16,27 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
-// Id de otro recurso (ej: colectivoId): un entero positivo obligatorio.
-export const idRequerido = () =>
-  z
-    .number({
-      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un número'),
-    })
-    .int('Debe ser un número entero')
-    .positive('Debe ser mayor a 0');
+// Fecha opcional en formato ISO 8601 con hora (ej: 2026-10-01T12:00:00Z), como la documenta Swagger.
+// No se usa z.coerce.date() porque convierte null, true o 0 en 1970-01-01 sin dar error.
+const MENSAJE_FECHA = 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z';
+export const fechaOpcional = () =>
+  z.iso
+    .datetime({ offset: true, error: MENSAJE_FECHA })
+    .transform((texto) => new Date(texto))
+    .optional();
 
-// Lista de ids de otros recursos (ej: habilidadIds): enteros positivos y sin repetidos.
-// Los repetidos se rechazan acá porque el service los interpretaría como ids inexistentes.
+// Ids de dominio: UUID generado por la entidad (nunca el _id de Mongo)
+export const idRequerido = () =>
+  z.uuid({
+    error: (issue) => {
+      if (issue.input === undefined) return 'Es obligatorio';
+      return issue.code === 'invalid_type' ? 'Debe ser un texto' : 'Debe ser un id válido';
+    },
+  });
+
 export const listaDeIds = () =>
   z
-    .array(idRequerido(), 'Debe ser una lista')
+    .array(idRequerido(), { error: 'Debe ser una lista' })
     .refine((ids) => new Set(ids).size === ids.length, 'No puede tener ids repetidos');
 
 // Enum construido a partir de las constantes del dominio (ej: TipoColectivo), para tener una única fuente de verdad.
@@ -39,4 +46,43 @@ export const enumDe = (constantes) => {
     error: (issue) =>
       issue.input === undefined ? 'Es obligatorio' : `Debe ser uno de: ${valores.join(', ')}`,
   });
+};
+
+// Lista de códigos de habilidad que llega en la query como un array JSON: ?habilidades=["a","b"].
+// Express la entrega como texto, así que primero se parsea y después se valida como lista.
+export const codigosEnQuery = () =>
+  z
+    .string({ error: 'Debe ser una lista JSON, por ejemplo ["desarrollo_web_react"]' })
+    .transform((texto, ctx) => {
+      try {
+        return JSON.parse(texto);
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Debe ser una lista JSON, por ejemplo ["desarrollo_web_react"]',
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z.array(textoRequerido(), { error: 'Debe ser una lista' }).min(1, 'Debe indicar al menos uno')
+    );
+
+// Paginación de los listados: ?pagina=2&limite=10. En la query todo llega como texto, por eso z.coerce
+// lo convierte a número. Si no se envían, se devuelve la primera página de 10.
+const numeroEnQuery = () =>
+  z.coerce
+    .number({ error: 'Debe ser un número' })
+    .int('Debe ser un número entero')
+    .min(1, 'Debe ser 1 o más');
+
+export const paginacionQuery = {
+  pagina: numeroEnQuery().default(1),
+  limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
+};
+
+export const geoId = () => {
+  return z
+    .string({ error: 'Debe ser un texto' })
+    .regex(/^\d+$/, 'Debe ser un id de localidad válido');
 };

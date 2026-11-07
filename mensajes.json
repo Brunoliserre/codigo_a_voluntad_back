@@ -1,0 +1,12 @@
+// Colección: mensajes
+
+{
+  "_id": "507f1f77bcf86cd799439099",
+  "colectivoId": "507f1f77bcf86cd799433211",
+  "colaboradoraId": "507f1f77bcf86cd799433222",
+  "proyectoId": "507f1f77bcf86cd799439011",
+  "perfilId": "507f1f77bcf86cd799439031",
+  "contenido": "Hola, vimos tu perfil y nos interesaría que colabores con nosotros",
+  "fecha": "2026-04-18T10:00:00Z",
+  "leido": false
+}

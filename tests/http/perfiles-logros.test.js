@@ -1,0 +1,173 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import app from '../../src/app.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
+
+// PATCH de perfiles y logros, GET de un logro y el 409 al quitar un perfil con colaboraciones,
+// recorridos por HTTP: rutas, validación del controller y códigos de estado.
+
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
+
+let servidor;
+let baseUrl;
+let proyecto;
+let habilidad;
+
+beforeAll(async () => {
+  await iniciarMongo();
+  await new Promise((resolver) => {
+    servidor = app.listen(0, resolver);
+  });
+  baseUrl = `http://localhost:${servidor.address().port}`;
+});
+
+afterAll(async () => {
+  await new Promise((resolver) => servidor.close(resolver));
+  await cerrarMongo();
+});
+
+const enviar = async (metodo, ruta, body) => {
+  const respuesta = await fetch(`${baseUrl}${ruta}`, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const texto = await respuesta.text();
+  return { status: respuesta.status, cuerpo: texto ? JSON.parse(texto) : null };
+};
+
+beforeEach(async () => {
+  await limpiarColecciones();
+
+  habilidad = (
+    await enviar('POST', '/habilidades', { titulo: 'Desarrollo Web React', descripcion: 'React' })
+  ).cuerpo;
+  const colectivo = (
+    await enviar('POST', '/colectivos', {
+      nombre: 'Almas Caritativas',
+      descripcion: 'Ayudamos sin pedir nada a cambio',
+      tipoColectivo: 'ONG',
+    })
+  ).cuerpo;
+  proyecto = (
+    await enviar('POST', '/proyectos', {
+      titulo: 'Sitio web institucional',
+      descripcion: 'Necesitamos una web para difundir la causa',
+      colectivoId: colectivo.id,
+      perfiles: [
+        {
+          descripcion: 'Frontend',
+          compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+          modalidades: ['GRATUITA'],
+          habilidadesRequeridasIds: [habilidad.id],
+        },
+      ],
+    })
+  ).cuerpo;
+});
+
+const rutaPerfil = (perfilId = proyecto.perfiles[0].id) =>
+  `/proyectos/${proyecto.id}/perfiles/${perfilId}`;
+
+describe('PATCH /proyectos/:id/perfiles/:perfilId', () => {
+  test('responde 200 con el perfil actualizado', async () => {
+    const { status, cuerpo } = await enviar('PATCH', rutaPerfil(), { descripcion: 'Tester' });
+
+    expect(status).toBe(200);
+    expect(cuerpo.descripcion).toBe('Tester');
+    expect(cuerpo.modalidades).toEqual(['GRATUITA']);
+  });
+
+  test.each([
+    ['sin campos', {}],
+    ['con un campo no declarado', { titulo: 'Otro' }],
+    ['sin habilidades requeridas', { habilidadesRequeridasIds: [] }],
+  ])('responde 400 %s', async (_caso, body) => {
+    expect((await enviar('PATCH', rutaPerfil(), body)).status).toBe(400);
+  });
+
+  test('responde 400 con una habilidad inexistente', async () => {
+    const { status } = await enviar('PATCH', rutaPerfil(), {
+      habilidadesRequeridasIds: [ID_INEXISTENTE],
+    });
+
+    expect(status).toBe(400);
+  });
+
+  test('responde 404 si el perfil no existe', async () => {
+    const { status } = await enviar('PATCH', rutaPerfil(ID_INEXISTENTE), { descripcion: 'Tester' });
+
+    expect(status).toBe(404);
+  });
+
+  test('responde 409 si el proyecto está finalizado', async () => {
+    await enviar('PATCH', `/proyectos/${proyecto.id}`, { estado: 'FINALIZADO' });
+
+    expect((await enviar('PATCH', rutaPerfil(), { descripcion: 'Tester' })).status).toBe(409);
+  });
+});
+
+describe('DELETE /proyectos/:id/perfiles/:perfilId', () => {
+  test('responde 409 si el perfil tiene colaboraciones', async () => {
+    const colaboradora = (
+      await enviar('POST', '/colaboradoras', { nickname: 'devReact', habilidadIds: [habilidad.id] })
+    ).cuerpo;
+    await enviar('POST', '/colaboraciones', {
+      proyectoId: proyecto.id,
+      perfilId: proyecto.perfiles[0].id,
+      colaboradoraId: colaboradora.id,
+    });
+
+    const { status, cuerpo } = await enviar('DELETE', rutaPerfil());
+
+    expect(status).toBe(409);
+    expect(cuerpo.message).toMatch(/colaboraciones/);
+    expect((await enviar('GET', rutaPerfil())).status).toBe(200);
+  });
+
+  test('responde 204 si no tiene colaboraciones', async () => {
+    expect((await enviar('DELETE', rutaPerfil())).status).toBe(204);
+  });
+});
+
+describe('GET y PATCH /proyectos/:id/logros/:logroId', () => {
+  let rutaLogro;
+
+  beforeEach(async () => {
+    const logro = (
+      await enviar('POST', `/proyectos/${proyecto.id}/logros`, {
+        descripcion: 'Primer prototipo',
+        porcentajeConcrecion: 30,
+      })
+    ).cuerpo;
+    rutaLogro = `/proyectos/${proyecto.id}/logros/${logro.id}`;
+  });
+
+  test('GET responde 200 con el logro', async () => {
+    const { status, cuerpo } = await enviar('GET', rutaLogro);
+
+    expect(status).toBe(200);
+    expect(cuerpo.descripcion).toBe('Primer prototipo');
+  });
+
+  test('GET responde 404 si el logro no existe', async () => {
+    const { status } = await enviar('GET', `/proyectos/${proyecto.id}/logros/${ID_INEXISTENTE}`);
+
+    expect(status).toBe(404);
+  });
+
+  test('PATCH responde 200 y actualiza el avance del proyecto', async () => {
+    const { status, cuerpo } = await enviar('PATCH', rutaLogro, { porcentajeConcrecion: 60 });
+
+    expect(status).toBe(200);
+    expect(cuerpo.porcentajeConcrecion).toBe(60);
+    expect(cuerpo.descripcion).toBe('Primer prototipo');
+    expect((await enviar('GET', `/proyectos/${proyecto.id}`)).cuerpo.porcentajeActual).toBe(60);
+  });
+
+  test.each([
+    ['sin campos', {}],
+    ['con un porcentaje mayor a 100', { porcentajeConcrecion: 120 }],
+  ])('PATCH responde 400 %s', async (_caso, body) => {
+    expect((await enviar('PATCH', rutaLogro, body)).status).toBe(400);
+  });
+});

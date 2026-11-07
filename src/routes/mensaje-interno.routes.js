@@ -1,0 +1,149 @@
+import { Router } from 'express';
+import * as mensajeController from '../controllers/mensaje-interno.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+
+// mergeParams: el :id de la colaboradora viene de la ruta padre (/colaboradoras/:id/mensajes)
+const router = Router({ mergeParams: true });
+
+/**
+ * @openapi
+ * /colaboradoras/{id}/mensajes:
+ *   get:
+ *     tags:
+ *     - Mensajes
+ *     summary: Lista la bandeja de mensajes internos de una colaboradora
+ *     description: 'Del más nuevo al más viejo. Devuelve la colección completa: todavía no hay paginación
+ *       (mejora pendiente).'
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - name: leido
+ *       in: query
+ *       required: false
+ *       description: Si se indica, filtra por mensajes leídos (true) o sin leer (false)
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - 'true'
+ *         - 'false'
+ *     responses:
+ *       200:
+ *         description: Mensajes de la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/mensajes_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         description: No existe la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   post:
+ *     tags:
+ *     - Mensajes
+ *     summary: Envía un mensaje interno a una colaboradora
+ *     description: El remitente es el colectivo dueño del proyecto indicado. La colaboradora tiene que
+ *       haber aceptado recibir mensajes internos. Si además aceptó notificaciones externas, el mensaje
+ *       se replica por su medio de contacto preferido y, si ese envío falla, por los demás medios que
+ *       tenga registrados, de a uno. El mensaje interno se guarda aunque fallen todos; el resultado
+ *       queda en envioExterno.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/mensajes_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
+ *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
+ *                 contenido: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *     responses:
+ *       201:
+ *         description: Mensaje enviado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         description: No existe la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: El proyecto está finalizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: El proyecto o el perfil del body no existen, la colaboradora no aceptó recibir
+ *           mensajes internos, o aceptó notificaciones externas pero no tiene medios de contacto registrados
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colaboradoras/{id}/mensajes/{mensajeId}:
+ *   patch:
+ *     tags:
+ *     - Mensajes
+ *     summary: Marca un mensaje como leído
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/mensajeId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/mensajes_leido_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 leido: true
+ *     responses:
+ *       200:
+ *         description: Mensaje marcado como leído
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_respuesta'
+ *       400:
+ *         description: 'Id inválido o body distinto de { "leido": true }'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       404:
+ *         description: No existe el mensaje, o no es de esta colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ */
+router
+  .route('/')
+  .get(mensajeController.listar)
+  .post(mensajeController.enviar)
+  .all(metodoNoPermitido);
+router.route('/:mensajeId').patch(mensajeController.marcarLeido).all(metodoNoPermitido);
+
+export default router;

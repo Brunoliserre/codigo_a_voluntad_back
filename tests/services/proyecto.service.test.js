@@ -1,69 +1,247 @@
 import { jest, beforeEach, describe, expect, test } from '@jest/globals';
-import { z } from 'zod';
-import { errorHandler } from '../../src/middlewares/error-handler.js';
-import { NotFoundError } from '../../src/errors/NotFoundError.js';
 
-const resFalso = () => {
-  const res = {};
-  res.status = jest.fn().mockReturnValue(res);
-  res.json = jest.fn().mockReturnValue(res);
-  return res;
-};
+jest.unstable_mockModule('../../src/repositories/proyecto.repository.js', () => ({
+  findAll: jest.fn(),
+  count: jest.fn(),
+  findById: jest.fn(),
+  save: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
+  existsByPerfil: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
+  obtenerColectivo: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
+  obtenerPorIds: jest.fn(),
+  obtenerPorCodigos: jest.fn(),
+}));
+
+const proyectosRepo = await import('../../src/repositories/proyecto.repository.js');
+const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
+const habilidadService = await import('../../src/services/habilidad.service.js');
+const proyectoService = await import('../../src/services/proyecto.service.js');
+
+const { Proyecto } = await import('../../src/domain/proyecto/proyecto.js');
+const { Perfil } = await import('../../src/domain/perfil/perfil.js');
+const { Logro } = await import('../../src/domain/proyecto/logro.js');
+const { Compromiso } = await import('../../src/domain/compromiso/compromiso.js');
+const { Habilidad } = await import('../../src/domain/habilidad/habilidad.js');
+const { Estado } = await import('../../src/domain/proyecto/estado.js');
+
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
+const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
+const { PerfilConColaboracionesError } =
+  await import('../../src/errors/PerfilConColaboracionesError.js');
+
+const PROYECTO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
+const PERFIL_ID = '507f191e-810c-4197-a29d-e860ea000000';
+const LOGRO_ID = '65f0a1b2-c3d4-4e5f-a607-182930000000';
+const OTRO_ID = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
+
+const react = new Habilidad({ id: 'h1', titulo: 'React', codigo: 'desarrollo_web_react' });
+const node = new Habilidad({ id: 'h2', titulo: 'Node', codigo: 'desarrollo_node' });
+const python = new Habilidad({ id: 'h3', titulo: 'Python', codigo: 'desarrollo_python' });
+
+const crearPerfil = () =>
+  new Perfil({
+    id: PERFIL_ID,
+    descripcion: 'Frontend',
+    compromiso: new Compromiso({ unidad: 'HORAS_SEMANALES', cantidad: 10 }),
+    modalidades: ['GRATUITA'],
+    habilidadesRequeridas: [react],
+    habilidadesOpcionales: [node],
+  });
+
+const crearLogro = () =>
+  new Logro({
+    id: LOGRO_ID,
+    descripcion: 'Primer prototipo',
+    porcentajeConcrecion: 30,
+    fecha: new Date('2026-09-14T12:00:00.000Z'),
+  });
+
+const crearProyecto = ({ estado = Estado.ACTIVO } = {}) =>
+  new Proyecto({
+    id: PROYECTO_ID,
+    titulo: 'Sistema de turnos',
+    descripcion: 'Para el centro de salud',
+    estado,
+    perfiles: [crearPerfil()],
+    logros: [crearLogro()],
+  });
+
+let proyecto;
 
 beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.clearAllMocks();
+  proyecto = crearProyecto();
+  proyectosRepo.findById.mockResolvedValue(proyecto);
+  proyectosRepo.save.mockImplementation(async (p) => p);
+  colaboracionesRepo.existsByPerfil.mockResolvedValue(false);
 });
 
-describe('errorHandler', () => {
-  test('un ZodError responde 400 con el detalle de los errores', () => {
-    const res = resFalso();
-    const { error } = z.strictObject({ titulo: z.string() }).safeParse({});
+describe('actualizarPerfil', () => {
+  test('cambia solo los campos enviados y guarda el proyecto', async () => {
+    const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+      descripcion: 'Tester',
+    });
 
-    errorHandler(error, {}, res, jest.fn());
-
-    expect(res.status).toHaveBeenCalledWith(400);
-    const cuerpo = res.json.mock.calls[0][0];
-    expect(cuerpo.status).toBe('fail');
-    expect(Array.isArray(cuerpo.errores)).toBe(true);
-    expect(cuerpo.errores.length).toBeGreaterThan(0);
+    expect(perfil.descripcion).toBe('Tester');
+    expect(perfil.modalidades).toEqual(['GRATUITA']);
+    expect(perfil.habilidadesRequeridas).toEqual([react]);
+    expect(perfil.habilidadesOpcionales).toEqual([node]);
+    expect(proyectosRepo.save).toHaveBeenCalledWith(proyecto);
   });
 
-  test('un AppError responde con su propio status code', () => {
-    const res = resFalso();
+  test('reemplaza el compromiso por una entidad nueva', async () => {
+    const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+      compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 5 },
+    });
 
-    errorHandler(new NotFoundError('No existe el proyecto con el id 99'), {}, res, jest.fn());
-
-    expect(res.status).toHaveBeenCalledWith(404);
-    const cuerpo = res.json.mock.calls[0][0];
-    expect(cuerpo.status).toBe('fail');
-    expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
-    expect(cuerpo.timestamp).toBeDefined();
+    expect(perfil.compromiso).toBeInstanceOf(Compromiso);
+    expect(perfil.compromiso).toEqual({ unidad: 'HORAS_MENSUALES', cantidad: 5 });
   });
 
-  test('un error HTTP de librería usa su status', () => {
-    const res = resFalso();
-    const error = Object.assign(new SyntaxError('JSON malformado'), { status: 400 });
+  test('busca las habilidades enviadas y las reemplaza', async () => {
+    habilidadService.obtenerPorIds.mockResolvedValueOnce([python]).mockResolvedValueOnce([]);
 
-    errorHandler(error, {}, res, jest.fn());
+    const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+      habilidadesRequeridasIds: ['h3'],
+      habilidadesOpcionalesIds: [],
+    });
 
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(habilidadService.obtenerPorIds).toHaveBeenNthCalledWith(1, ['h3']);
+    expect(habilidadService.obtenerPorIds).toHaveBeenNthCalledWith(2, []);
+    expect(perfil.habilidadesRequeridas).toEqual([python]);
+    expect(perfil.habilidadesOpcionales).toEqual([]);
   });
 
-  test('un error inesperado responde 500 sin revelar detalles', () => {
-    const res = resFalso();
+  test('no busca habilidades si no se enviaron', async () => {
+    await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+      modalidades: ['CON_INCENTIVO'],
+    });
 
-    errorHandler(new TypeError('Cannot read properties of undefined'), {}, res, jest.fn());
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    const cuerpo = res.json.mock.calls[0][0];
-    expect(cuerpo.status).toBe('error');
-    expect(cuerpo.message).not.toMatch(/Cannot read properties/);
-    expect(cuerpo.stack).toBeUndefined();
+    expect(habilidadService.obtenerPorIds).not.toHaveBeenCalled();
   });
 
-  test('loguea los errores inesperados', () => {
-    errorHandler(new Error('algo raro'), {}, resFalso(), jest.fn());
+  test('si una habilidad no existe falla sin guardar', async () => {
+    habilidadService.obtenerPorIds.mockRejectedValue(new DatosInvalidosError('No existen'));
 
-    expect(console.error).toHaveBeenCalled();
+    await expect(
+      proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+        habilidadesRequeridasIds: [OTRO_ID],
+      })
+    ).rejects.toThrow(DatosInvalidosError);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('falla con NotFoundError si el proyecto no existe', async () => {
+    proyectosRepo.findById.mockResolvedValue(null);
+
+    await expect(
+      proyectoService.actualizarPerfil(OTRO_ID, PERFIL_ID, { descripcion: 'Tester' })
+    ).rejects.toThrow(NotFoundError);
+  });
+
+  test('falla con NotFoundError si el perfil no es del proyecto', async () => {
+    await expect(
+      proyectoService.actualizarPerfil(PROYECTO_ID, OTRO_ID, { descripcion: 'Tester' })
+    ).rejects.toThrow(NotFoundError);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('falla con ProyectoFinalizadoError si el proyecto está finalizado', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+
+    await expect(
+      proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, { descripcion: 'Tester' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('quitarPerfil', () => {
+  test('quita el perfil si no tiene colaboraciones', async () => {
+    await proyectoService.quitarPerfil(PROYECTO_ID, PERFIL_ID);
+
+    expect(colaboracionesRepo.existsByPerfil).toHaveBeenCalledWith(PROYECTO_ID, PERFIL_ID);
+    expect(proyecto.perfiles).toEqual([]);
+    expect(proyectosRepo.save).toHaveBeenCalledWith(proyecto);
+  });
+
+  test('falla con PerfilConColaboracionesError si tiene colaboraciones, sin guardar', async () => {
+    colaboracionesRepo.existsByPerfil.mockResolvedValue(true);
+
+    await expect(proyectoService.quitarPerfil(PROYECTO_ID, PERFIL_ID)).rejects.toThrow(
+      PerfilConColaboracionesError
+    );
+    expect(proyecto.perfiles).toHaveLength(1);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('falla con NotFoundError si el perfil no existe, sin consultar colaboraciones', async () => {
+    await expect(proyectoService.quitarPerfil(PROYECTO_ID, OTRO_ID)).rejects.toThrow(NotFoundError);
+    expect(colaboracionesRepo.existsByPerfil).not.toHaveBeenCalled();
+  });
+});
+
+describe('obtenerLogro', () => {
+  test('devuelve el logro del proyecto', async () => {
+    const logro = await proyectoService.obtenerLogro(PROYECTO_ID, LOGRO_ID);
+
+    expect(logro.descripcion).toBe('Primer prototipo');
+  });
+
+  test('falla con NotFoundError si el logro no es del proyecto', async () => {
+    await expect(proyectoService.obtenerLogro(PROYECTO_ID, OTRO_ID)).rejects.toThrow(NotFoundError);
+  });
+
+  test('falla con NotFoundError si el proyecto no existe', async () => {
+    proyectosRepo.findById.mockResolvedValue(null);
+
+    await expect(proyectoService.obtenerLogro(OTRO_ID, LOGRO_ID)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('actualizarLogro', () => {
+  test('cambia solo los campos enviados y guarda el proyecto', async () => {
+    const logro = await proyectoService.actualizarLogro(PROYECTO_ID, LOGRO_ID, {
+      porcentajeConcrecion: 60,
+    });
+
+    expect(logro.porcentajeConcrecion).toBe(60);
+    expect(logro.descripcion).toBe('Primer prototipo');
+    expect(logro.fecha).toEqual(new Date('2026-09-14T12:00:00.000Z'));
+    expect(proyectosRepo.save).toHaveBeenCalledWith(proyecto);
+  });
+
+  test('el avance del proyecto refleja el porcentaje actualizado', async () => {
+    await proyectoService.actualizarLogro(PROYECTO_ID, LOGRO_ID, { porcentajeConcrecion: 80 });
+
+    expect(proyecto.porcentajeActual()).toBe(80);
+  });
+
+  test('cambia la descripción y la fecha', async () => {
+    const fecha = new Date('2026-10-01T00:00:00.000Z');
+
+    const logro = await proyectoService.actualizarLogro(PROYECTO_ID, LOGRO_ID, {
+      descripcion: 'Prototipo validado',
+      fecha,
+    });
+
+    expect(logro.descripcion).toBe('Prototipo validado');
+    expect(logro.fecha).toBe(fecha);
+  });
+
+  test('falla con NotFoundError si el logro no existe, sin guardar', async () => {
+    await expect(
+      proyectoService.actualizarLogro(PROYECTO_ID, OTRO_ID, { porcentajeConcrecion: 60 })
+    ).rejects.toThrow(NotFoundError);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
   });
 });

@@ -6,10 +6,18 @@ const options = {
     info: {
       title: 'Código a Voluntad',
       description:
-        'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo.',
-      version: '1.0.0',
+        'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
+        'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
+        'Los listados de colaboradoras y proyectos se paginan con pagina y limite; el resto devuelve la colección completa.',
+      version: '2.0.0',
     },
-    servers: [{ url: 'http://localhost:3000', description: 'Entorno local' }],
+    servers: [
+  {
+    url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com',
+    description: 'Producción (Render)',
+  },
+  { url: 'http://localhost:3000', description: 'Entorno local' },
+],
     tags: [
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
@@ -21,7 +29,13 @@ const options = {
         name: 'Colaboradoras',
         description: 'Personas del ámbito del desarrollo que ofrecen sus conocimientos',
       },
+      { name: 'Perfiles', description: 'Perfiles requeridos por un proyecto' },
+      { name: 'Logros', description: 'Hitos de avance cargados en un proyecto' },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
+      {
+        name: 'Mensajes',
+        description: 'Mensajes internos de los colectivos a colaboradoras que aceptaron recibirlos',
+      },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],
   },

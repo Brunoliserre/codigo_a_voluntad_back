@@ -1,20 +1,32 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as proyectoService from '../../src/services/proyecto.service.js';
 import * as colectivoService from '../../src/services/colectivo.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as proyectosRepo from '../../src/repositories/proyecto.repository.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
+import * as colaboradoraService from '../../src/services/colaboradora.service.js';
+import * as colaboracionService from '../../src/services/colaboracion.service.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
+import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
+import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
+
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 let colectivo;
+let react;
+
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
 
 beforeEach(async () => {
-  proyectosRepo._reset();
-  colectivosRepo._reset();
-  habilidadesRepo._reset();
+  await limpiarColecciones();
+
+  react = await habilidadService.crearHabilidad({
+    titulo: 'Desarrollo Web React',
+    descripcion: 'React',
+  });
 
   colectivo = await colectivoService.crearColectivo({
     nombre: 'Almas Caritativas',
@@ -23,12 +35,20 @@ beforeEach(async () => {
   });
 });
 
+const datosPerfil = (extra = {}) => ({
+  descripcion: 'Desarrollo del frontend',
+  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+  modalidades: ['GRATUITA'],
+  habilidadesRequeridasIds: [react.id],
+  habilidadesOpcionalesIds: [],
+  ...extra,
+});
+
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-  modalidades: ['GRATUITA'],
   colectivoId: colectivo.id,
+  perfiles: [datosPerfil()],
   ...extra,
 });
 
@@ -36,50 +56,49 @@ describe('crearProyecto', () => {
   test('crea un proyecto con los datos indicados', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(proyecto.id).toBe(1);
+    expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(proyecto.titulo).toBe('Sitio web institucional');
     expect(proyecto.estado).toBe(Estado.ACTIVO);
     expect(proyecto.colectivoId).toBe(colectivo.id);
   });
 
-  test('carga el proyecto en el colectivo', async () => {
+  test('un proyecto nuevo arranca sin logros y con cero por ciento de avance', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(colectivo.proyectos).toEqual([proyecto]);
+    expect(proyecto.logros).toEqual([]);
+    expect(proyecto.porcentajeActual()).toBe(0);
   });
 
-  test('asocia las habilidades indicadas por id', async () => {
-    const react = await habilidadService.crearHabilidad({
-      titulo: 'Desarrollo Web React',
-      descripcion: 'React',
-    });
+  test('crea los perfiles con sus habilidades requeridas', async () => {
+    const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    const proyecto = await proyectoService.crearProyecto(
-      datosProyecto({ habilidadIds: [react.id] })
-    );
-
-    expect(proyecto.habilidades).toEqual([react]);
+    expect(proyecto.perfiles).toHaveLength(1);
+    expect(proyecto.perfiles[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(proyecto.perfiles[0].habilidadesRequeridas).toEqual([react]);
   });
 
   test('falla si el colectivo no existe', async () => {
-    await expect(proyectoService.crearProyecto(datosProyecto({ colectivoId: 99 }))).rejects.toThrow(
-      NotFoundError
-    );
+    await expect(
+      proyectoService.crearProyecto(datosProyecto({ colectivoId: ID_INEXISTENTE }))
+    ).rejects.toThrow(ReferenciaInexistenteError);
   });
 
-  test('si no existen ni el colectivo ni las habilidades, informa primero el colectivo', async () => {
-    await expect(
-      proyectoService.crearProyecto(datosProyecto({ colectivoId: 99, habilidadIds: [99] }))
-    ).rejects.toThrow(NotFoundError);
+  test('falla si una habilidad de un perfil no existe', async () => {
+    const datos = datosProyecto({
+      perfiles: [datosPerfil({ habilidadesRequeridasIds: [ID_INEXISTENTE] })],
+    });
+
+    await expect(proyectoService.crearProyecto(datos)).rejects.toThrow();
   });
 });
 
 describe('finalizarProyecto', () => {
   test('marca el proyecto como finalizado', async () => {
-    const proyecto = await proyectoService.crearProyecto(datosProyecto());
+    const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    await proyectoService.finalizarProyecto(proyecto.id);
+    await proyectoService.finalizarProyecto(creado.id);
 
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
     expect(proyecto.estaFinalizado()).toBe(true);
   });
 
@@ -93,7 +112,7 @@ describe('finalizarProyecto', () => {
   });
 
   test('lanza NotFoundError si el proyecto no existe', async () => {
-    await expect(proyectoService.finalizarProyecto(99)).rejects.toThrow(NotFoundError);
+    await expect(proyectoService.finalizarProyecto(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -101,25 +120,275 @@ describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(await proyectoService.obtenerProyecto(creado.id)).toBe(creado);
+    expect((await proyectoService.obtenerProyecto(creado.id)).id).toBe(creado.id);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(proyectoService.obtenerProyecto(99)).rejects.toThrow(NotFoundError);
+    await expect(proyectoService.obtenerProyecto(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 
 describe('listarProyectos', () => {
   test('devuelve lista vacía cuando no hay ninguno', async () => {
-    expect(await proyectoService.listarProyectos()).toEqual([]);
+    expect(await proyectoService.listarProyectos()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve todos los proyectos creados', async () => {
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Uno' }));
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Dos' }));
 
-    const proyectos = await proyectoService.listarProyectos();
+    const { resultados: proyectos, total } = await proyectoService.listarProyectos();
 
-    expect(proyectos.map((p) => p.titulo)).toEqual(['Uno', 'Dos']);
+    expect(proyectos).toHaveLength(2);
+    expect(total).toBe(2);
+    expect(proyectos.map((proyecto) => proyecto.titulo).sort()).toEqual(['Dos', 'Uno']);
+  });
+
+  describe('filtrando por habilidades y estado', () => {
+    beforeEach(async () => {
+      const python = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Python',
+        descripcion: 'Python',
+      });
+      await proyectoService.crearProyecto(datosProyecto({ titulo: 'Con React' }));
+      await proyectoService.crearProyecto(
+        datosProyecto({
+          titulo: 'Con Python',
+          perfiles: [datosPerfil({ habilidadesRequeridasIds: [python.id] })],
+        })
+      );
+      const finalizado = await proyectoService.crearProyecto(
+        datosProyecto({ titulo: 'Con React finalizado' })
+      );
+      await proyectoService.finalizarProyecto(finalizado.id);
+    });
+
+    const titulos = async (filtros) =>
+      (await proyectoService.listarProyectos(filtros)).resultados.map((p) => p.titulo).sort();
+
+    test('devuelve los que requieren alguna de las habilidades', async () => {
+      expect(await titulos({ habilidades: ['desarrollo_web_react'] })).toEqual([
+        'Con React',
+        'Con React finalizado',
+      ]);
+    });
+
+    test('combinado con el estado deja afuera los finalizados', async () => {
+      expect(
+        await titulos({ habilidades: ['desarrollo_web_react'], estado: Estado.ACTIVO })
+      ).toEqual(['Con React']);
+    });
+
+    test('solo por estado', async () => {
+      expect(await titulos({ estado: Estado.FINALIZADO })).toEqual(['Con React finalizado']);
+    });
+
+    test('un código inexistente no coincide con nada', async () => {
+      expect(await titulos({ habilidades: ['no_existe'] })).toEqual([]);
+    });
+
+    test('pagina los resultados en el orden en que se crearon', async () => {
+      const pagina = async (numero) =>
+        (await proyectoService.listarProyectos({ pagina: numero, limite: 2 })).resultados.map(
+          (p) => p.titulo
+        );
+
+      expect(await pagina(1)).toEqual(['Con React', 'Con Python']);
+      expect(await pagina(2)).toEqual(['Con React finalizado']);
+      expect(await pagina(3)).toEqual([]);
+    });
+
+    test('el total cuenta todos los que cumplen el filtro, no solo los de la página', async () => {
+      const todos = await proyectoService.listarProyectos({ limite: 2 });
+      const activos = await proyectoService.listarProyectos({ estado: Estado.ACTIVO, limite: 1 });
+
+      expect(todos.total).toBe(3);
+      expect(activos.resultados).toHaveLength(1);
+      expect(activos.total).toBe(2);
+    });
+  });
+});
+
+describe('actualizarPerfil', () => {
+  test('persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, {
+      descripcion: 'Tester',
+      compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 3 },
+    });
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.id).toBe(perfilId);
+    expect(perfil.descripcion).toBe('Tester');
+    expect(perfil.compromiso).toEqual({ unidad: 'HORAS_MENSUALES', cantidad: 3 });
+    expect(perfil.modalidades).toEqual(['GRATUITA']);
+    expect(perfil.habilidadesRequeridas).toEqual([react]);
+  });
+
+  test('reemplaza las habilidades requeridas', async () => {
+    const python = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Python',
+      descripcion: 'Python',
+    });
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, {
+      habilidadesRequeridasIds: [python.id],
+    });
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.habilidadesRequeridas).toEqual([python]);
+  });
+
+  test('no toca los demás perfiles del proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+
+    await proyectoService.actualizarPerfil(creado.id, creado.perfiles[0].id, {
+      descripcion: 'Tester',
+    });
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.descripcion)).toEqual(['Tester', 'Backend']);
+  });
+
+  test('con una habilidad inexistente falla y no cambia nada', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, perfilId, {
+        descripcion: 'Tester',
+        habilidadesRequeridasIds: [ID_INEXISTENTE],
+      })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    const perfil = await proyectoService.obtenerPerfil(creado.id, perfilId);
+    expect(perfil.descripcion).toBe('Desarrollo del frontend');
+  });
+
+  test('falla si el proyecto está finalizado', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    await proyectoService.finalizarProyecto(creado.id);
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, creado.perfiles[0].id, { descripcion: 'Tester' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('lanza NotFoundError si el perfil no existe en el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, ID_INEXISTENTE, { descripcion: 'Tester' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('quitarPerfil', () => {
+  test('quita un perfil sin colaboraciones', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+
+    await proyectoService.quitarPerfil(creado.id, creado.perfiles[0].id);
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.descripcion)).toEqual(['Backend']);
+  });
+
+  test('falla si el perfil tiene colaboraciones y lo deja en el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const perfilId = creado.perfiles[0].id;
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'devReact',
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.crearColaboracion({
+      proyectoId: creado.id,
+      perfilId,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await expect(proyectoService.quitarPerfil(creado.id, perfilId)).rejects.toThrow(
+      PerfilConColaboracionesError
+    );
+    expect((await proyectoService.listarPerfiles(creado.id)).map((p) => p.id)).toEqual([perfilId]);
+  });
+
+  test('las colaboraciones de otro perfil no impiden quitarlo', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+    const [conColaboracion, sinColaboracion] = creado.perfiles;
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'devReact',
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.crearColaboracion({
+      proyectoId: creado.id,
+      perfilId: conColaboracion.id,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await proyectoService.quitarPerfil(creado.id, sinColaboracion.id);
+
+    const perfiles = await proyectoService.listarPerfiles(creado.id);
+    expect(perfiles.map((p) => p.id)).toEqual([conColaboracion.id]);
+  });
+});
+
+describe('logros', () => {
+  test('obtenerLogro devuelve el logro cargado', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const cargado = await proyectoService.agregarLogro(creado.id, {
+      descripcion: 'Primer prototipo',
+      porcentajeConcrecion: 30,
+    });
+
+    const logro = await proyectoService.obtenerLogro(creado.id, cargado.id);
+
+    expect(logro.descripcion).toBe('Primer prototipo');
+    expect(logro.porcentajeConcrecion).toBe(30);
+  });
+
+  test('obtenerLogro lanza NotFoundError si el logro no existe', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(proyectoService.obtenerLogro(creado.id, ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
+  });
+
+  test('actualizarLogro persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const cargado = await proyectoService.agregarLogro(creado.id, {
+      descripcion: 'Primer prototipo',
+      porcentajeConcrecion: 30,
+    });
+
+    await proyectoService.actualizarLogro(creado.id, cargado.id, { porcentajeConcrecion: 55 });
+
+    const logro = await proyectoService.obtenerLogro(creado.id, cargado.id);
+    expect(logro.porcentajeConcrecion).toBe(55);
+    expect(logro.descripcion).toBe('Primer prototipo');
+    expect((await proyectoService.obtenerProyecto(creado.id)).porcentajeActual()).toBe(55);
+  });
+
+  test('actualizarLogro lanza NotFoundError si el logro no existe', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await expect(
+      proyectoService.actualizarLogro(creado.id, ID_INEXISTENTE, { porcentajeConcrecion: 55 })
+    ).rejects.toThrow(NotFoundError);
   });
 });

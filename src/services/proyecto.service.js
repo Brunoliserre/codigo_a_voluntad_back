@@ -1,58 +1,247 @@
 import * as proyectosRepo from '../repositories/proyecto.repository.js';
+// El repositorio y no colaboracion.service: ese service ya importa a este, y se armaría un ciclo
+import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
 import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
+import { comoReferencia } from './referencia.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
+import { Perfil } from '../domain/perfil/perfil.js';
 import { Compromiso } from '../domain/compromiso/compromiso.js';
+import { Logro } from '../domain/proyecto/logro.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
+import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 
-export const listarProyectos = () => proyectosRepo.findAll();
+const perfilDe = (proyecto, perfilId) => {
+  const perfil = proyecto.buscarPerfil(perfilId);
+  if (!perfil) {
+    throw new NotFoundError(
+      `No existe el perfil con el id ${perfilId} en el proyecto ${proyecto.id}`
+    );
+  }
+  return perfil;
+};
 
-export const obtenerProyecto = (id) =>
-  proyectosRepo.findById(id).then((proyecto) => {
-    if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
-    return proyecto;
-  });
+const logroDe = (proyecto, logroId) => {
+  const logro = proyecto.buscarLogro(logroId);
+  if (!logro) {
+    throw new NotFoundError(
+      `No existe el logro con el id ${logroId} en el proyecto ${proyecto.id}`
+    );
+  }
+  return logro;
+};
 
-export const crearProyecto = ({
-  titulo,
+const construirPerfil = async ({
   descripcion,
   compromiso,
   modalidades = [],
-  habilidadIds = [],
+  habilidadesRequeridasIds = [],
+  habilidadesOpcionalesIds = [],
+}) => {
+  const habilidadesRequeridas = await habilidadService.obtenerPorIds(habilidadesRequeridasIds);
+  const habilidadesOpcionales = await habilidadService.obtenerPorIds(habilidadesOpcionalesIds);
+
+  return new Perfil({
+    descripcion,
+    compromiso: new Compromiso(compromiso), // ← acá, y solo acá
+    modalidades,
+    habilidadesRequeridas,
+    habilidadesOpcionales,
+  });
+};
+
+// Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
+export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite = 10 } = {}) => {
+  const filtros = { estado };
+  if (habilidades) {
+    const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
+    filtros.habilidadIds = encontradas.map((h) => h.id);
+  }
+
+  const [resultados, total] = await Promise.all([
+    proyectosRepo.findAll({ ...filtros, pagina, limite }),
+    proyectosRepo.count(filtros),
+  ]);
+  return { resultados, pagina, limite, total };
+};
+
+export const obtenerProyecto = async (id) => {
+  const proyecto = await proyectosRepo.findById(id);
+  if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
+  return proyecto;
+};
+
+export const crearProyecto = async ({
+  titulo,
+  descripcion,
+  perfiles = [],
+  enlaceSistema = null,
+  enlaceCodigoFuente = null,
   colectivoId,
-}) =>
-  // Se encadena en secuencia (y no con Promise.all) para que, si fallan las dos búsquedas,
-  // siempre se informe primero el colectivo: con Promise.all el error dependería del timing.
-  colectivoService.obtenerColectivo(colectivoId).then((colectivo) =>
-    habilidadService.obtenerPorIds(habilidadIds).then((habilidades) => {
-      const proyecto = new Proyecto({
-        titulo,
-        descripcion,
-        compromiso: new Compromiso(compromiso),
-        modalidades,
-        habilidades,
-        colectivoId: colectivo.id,
-      });
+}) => {
+  const colectivo = await comoReferencia(() => colectivoService.obtenerColectivo(colectivoId));
 
-      return proyectosRepo
-        .save(proyecto)
-        .then(() => {
-          colectivo.cargarProyecto(proyecto);
-          return colectivoService.guardar(colectivo);
-        })
-        .then(() => proyecto);
-    })
-  );
+  const perfilesConstruidos = [];
+  for (const datosPerfil of perfiles) {
+    perfilesConstruidos.push(await construirPerfil(datosPerfil));
+  }
 
-export const finalizarProyecto = (id) =>
-  obtenerProyecto(id).then((proyecto) => {
-    if (proyecto.estaFinalizado()) {
-      throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
-    }
-
-    proyecto.finalizar();
-    return proyectosRepo.save(proyecto);
+  const proyecto = new Proyecto({
+    titulo,
+    descripcion,
+    perfiles: perfilesConstruidos,
+    enlaceSistema,
+    enlaceCodigoFuente,
+    colectivoId: colectivo.id,
   });
 
-export const guardar = (proyecto) => proyectosRepo.save(proyecto);
+  return proyectosRepo.save(proyecto);
+};
+
+export const finalizarProyecto = async (id) => {
+  const proyecto = await obtenerProyecto(id);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
+  }
+
+  proyecto.finalizar();
+  return proyectosRepo.save(proyecto);
+};
+
+// --- Perfiles ---
+
+export const agregarPerfil = async (proyectoId, datosPerfil) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(proyectoId);
+  }
+
+  const perfil = await construirPerfil(datosPerfil);
+  proyecto.cargarPerfil(perfil);
+  await proyectosRepo.save(proyecto);
+
+  return perfil;
+};
+
+export const obtenerPerfil = async (proyectoId, perfilId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  return perfilDe(proyecto, perfilId);
+};
+
+// Aplica solo los campos enviados sobre el perfil guardado. Si algo falla (una habilidad inexistente),
+// se lanza antes del save y el proyecto guardado no cambia.
+export const actualizarPerfil = async (
+  proyectoId,
+  perfilId,
+  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds }
+) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  const perfil = perfilDe(proyecto, perfilId);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(
+      proyectoId,
+      `El proyecto con el id ${proyectoId} está finalizado y no admite cambios en sus perfiles`
+    );
+  }
+
+  if (descripcion !== undefined) {
+    perfil.cambiarDescripcion(descripcion);
+  }
+  if (compromiso !== undefined) {
+    perfil.cambiarCompromiso(new Compromiso(compromiso));
+  }
+  if (modalidades !== undefined) {
+    perfil.cambiarModalidades(modalidades);
+  }
+  if (habilidadesRequeridasIds !== undefined) {
+    perfil.cambiarHabilidadesRequeridas(
+      await habilidadService.obtenerPorIds(habilidadesRequeridasIds)
+    );
+  }
+  if (habilidadesOpcionalesIds !== undefined) {
+    perfil.cambiarHabilidadesOpcionales(
+      await habilidadService.obtenerPorIds(habilidadesOpcionalesIds)
+    );
+  }
+
+  await proyectosRepo.save(proyecto);
+  return perfil;
+};
+
+// Un perfil con colaboraciones no se puede quitar: las colaboraciones quedarían apuntando a un perfil
+// que ya no existe.
+export const quitarPerfil = async (proyectoId, perfilId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  perfilDe(proyecto, perfilId);
+
+  if (await colaboracionesRepo.existsByPerfil(proyectoId, perfilId)) {
+    throw new PerfilConColaboracionesError(perfilId);
+  }
+
+  proyecto.quitarPerfil(perfilId);
+  await proyectosRepo.save(proyecto);
+};
+
+export const listarPerfiles = async (proyectoId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  return proyecto.perfiles;
+};
+
+// --- Logros ---
+
+export const agregarLogro = async (proyectoId, { descripcion, porcentajeConcrecion, fecha }) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+
+  const logro = new Logro({ descripcion, porcentajeConcrecion, fecha });
+  proyecto.cargarLogro(logro);
+  await proyectosRepo.save(proyecto);
+
+  return logro;
+};
+
+export const listarLogros = async (proyectoId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  return proyecto.logros;
+};
+
+export const obtenerLogro = async (proyectoId, logroId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  return logroDe(proyecto, logroId);
+};
+
+// Igual que agregarLogro, no valida que el proyecto esté activo
+export const actualizarLogro = async (
+  proyectoId,
+  logroId,
+  { descripcion, porcentajeConcrecion, fecha }
+) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  const logro = logroDe(proyecto, logroId);
+
+  if (descripcion !== undefined) {
+    logro.cambiarDescripcion(descripcion);
+  }
+  if (porcentajeConcrecion !== undefined) {
+    logro.cambiarPorcentajeConcrecion(porcentajeConcrecion);
+  }
+  if (fecha !== undefined) {
+    logro.cambiarFecha(fecha);
+  }
+
+  await proyectosRepo.save(proyecto);
+  return logro;
+};
+
+export const quitarLogro = async (proyectoId, logroId) => {
+  const proyecto = await obtenerProyecto(proyectoId);
+  logroDe(proyecto, logroId);
+
+  proyecto.quitarLogro(logroId);
+  await proyectosRepo.save(proyecto);
+};
+
+export const guardar = async (proyecto) => proyectosRepo.save(proyecto);

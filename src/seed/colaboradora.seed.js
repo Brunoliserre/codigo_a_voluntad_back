@@ -1,17 +1,41 @@
-import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
-import { habilidadesSeed } from './habilidad.seed.js';
+import * as colaboradoraService from '../services/colaboradora.service.js';
 
-export const colaboradorasSeed = [
-  new Colaboradora({
-    id: 1,
+export const seedColaboradoras = async ({ react, node, python }) => {
+  // Acepta mensajes internos y notificaciones externas, con WhatsApp como medio preferido
+  const devAnonima = await colaboradoraService.crearColaboradora({
     nickname: 'devAnonima',
-    datoContacto: 'dev@mail.com',
-    habilidades: [habilidadesSeed[0]],
-  }),
-  new Colaboradora({
-    id: 2,
-    nickname: 'devSinMatch',
-    datoContacto: 'devsinmatch@mail.com',
-    habilidades: [habilidadesSeed[1]],
-  }),
-];
+    presentacion: 'Frontend con ganas de colaborar',
+    mediosDeContacto: [
+      { tipo: 'EMAIL', valor: 'dev@mail.com' },
+      { tipo: 'WHATSAPP', valor: '+5491155550101' },
+    ],
+    aceptaMensajesInternos: true,
+    aceptaNotificacionesExternas: true,
+    medioPreferido: 'WHATSAPP',
+    habilidadIds: [react.id],
+  });
+
+  // No acepta nada: sirve para mostrar el rechazo 422 al enviarle un mensaje
+  const devSinMatch = await colaboradoraService.crearColaboradora({
+    nombre: 'Ana',
+    apellido: 'Pérez',
+    presentacion: 'Backend con ganas de colaborar',
+    pronombres: [{ pronombre: 'ELLA' }],
+    mediosDeContacto: [
+      { tipo: 'EMAIL', valor: 'ana@mail.com' },
+      { tipo: 'WHATSAPP', valor: '+5491123324212' },
+    ],
+    habilidadIds: [python.id],
+  });
+
+  // Acepta mensajes internos pero no notificaciones externas: no hay réplica por otro medio
+  const devSoloInterna = await colaboradoraService.crearColaboradora({
+    nickname: 'devSoloInterna',
+    presentacion: 'Backend, prefiere que la contacten solo dentro de la plataforma',
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'solointerna@mail.com' }],
+    aceptaMensajesInternos: true,
+    habilidadIds: [node.id],
+  });
+
+  return { devAnonima, devSinMatch, devSoloInterna };
+};

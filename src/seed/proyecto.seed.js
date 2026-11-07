@@ -1,27 +1,73 @@
-import { Proyecto } from '../domain/proyecto/proyecto.js';
-import { Compromiso } from '../domain/compromiso/compromiso.js';
-import { Estado } from '../domain/proyecto/estado.js';
-import { habilidadesSeed } from './habilidad.seed.js';
-import { colectivosSeed } from './colectivo.seed.js';
+import * as proyectoService from '../services/proyecto.service.js';
 
-export const proyectosSeed = [
-  new Proyecto({
-    id: 1,
+export const seedProyectos = async ({ react, node, python }, { comedor, almas }) => {
+  const web = await proyectoService.crearProyecto({
     titulo: 'Sitio web institucional',
-    descripcion: 'Necesitamos una web para la ONG',
-    compromiso: new Compromiso({ unidad: 'HORAS_SEMANALES', cantidad: 5 }),
-    modalidades: ['GRATUITA'],
-    habilidades: [habilidadesSeed[0]],
-    colectivoId: colectivosSeed[0].id,
-  }),
-  new Proyecto({
-    id: 2,
-    titulo: 'Sistema de turnos (finalizado)',
-    descripcion: 'Proyecto ya cerrado, usado para demostrar la validación de cierre',
-    compromiso: new Compromiso({ unidad: 'HORAS_TOTALES', cantidad: 20 }),
-    modalidades: ['GRATUITA'],
-    habilidades: [habilidadesSeed[0]],
-    colectivoId: colectivosSeed[0].id,
-    estado: Estado.FINALIZADO,
-  }),
-];
+    descripcion: 'Necesitamos una web para difundir la causa',
+    colectivoId: comedor.id,
+    perfiles: [
+      {
+        descripcion: 'Desarrollo frontend',
+        compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 6 },
+        modalidades: ['GRATUITA'],
+        habilidadesRequeridasIds: [react.id],
+        habilidadesOpcionalesIds: [node.id],
+      },
+    ],
+  });
+
+  const gestion = await proyectoService.crearProyecto({
+    titulo: 'Sistema de gestión de donaciones',
+    descripcion: 'Necesitamos registrar y seguir las donaciones que recibimos',
+    colectivoId: almas.id,
+    enlaceSistema: 'https://donaciones.almascaritativas.org',
+    enlaceCodigoFuente: 'https://github.com/almas-caritativas/gestion-donaciones',
+    perfiles: [
+      {
+        descripcion: 'Tester',
+        compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 5 },
+        modalidades: ['GRATUITA'],
+        habilidadesRequeridasIds: [node.id],
+        habilidadesOpcionalesIds: [],
+      },
+      {
+        descripcion: 'Analista de datos',
+        compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 15 },
+        modalidades: ['CON_INCENTIVO'],
+        habilidadesRequeridasIds: [python.id],
+        habilidadesOpcionalesIds: [],
+      },
+    ],
+  });
+
+  await proyectoService.agregarLogro(gestion.id, {
+    descripcion: 'Primera versión en producción',
+    porcentajeConcrecion: 40,
+    fecha: new Date('2026-03-01'),
+  });
+
+  await proyectoService.agregarLogro(gestion.id, {
+    descripcion: 'Reportes de donaciones por período',
+    porcentajeConcrecion: 65,
+    fecha: new Date('2026-04-15'),
+  });
+
+  const cerrado = await proyectoService.crearProyecto({
+    titulo: 'App de inscripciones',
+    descripcion: 'Proyecto ya finalizado, para probar que no acepta colaboraciones',
+    colectivoId: comedor.id,
+    perfiles: [
+      {
+        descripcion: 'Desarrollo mobile',
+        compromiso: { unidad: 'HORAS_TOTALES', cantidad: 40 },
+        modalidades: ['CONTRATACION_EVENTUAL'],
+        habilidadesRequeridasIds: [react.id],
+        habilidadesOpcionalesIds: [],
+      },
+    ],
+  });
+
+  await proyectoService.finalizarProyecto(cerrado.id);
+
+  return { web, gestion, cerrado };
+};

@@ -1,13 +1,23 @@
 import { describe, expect, test } from '@jest/globals';
 import { crearProyectoSchema } from '../../src/schemas/proyecto.schema.js';
 
+const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
+const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
+
+const datosPerfil = (extra = {}) => ({
+  descripcion: 'Desarrollo del frontend del sitio',
+  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 6 },
+  modalidades: ['GRATUITA'],
+  habilidadesRequeridasIds: [ID_A],
+  habilidadesOpcionalesIds: [],
+  ...extra,
+});
+
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 6 },
-  modalidades: ['GRATUITA'],
-  habilidadIds: [1, 2],
-  colectivoId: 1,
+  colectivoId: ID_B,
+  perfiles: [datosPerfil()],
   ...extra,
 });
 
@@ -18,82 +28,68 @@ const erroresDe = (datos) =>
     .error.issues.map((issue) => [issue.path.join('.'), issue.message]);
 
 describe('crearProyectoSchema', () => {
-  test('acepta un proyecto completo', () => {
+  test('acepta un proyecto con un perfil', () => {
     expect(crearProyectoSchema.parse(datosProyecto())).toEqual(datosProyecto());
   });
 
-  test('si se omiten, modalidades y habilidadIds quedan como listas vacías', () => {
-    const { modalidades, habilidadIds, ...sinListas } = datosProyecto();
+  test('acepta un proyecto con varios perfiles', () => {
+    const datos = datosProyecto({
+      perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })],
+    });
 
-    const proyecto = crearProyectoSchema.parse(sinListas);
-
-    expect(modalidades).toEqual(['GRATUITA']);
-    expect(habilidadIds).toEqual([1, 2]);
-    expect(proyecto.modalidades).toEqual([]);
-    expect(proyecto.habilidadIds).toEqual([]);
+    expect(crearProyectoSchema.parse(datos).perfiles).toHaveLength(2);
   });
 
-  test('acepta una cantidad de horas con decimales', () => {
-    const proyecto = crearProyectoSchema.parse(
-      datosProyecto({ compromiso: { unidad: 'HORAS_TOTALES', cantidad: 2.5 } })
-    );
+  test('acepta los enlaces al sistema y al código fuente', () => {
+    const datos = datosProyecto({
+      enlaceSistema: 'https://turnos.ejemplo.org',
+      enlaceCodigoFuente: 'https://github.com/ejemplo/turnos',
+    });
 
-    expect(proyecto.compromiso.cantidad).toBe(2.5);
+    expect(crearProyectoSchema.parse(datos)).toEqual(datos);
+  });
+
+  test('los enlaces son opcionales', () => {
+    expect(crearProyectoSchema.parse(datosProyecto()).enlaceSistema).toBeUndefined();
+  });
+
+  test('falla si un enlace no es una URL', () => {
+    expect(erroresDe(datosProyecto({ enlaceSistema: 'no-es-una-url' }))).toEqual([
+      ['enlaceSistema', 'Debe ser una URL válida'],
+    ]);
   });
 
   test('recorta los espacios de los textos', () => {
-    const proyecto = crearProyectoSchema.parse(datosProyecto({ titulo: '  Sitio web  ' }));
-
-    expect(proyecto.titulo).toBe('Sitio web');
+    expect(crearProyectoSchema.parse(datosProyecto({ titulo: '  Sitio web  ' })).titulo).toBe(
+      'Sitio web'
+    );
   });
 
   test('falla si falta el título', () => {
     expect(erroresDe(datosProyecto({ titulo: undefined }))).toEqual([['titulo', 'Es obligatorio']]);
   });
 
-  test('falla si falta el compromiso', () => {
-    expect(erroresDe(datosProyecto({ compromiso: undefined }))).toEqual([
-      ['compromiso', 'Es obligatorio'],
+  test('falla si el proyecto no tiene ningún perfil', () => {
+    expect(erroresDe(datosProyecto({ perfiles: [] }))).toEqual([
+      ['perfiles', 'Debe indicar al menos uno'],
     ]);
   });
 
-  test('falla si el compromiso no es un objeto', () => {
-    expect(erroresDe(datosProyecto({ compromiso: 5 }))).toEqual([
-      ['compromiso', 'Debe ser un objeto'],
+  test('falla si perfiles no es una lista', () => {
+    expect(erroresDe(datosProyecto({ perfiles: 'uno' }))).toEqual([
+      ['perfiles', 'Debe ser una lista'],
     ]);
   });
 
-  test('falla si la unidad del compromiso no existe y lista las válidas', () => {
-    expect(erroresDe(datosProyecto({ compromiso: { unidad: 'DIAS', cantidad: 6 } }))).toEqual([
-      ['compromiso.unidad', 'Debe ser uno de: HORAS_TOTALES, HORAS_SEMANALES, HORAS_MENSUALES'],
-    ]);
-  });
+  test('informa la posición del perfil que tiene el error', () => {
+    const datos = datosProyecto({
+      perfiles: [
+        datosPerfil(),
+        datosPerfil({ compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 0 } }),
+      ],
+    });
 
-  test.each([
-    ['falta', undefined, 'Es obligatorio'],
-    ['no es un número', '6', 'Debe ser un número'],
-    ['es cero', 0, 'Debe ser mayor a 0'],
-    ['es negativa', -3, 'Debe ser mayor a 0'],
-  ])('falla si la cantidad del compromiso %s', (_caso, cantidad, mensaje) => {
-    expect(
-      erroresDe(datosProyecto({ compromiso: { unidad: 'HORAS_SEMANALES', cantidad } }))
-    ).toEqual([['compromiso.cantidad', mensaje]]);
-  });
-
-  test('rechaza campos no declarados dentro del compromiso', () => {
-    const resultado = crearProyectoSchema.safeParse(
-      datosProyecto({ compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 6, extra: true } })
-    );
-
-    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
-    expect(resultado.error.issues[0].path).toEqual(['compromiso']);
-    expect(resultado.error.issues[0].keys).toEqual(['extra']);
-  });
-
-  test('falla si una modalidad no existe', () => {
-    expect(erroresDe(datosProyecto({ modalidades: ['GRATUITA', 'REGALADA'] }))).toEqual([
-      ['modalidades.1', 'Debe ser uno de: GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL'],
-    ]);
+    expect(erroresDe(datos)).toEqual([['perfiles.1.compromiso.cantidad', 'Debe ser mayor a 0']]);
   });
 
   test('falla si falta el colectivo', () => {
@@ -103,14 +99,8 @@ describe('crearProyectoSchema', () => {
   });
 
   test('falla si el colectivo no es un id válido', () => {
-    expect(erroresDe(datosProyecto({ colectivoId: 0 }))).toEqual([
-      ['colectivoId', 'Debe ser mayor a 0'],
-    ]);
-  });
-
-  test('falla si habilidadIds tiene ids repetidos', () => {
-    expect(erroresDe(datosProyecto({ habilidadIds: [1, 1] }))).toEqual([
-      ['habilidadIds', 'No puede tener ids repetidos'],
+    expect(erroresDe(datosProyecto({ colectivoId: '1' }))).toEqual([
+      ['colectivoId', 'Debe ser un id válido'],
     ]);
   });
 
@@ -118,7 +108,7 @@ describe('crearProyectoSchema', () => {
     expect(erroresDe({})).toEqual([
       ['titulo', 'Es obligatorio'],
       ['descripcion', 'Es obligatorio'],
-      ['compromiso', 'Es obligatorio'],
+      ['perfiles', 'Debe ser una lista'],
       ['colectivoId', 'Es obligatorio'],
     ]);
   });

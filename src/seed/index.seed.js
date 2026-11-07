@@ -1,18 +1,30 @@
-import * as habilidadesRepo from '../repositories/habilidad.repository.js';
-import * as colectivosRepo from '../repositories/colectivo.repository.js';
-import * as colaboradorasRepo from '../repositories/colaboradora.repository.js';
-import * as proyectosRepo from '../repositories/proyecto.repository.js';
+import { HabilidadModel } from '../repositories/schemas/habilidad.schema.js';
+import { ColaboradoraModel } from '../repositories/schemas/colaboradora.schema.js';
+import { ColectivoModel } from '../repositories/schemas/colectivo.schema.js';
+import { ProyectoModel } from '../repositories/schemas/proyecto.schema.js';
+import { ColaboracionModel } from '../repositories/schemas/colaboracion.schema.js';
+import { MensajeInternoModel } from '../repositories/schemas/mensaje-interno.schema.js';
+import { seedHabilidades } from './habilidad.seed.js';
+import { seedColaboradoras } from './colaboradora.seed.js';
+import { seedColectivos } from './colectivo.seed.js';
+import { seedProyectos } from './proyecto.seed.js';
+import { seedMensajes } from './mensaje-interno.seed.js';
 
-import { habilidadesSeed } from './habilidad.seed.js';
-import { colectivosSeed } from './colectivo.seed.js';
-import { colaboradorasSeed } from './colaboradora.seed.js';
-import { proyectosSeed } from './proyecto.seed.js';
+export const limpiar = async () => {
+  await Promise.all([
+    HabilidadModel.deleteMany({}),
+    ColaboradoraModel.deleteMany({}),
+    ColectivoModel.deleteMany({}),
+    ProyectoModel.deleteMany({}),
+    ColaboracionModel.deleteMany({}),
+    MensajeInternoModel.deleteMany({}),
+  ]);
+};
 
-export const seedInicial = () => {
-  habilidadesRepo.cargarDatosIniciales(habilidadesSeed);
-  colectivosRepo.cargarDatosIniciales(colectivosSeed);
-  colaboradorasRepo.cargarDatosIniciales(colaboradorasSeed);
-  proyectosRepo.cargarDatosIniciales(proyectosSeed);
-
-  console.log('Seed inicial cargada');
+export const seedInicial = async () => {
+  const habilidades = await seedHabilidades();
+  const colectivos = await seedColectivos();
+  const proyectos = await seedProyectos(habilidades, colectivos);
+  const colaboradoras = await seedColaboradoras(habilidades);
+  await seedMensajes(proyectos, colaboradoras);
 };

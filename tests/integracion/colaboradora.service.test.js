@@ -1,27 +1,29 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import * as colaboradoraService from '../../src/services/colaboradora.service.js';
 import * as habilidadService from '../../src/services/habilidad.service.js';
-import * as colaboradorasRepo from '../../src/repositories/colaboradora.repository.js';
-import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
 import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { ConsentimientoInconsistenteError } from '../../src/errors/ConsentimientoInconsistenteError.js';
+import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
+
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
 
 const datosColaboradora = (extra = {}) => ({
   nickname: 'superDev123',
-  datoContacto: 'devanonima@mail.com',
+  mediosDeContacto: [{ tipo: 'EMAIL', valor: 'devanonima@mail.com' }],
   ...extra,
 });
 
-beforeEach(() => {
-  colaboradorasRepo._reset();
-  habilidadesRepo._reset();
-});
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
+beforeEach(limpiarColecciones);
 
 describe('crearColaboradora', () => {
   test('crea una colaboradora con los datos indicados', async () => {
     const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(colaboradora.id).toBe(1);
+    expect(colaboradora.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(colaboradora.nickname).toBe('superDev123');
     expect(colaboradora.habilidades).toEqual([]);
   });
@@ -32,7 +34,15 @@ describe('crearColaboradora', () => {
     );
 
     expect(colaboradora.nombre).toBe('Pepe');
-    expect(colaboradora.nickname).toBeNull();
+    expect(colaboradora.nombreVisible).toBe('Pepe Lui');
+  });
+
+  test('guarda los medios de contacto indicados', async () => {
+    const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    expect(colaboradora.mediosDeContacto).toHaveLength(1);
+    expect(colaboradora.mediosDeContacto[0].tipo).toBe('EMAIL');
+    expect(colaboradora.mediosDeContacto[0].valor).toBe('devanonima@mail.com');
   });
 
   test('asocia las habilidades indicadas por id', async () => {
@@ -50,7 +60,7 @@ describe('crearColaboradora', () => {
 
   test('falla si alguna habilidad indicada no existe', async () => {
     await expect(
-      colaboradoraService.crearColaboradora(datosColaboradora({ habilidadIds: [99] }))
+      colaboradoraService.crearColaboradora(datosColaboradora({ habilidadIds: [ID_INEXISTENTE] }))
     ).rejects.toThrow(DatosInvalidosError);
   });
 
@@ -68,26 +78,153 @@ describe('obtenerColaboradora', () => {
   test('devuelve la colaboradora creada', async () => {
     const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(await colaboradoraService.obtenerColaboradora(creada.id)).toBe(creada);
+    expect(await colaboradoraService.obtenerColaboradora(creada.id)).toEqual(creada);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(colaboradoraService.obtenerColaboradora(99)).rejects.toThrow(NotFoundError);
+    await expect(colaboradoraService.obtenerColaboradora(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });
 
 describe('listarColaboradoras', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
-    expect(await colaboradoraService.listarColaboradoras()).toEqual([]);
+    expect(await colaboradoraService.listarColaboradoras()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve todas las colaboradoras creadas', async () => {
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'unoA' }));
     await colaboradoraService.crearColaboradora(datosColaboradora({ nickname: 'dosB' }));
 
-    const colaboradoras = await colaboradoraService.listarColaboradoras();
+    const { resultados: colaboradoras, total } = await colaboradoraService.listarColaboradoras();
 
     expect(colaboradoras).toHaveLength(2);
-    expect(colaboradoras.map((c) => c.nickname)).toEqual(['unoA', 'dosB']);
+    expect(total).toBe(2);
+    expect(colaboradoras.map((c) => c.nickname).sort()).toEqual(['dosB', 'unoA']);
+  });
+
+  describe('filtrando por habilidades', () => {
+    beforeEach(async () => {
+      const react = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Web React',
+        descripcion: 'React',
+      });
+      const python = await habilidadService.crearHabilidad({
+        titulo: 'Desarrollo Python',
+        descripcion: 'Python',
+      });
+      await colaboradoraService.crearColaboradora(
+        datosColaboradora({ nickname: 'conReact', habilidadIds: [react.id] })
+      );
+      await colaboradoraService.crearColaboradora(
+        datosColaboradora({ nickname: 'conPython', habilidadIds: [python.id] })
+      );
+    });
+
+    const nicknames = async (habilidades) =>
+      (await colaboradoraService.listarColaboradoras({ habilidades })).resultados
+        .map((c) => c.nickname)
+        .sort();
+
+    test('devuelve solo las que tienen alguna de las habilidades', async () => {
+      expect(await nicknames(['desarrollo_web_react'])).toEqual(['conReact']);
+    });
+
+    test('con varias habilidades alcanza con tener una', async () => {
+      expect(await nicknames(['desarrollo_web_react', 'desarrollo_python'])).toEqual([
+        'conPython',
+        'conReact',
+      ]);
+    });
+
+    test('un código inexistente no coincide con nada', async () => {
+      expect(await nicknames(['no_existe'])).toEqual([]);
+    });
+
+    test('pagina los resultados filtrados', async () => {
+      const filtros = { habilidades: ['desarrollo_web_react', 'desarrollo_python'], limite: 1 };
+
+      const primera = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 1 });
+      const segunda = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 2 });
+
+      expect(primera.resultados.map((c) => c.nickname)).toEqual(['conReact']);
+      expect(segunda.resultados.map((c) => c.nickname)).toEqual(['conPython']);
+    });
+
+    test('el total cuenta todas las que cumplen el filtro, no solo las de la página', async () => {
+      const filtrada = await colaboradoraService.listarColaboradoras({
+        habilidades: ['desarrollo_web_react'],
+        limite: 1,
+      });
+      const sinFiltro = await colaboradoraService.listarColaboradoras({ limite: 1 });
+
+      expect(filtrada.total).toBe(1);
+      expect(sinFiltro.resultados).toHaveLength(1);
+      expect(sinFiltro.total).toBe(2);
+    });
+  });
+});
+
+describe('actualizarPreferencias', () => {
+  test('persiste los cambios de consentimiento y de medio preferido', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({
+        aceptaMensajesInternos: true,
+        mediosDeContacto: [
+          { tipo: 'EMAIL', valor: 'ana@mail.com' },
+          { tipo: 'SMS', valor: '+5491100000000' },
+        ],
+      })
+    );
+
+    await colaboradoraService.actualizarPreferencias(creada.id, {
+      aceptaNotificacionesExternas: true,
+      medioPreferido: 'SMS',
+    });
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.aceptaMensajesInternos).toBe(true);
+    expect(guardada.aceptaNotificacionesExternas).toBe(true);
+    expect(guardada.medioPreferido).toBe('SMS');
+  });
+
+  test('un rechazo deja la colaboradora guardada sin cambios', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ aceptaMensajesInternos: true, aceptaNotificacionesExternas: true })
+    );
+
+    await expect(
+      colaboradoraService.actualizarPreferencias(creada.id, { aceptaMensajesInternos: false })
+    ).rejects.toThrow(ConsentimientoInconsistenteError);
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.aceptaMensajesInternos).toBe(true);
+    expect(guardada.aceptaNotificacionesExternas).toBe(true);
+  });
+
+  test('rechaza activar lo externo si no tiene medios de contacto', async () => {
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ aceptaMensajesInternos: true, mediosDeContacto: [] })
+    );
+
+    await expect(
+      colaboradoraService.actualizarPreferencias(creada.id, { aceptaNotificacionesExternas: true })
+    ).rejects.toThrow(SinMediosDeContactoError);
+
+    expect(
+      (await colaboradoraService.obtenerColaboradora(creada.id)).aceptaNotificacionesExternas
+    ).toBe(false);
+  });
+
+  test('lanza NotFoundError si la colaboradora no existe', async () => {
+    await expect(
+      colaboradoraService.actualizarPreferencias(ID_INEXISTENTE, { aceptaMensajesInternos: true })
+    ).rejects.toThrow(NotFoundError);
   });
 });

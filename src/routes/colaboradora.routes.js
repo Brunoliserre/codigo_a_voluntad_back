@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
+import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 
 const router = Router();
 
@@ -7,45 +8,159 @@ const router = Router();
  * @openapi
  * /colaboradoras:
  *   get:
- *     tags: [Colaboradoras]
- *     summary: Lista todas las colaboradoras
+ *     tags:
+ *     - Colaboradoras
+ *     summary: Lista las colaboradoras, opcionalmente filtradas por habilidades
+ *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
+ *       página de 10, ordenada por id), junto con el total de resultados y de páginas.
+ *       Para buscar candidatas para un perfil se envían los códigos de sus habilidades requeridas,
+ *       y se devuelven las que tienen al menos una. Un código inexistente no es error, no coincide
+ *       con nada.
+ *     parameters:
+ *     - name: habilidades
+ *       in: query
+ *       description: Lista JSON de códigos de habilidad
+ *       schema:
+ *         type: string
+ *       example: '["desarrollo_web_react","desarrollo_backend_node"]'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
  *     responses:
  *       200:
  *         description: Listado de colaboradoras
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colaboradoras_respuesta'
+ *       400:
+ *         description: El filtro habilidades no es una lista JSON de textos, la paginación no es un
+ *           número válido, o hay parámetros desconocidos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:
- *     tags: [Colaboradoras]
+ *     tags:
+ *     - Colaboradoras
  *     summary: Registra una nueva colaboradora
+ *     description: Los habilidadIds que no corresponden a ninguna habilidad se ignoran.
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/colaboradoras_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 nickname: superDev123
+ *                 presentacion: Desarrollo backend con Node
+ *                 mediosDeContacto:
+ *                 - tipo: EMAIL
+ *                   valor: superdev@mail.com
+ *                 aceptaMensajesInternos: true
+ *                 aceptaNotificacionesExternas: true
+ *                 medioPreferido: EMAIL
+ *                 pronombres:
+ *                 - pronombre: ELLA
+ *                 habilidadIds:
+ *                 - 6ac69263-c572-4246-a614-386fd3000000
  *     responses:
  *       201:
- *         description: Colaboradora creada
+ *         description: Colaboradora registrada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboradoras_respuesta'
  *       400:
- *         description: Faltan datos requeridos
- *
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboradoras/{id}:
  *   get:
- *     tags: [Colaboradoras]
+ *     tags:
+ *     - Colaboradoras
  *     summary: Obtiene una colaboradora por id
  *     parameters:
- *       - name: id
- *         in: path
- *         required: true
- *         schema:
- *           type: integer
- *         example: 1
+ *     - $ref: '#/components/parameters/id'
  *     responses:
  *       200:
  *         description: Colaboradora encontrada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboradoras_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
  *       404:
- *         description: No existe la colaboradora
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Colaboradoras
+ *     summary: Actualiza los consentimientos de contacto y el medio preferido
+ *     description: Solo se cambian los campos enviados. Aceptar notificaciones externas exige aceptar
+ *       mensajes internos y tener al menos un medio de contacto registrado. El medio preferido tiene
+ *       que ser de un tipo registrado; con null se borra.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/colaboradoras_preferencias_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 aceptaNotificacionesExternas: true
+ *                 medioPreferido: WHATSAPP
+ *     responses:
+ *       200:
+ *         description: Colaboradora actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboradoras_respuesta'
+ *       400:
+ *         description: Body vacío, con campos desconocidos o con tipos inválidos, o id mal formado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       422:
+ *         description: El estado resultante es inconsistente (notificaciones externas sin mensajes internos,
+ *           sin medios de contacto, o medio preferido de un tipo no registrado)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
-router.get('/', colaboradoraController.listar);
-router.get('/:id', colaboradoraController.obtener);
-router.post('/', colaboradoraController.crear);
+router
+  .route('/')
+  .get(colaboradoraController.listar)
+  .post(colaboradoraController.crear)
+  .all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(colaboradoraController.obtener)
+  .patch(colaboradoraController.actualizar)
+  .all(metodoNoPermitido);
 
 export default router;

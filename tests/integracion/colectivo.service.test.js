@@ -1,49 +1,153 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
-import * as colectivoService from '../../src/services/colectivo.service.js';
-import * as colectivosRepo from '../../src/repositories/colectivo.repository.js';
-import { NotFoundError } from '../../src/errors/NotFoundError.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
-beforeEach(() => {
-  colectivosRepo._reset();
+jest.unstable_mockModule('../../src/services/ubicaciones.service.js', () => ({
+  resolverUbicacion: jest.fn(),
+  completarUbicacion: jest.fn(),
+}));
+
+const ubicacionesService = await import('../../src/services/ubicaciones.service.js');
+const { Ubicacion } = await import('../../src/domain/colectivo/ubicacion.js');
+
+const colectivoService = await import('../../src/services/colectivo.service.js');
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
+
+const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
+const LOCALIDAD_ID = '1401401002';
+
+const datosColectivo = (extra = {}) => ({
+  nombre: 'Almas Caritativas',
+  descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
+  tipoColectivo: 'ONG',
+  ...extra,
+});
+
+const ubicacionDeLaFloresta = () =>
+  new Ubicacion({
+    provinciaId: '14',
+    provinciaNombre: 'Córdoba',
+    municipioId: '140077',
+    municipioNombre: 'Córdoba',
+    localidadId: LOCALIDAD_ID,
+    localidadNombre: 'La Floresta',
+  });
+
+beforeAll(iniciarMongo);
+afterAll(cerrarMongo);
+
+beforeEach(async () => {
+  await limpiarColecciones();
+  jest.resetAllMocks();
+  ubicacionesService.resolverUbicacion.mockReturnValue(ubicacionDeLaFloresta());
+  // El snapshot completa los nombres de cualquier ubicación que le llegue con solo los ids
+  ubicacionesService.completarUbicacion.mockReturnValue(ubicacionDeLaFloresta());
 });
 
 describe('crearColectivo', () => {
   test('crea un colectivo con los datos indicados', async () => {
-    const colectivo = await colectivoService.crearColectivo({
-      nombre: 'Almas Caritativas',
-      descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
-      tipoColectivo: 'ONG',
-    });
+    const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    expect(colectivo.id).toBe(1);
+    expect(colectivo.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(colectivo.nombre).toBe('Almas Caritativas');
   });
 
   test('obtengo el colectivo por id', async () => {
-    const colectivo = await colectivoService.crearColectivo({
-      nombre: 'Almas Caritativas',
-      descripcion: 'Nuestro objetivo es ayudar sin pedir nada a cambio',
-      tipoColectivo: 'ONG',
-    });
+    const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    const obtenido = await colectivoService.obtenerColectivo(colectivo.id);
-
-    expect(obtenido).toBe(colectivo);
+    expect(await colectivoService.obtenerColectivo(colectivo.id)).toEqual(colectivo);
   });
 
   test('lanza NotFoundError si no existe', async () => {
-    await expect(colectivoService.obtenerColectivo(99)).rejects.toThrow(NotFoundError);
+    await expect(colectivoService.obtenerColectivo(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 
   test('el error se informa como Promise rechazada y no como excepción síncrona', () => {
     let resultado;
 
     expect(() => {
-      resultado = colectivoService.obtenerColectivo(99);
+      resultado = colectivoService.obtenerColectivo(ID_INEXISTENTE);
     }).not.toThrow();
     expect(resultado).toBeInstanceOf(Promise);
 
     return expect(resultado).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('crearColectivo con ubicación', () => {
+  test('devuelve la ubicación que resuelve el service de ubicaciones', async () => {
+    const colectivo = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+
+    expect(colectivo.ubicacion.provinciaId).toBe('14');
+    expect(colectivo.ubicacion.provinciaNombre).toBe('Córdoba');
+    expect(colectivo.ubicacion.municipioId).toBe('140077');
+    expect(colectivo.ubicacion.localidadId).toBe(LOCALIDAD_ID);
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+    expect(colectivo.ubicacion.esNacional()).toBe(false);
+  });
+
+  test('en la base se guardan solo los ids, sin los nombres', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+
+    const guardado = await colectivoService.obtenerColectivo(creado.id);
+
+    expect(guardado.ubicacion.provinciaId).toBe('14');
+    expect(guardado.ubicacion.municipioId).toBe('140077');
+    expect(guardado.ubicacion.localidadId).toBe(LOCALIDAD_ID);
+    expect(guardado.ubicacion.provinciaNombre).toBeNull();
+    expect(guardado.ubicacion.municipioNombre).toBeNull();
+    expect(guardado.ubicacion.localidadNombre).toBeNull();
+  });
+
+  test('sin localidad el alcance es nacional', async () => {
+    const colectivo = await colectivoService.crearColectivo(datosColectivo());
+
+    expect(colectivo.ubicacion).toBeNull();
+  });
+
+  test('falla si la localidad no existe y no guarda nada', async () => {
+    ubicacionesService.resolverUbicacion.mockImplementation(() => {
+      throw new DatosInvalidosError('No existe la localidad');
+    });
+
+    await expect(
+      colectivoService.crearColectivo(datosColectivo({ localidadId: ID_INEXISTENTE }))
+    ).rejects.toThrow(DatosInvalidosError);
+
+    expect(await colectivoService.listarColectivos()).toEqual([]);
+  });
+});
+
+describe('obtenerColectivoConUbicacion', () => {
+  test('completa los nombres de la ubicación con los del snapshot', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+
+    const colectivo = await colectivoService.obtenerColectivoConUbicacion(creado.id);
+
+    expect(colectivo.ubicacion.provinciaNombre).toBe('Córdoba');
+    expect(colectivo.ubicacion.municipioNombre).toBe('Córdoba');
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+    expect(colectivo.ubicacion.esNacional()).toBe(false);
+  });
+
+  test('un colectivo nacional sigue sin ubicación', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+
+    const colectivo = await colectivoService.obtenerColectivoConUbicacion(creado.id);
+
+    expect(colectivo.ubicacion).toBeNull();
+  });
+
+  test('lanza NotFoundError si no existe', async () => {
+    await expect(colectivoService.obtenerColectivoConUbicacion(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });
 
@@ -53,16 +157,27 @@ describe('listarColectivos', () => {
   });
 
   test('devuelve todos los colectivos creados', async () => {
-    await colectivoService.crearColectivo({ nombre: 'A', descripcion: 'x', tipoColectivo: 'ONG' });
-    await colectivoService.crearColectivo({
-      nombre: 'B',
-      descripcion: 'y',
-      tipoColectivo: 'ASAMBLEA',
-    });
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'A' }));
+    await colectivoService.crearColectivo(
+      datosColectivo({ nombre: 'B', tipoColectivo: 'ASAMBLEA' })
+    );
 
     const colectivos = await colectivoService.listarColectivos();
 
     expect(colectivos).toHaveLength(2);
-    expect(colectivos.map((c) => c.nombre)).toEqual(['A', 'B']);
+    expect(colectivos.map((colectivo) => colectivo.nombre).sort()).toEqual(['A', 'B']);
+  });
+
+  test('completa los nombres de la ubicación de los que la tienen', async () => {
+    await colectivoService.crearColectivo(
+      datosColectivo({ nombre: 'Local', localidadId: LOCALIDAD_ID })
+    );
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'Nacional' }));
+
+    const colectivos = await colectivoService.listarColectivos();
+    const porNombre = Object.fromEntries(colectivos.map((c) => [c.nombre, c]));
+
+    expect(porNombre.Local.ubicacion.localidadNombre).toBe('La Floresta');
+    expect(porNombre.Nacional.ubicacion).toBeNull();
   });
 });

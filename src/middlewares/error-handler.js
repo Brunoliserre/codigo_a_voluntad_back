@@ -41,6 +41,10 @@ export const errorHandler = (err, req, res, next) => {
     if (err.statusCode >= 500) {
       console.error(err);
     }
+    // Algunos errores traen headers propios (ej: Allow en el 405)
+    if (err.headers) {
+      res.set(err.headers);
+    }
     return res.status(err.statusCode).json({
       status: err.status,
       message: err.message,

@@ -1,24 +1,39 @@
-let colaboradoras = [];
-let nextId = 1;
+import { ColaboradoraModel } from './schemas/colaboradora.schema.js';
+import { aDocumento, aEntidad } from './mappers/colaboradora.mapper.js';
+import { aEntidadesEnOrden as habilidadesAEntidades } from './mappers/habilidad.mapper.js';
 
-export const findAll = () => Promise.resolve([...colaboradoras]);
+const construir = (doc) => aEntidad(doc, habilidadesAEntidades(doc.habilidadIds, doc.habilidades));
 
-export const findById = (id) => Promise.resolve(colaboradoras.find((c) => c.id === id) ?? null);
+// Con habilidadIds se quedan solo las que tienen al menos una de esas habilidades.
+const filtroDe = ({ habilidadIds } = {}) =>
+  habilidadIds ? { habilidadIds: { $in: habilidadIds } } : {};
 
-export const save = (colaboradora) => {
-  if (colaboradora.id === null) {
-    colaboradora.asignarId(nextId++);
-    colaboradoras.push(colaboradora);
-  }
-  return Promise.resolve(colaboradora);
+// Con limite devuelve solo esa página. Se ordena por _id (orden de alta, interno de Mongo) para que
+// las páginas no se mezclen: nunca sale de esta capa.
+export const findAll = async ({ habilidadIds, pagina = 1, limite } = {}) => {
+  let consulta = ColaboradoraModel.find(filtroDe({ habilidadIds })).sort({ _id: 1 });
+  if (limite) consulta = consulta.skip((pagina - 1) * limite).limit(limite);
+
+  const docs = await consulta.populate('habilidades');
+  return docs.map(construir);
 };
 
-export const cargarDatosIniciales = (datosIniciales) => {
-  colaboradoras = [...datosIniciales];
-  nextId = colaboradoras.length + 1;
+// Cuántas colaboradoras cumplen el filtro en total, sin paginar
+export const count = async ({ habilidadIds } = {}) =>
+  ColaboradoraModel.countDocuments(filtroDe({ habilidadIds }));
+
+export const findById = async (id) => {
+  const doc = await ColaboradoraModel.findOne({ id }).populate('habilidades');
+  return doc ? construir(doc) : null;
 };
 
-export const _reset = () => {
-  colaboradoras = [];
-  nextId = 1;
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
+export const save = async (colaboradora) => {
+  await ColaboradoraModel.updateOne({ id: colaboradora.id }, aDocumento(colaboradora), {
+    upsert: true,
+    runValidators: true,
+  });
+  return colaboradora;
 };
+
+export const _reset = async () => ColaboradoraModel.deleteMany({});
