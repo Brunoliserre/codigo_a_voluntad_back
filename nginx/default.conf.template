@@ -1,0 +1,65 @@
+# Configuración de NGINX para producción (docker-compose.prod.yml).
+# La imagen oficial de NGINX reemplaza ${DOMINIO} por la variable de entorno al arrancar. Las variables
+# propias de NGINX ($host, $remote_addr...) no se tocan porque no son variables de entorno.
+#
+# NGINX es la única puerta de entrada al servidor: maneja el HTTPS, sirve el front compilado (el
+# bundle de vite build, montado en /usr/share/nginx/html) y le pasa a Express solo lo que empieza con
+# /api. Mongo y la API no exponen puertos hacia afuera.
+
+# HTTP (puerto 80): solo atiende el desafío de Let's Encrypt y redirige todo lo demás a HTTPS
+server {
+    listen 80;
+    server_name ${DOMINIO};
+
+    # Certbot deja acá un archivo temporal para probar que el dominio es nuestro
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# HTTPS (puerto 443): la cookie de sesión es secure, así que el login solo funciona por acá
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMINIO};
+
+    ssl_certificate /etc/letsencrypt/live/${DOMINIO}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMINIO}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # Los bodies de la API son JSON chicos
+    client_max_body_size 1m;
+
+    # La API (incluye Swagger en /api/docs)
+    location /api/ {
+        proxy_pass http://app:3000;
+        # Express recibe el dominio y la IP reales del cliente, no los de NGINX
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    root /usr/share/nginx/html;
+
+    # Archivos del bundle: Vite les pone un hash en el nombre (index-a1b2c3.js), así que si cambian
+    # cambia el nombre y se pueden cachear por mucho tiempo
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # El front es un SPA: si el archivo no existe (ej. /proyectos/123), se devuelve index.html y React
+    # Router resuelve la página en el navegador. El index.html no se cachea, para que siempre apunte
+    # a la versión nueva del bundle. Sin bundle subido todavía, responde 404 (el =404 del final evita
+    # que NGINX se quede buscando index.html en bucle)
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html =404;
+    }
+}

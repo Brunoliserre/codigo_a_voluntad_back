@@ -110,43 +110,55 @@ con ellas.
 
 ## Despliegue
 
-| Componente    | Dónde                                                              |
-| ------------- | ------------------------------------------------------------------ |
-| API           | Render, Web Service con la imagen del `Dockerfile` del repositorio |
-| Base de datos | MongoDB Atlas (cluster M0, AWS São Paulo)                          |
+Un único servidor en **DigitalOcean** con Docker, como propone el enunciado. Se levanta con
+`docker-compose.prod.yml`:
 
-La base de datos no es el contenedor de `docker-compose`: ese es solo para
-desarrollo local, y tiene que sobrevivir al ciclo de vida del contenedor de la
-aplicación.
+| Servicio  | Qué hace                                                                     |
+| --------- | ---------------------------------------------------------------------------- |
+| `nginx`   | Única entrada desde afuera (80 y 443): HTTPS, sirve el front y pasa `/api`   |
+| `app`     | La imagen del `Dockerfile`: la API (`/api`)                                  |
+| `mongo`   | MongoDB con los datos en el volumen `mongo-data`. Sin puertos hacia afuera   |
+| `certbot` | Renueva solo el certificado de Let's Encrypt                                 |
+
+NGINX es el proxy reverso: maneja HTTPS (la cookie de sesión es `secure` y el navegador solo la
+guarda por `https://`), sirve directo el bundle del front (`dist` de `vite build`, copiado en
+`public/` del servidor) y le pasa a Express solo lo que empieza con `/api`.
+
+La guía paso a paso (crear el servidor, dominio, certificado, variables, subir el front, seed, backups y
+qué hacer si algo falla) está en [`docs/despliegue-digitalocean.md`](docs/despliegue-digitalocean.md).
 
 ### Configuración
 
-Las variables se cargan desde el panel de Render, no desde el repositorio:
+Las variables van en el `.env` del servidor, nunca en el repositorio:
 
-| Variable      | Valor                                                    |
-| ------------- | -------------------------------------------------------- |
-| `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
-| `GEO_API_URL` | `https://geo-information.onrender.com`                   |
-| `JWT_SECRET`  | un texto largo y aleatorio, distinto del de desarrollo   |
-| `NODE_ENV`    | `production` (marca la cookie de sesión como `secure`)   |
+| Variable     | Valor                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| `DOMINIO`    | el dominio del servidor (sin dominio propio: `IP-con-guiones.sslip.io`) |
+| `JWT_SECRET` | un texto largo y aleatorio, distinto del de desarrollo                   |
 
-`CORS_ORIGIN` no se define en producción. El health check apunta a `/api/healthcheck`.
+`NODE_ENV=production` y la conexión a Mongo ya están en `docker-compose.prod.yml`. `CORS_ORIGIN` no
+se define: el front y la API comparten origen. El health check es `/api/healthcheck`.
 
 ### Redesplegar
 
-Render está conectado al repositorio y despliega automáticamente con cada push a
-la rama `dev`. Para ver el estado de un despliegue o forzar uno manual, el panel
-del servicio en Render.
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
 ### Datos iniciales
 
-La seed en producción se corre a mano, desde una máquina local apuntando a Atlas, y
-**siempre `npm run seed`, nunca `seed:reset`** — el flag de limpieza borra la base.
+La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
+`seed:reset`**: el flag de limpieza borra la base.
+
+```bash
+docker compose -f docker-compose.prod.yml exec app npm run seed
+```
 
 ### Antes de una demo
 
-Tanto la API como la de Geo Information se duermen por inactividad. Conviene
-despertar las dos unos minutos antes.
+La API de Geo Information está en el plan gratuito de Render y se duerme por inactividad. Conviene
+despertarla unos minutos antes (abrir `https://geo-information.onrender.com`).
 
 ## Documentación de la API
 
