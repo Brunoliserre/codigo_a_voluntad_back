@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
-import { esLaColaboradora } from '../middlewares/autorizacion.js';
+import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -53,7 +54,8 @@ const router = Router();
  *     tags:
  *     - Colaboradoras
  *     summary: Registra una nueva colaboradora
- *     description: Los habilidadIds que no corresponden a ninguna habilidad se ignoran.
+ *     description: Requiere sesión con rol ADMIN. El alta normal es POST /auth/registro, que crea
+ *       el perfil y la cuenta. Los habilidadIds que no corresponden a ninguna habilidad se ignoran.
  *     requestBody:
  *       required: true
  *       content:
@@ -76,6 +78,8 @@ const router = Router();
  *                 - pronombre: ELLA
  *                 habilidadIds:
  *                 - 6ac69263-c572-4246-a614-386fd3000000
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Colaboradora registrada
@@ -85,6 +89,10 @@ const router = Router();
  *               $ref: '#/components/schemas/colaboradoras_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboradoras/{id}:
@@ -111,7 +119,8 @@ const router = Router();
  *     tags:
  *     - Colaboradoras
  *     summary: Actualiza los consentimientos de contacto y el medio preferido
- *     description: Solo se cambian los campos enviados. Aceptar notificaciones externas exige aceptar
+ *     description: Requiere sesión de la colaboradora misma. Solo se cambian los campos enviados.
+ *       Aceptar notificaciones externas exige aceptar
  *       mensajes internos y tener al menos un medio de contacto registrado. El medio preferido tiene
  *       que ser de un tipo registrado; con null se borra.
  *     parameters:
@@ -128,6 +137,8 @@ const router = Router();
  *               value:
  *                 aceptaNotificacionesExternas: true
  *                 medioPreferido: WHATSAPP
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Colaboradora actualizada
@@ -141,6 +152,10 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       422:
@@ -156,7 +171,9 @@ const router = Router();
 router
   .route('/')
   .get(colaboradoraController.listar)
-  .post(colaboradoraController.crear)
+  // Una colaboradora nueva se da de alta con POST /auth/registro, que crea el perfil y la cuenta
+  // juntos. Esta ruta queda para la carga administrativa: sin cuenta, nadie podría editarla
+  .post(requiereRol(Rol.ADMIN), colaboradoraController.crear)
   .all(metodoNoPermitido);
 router
   .route('/:id')

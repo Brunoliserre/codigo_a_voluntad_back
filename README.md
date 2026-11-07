@@ -31,6 +31,7 @@ personas colaboradoras del ámbito del desarrollo.
 ### Con Docker (recomendado)
 
 ```bash
+cp .env.example .env        # completar JWT_SECRET (ver abajo): sin él, el compose no arranca
 docker compose up --build
 ```
 
@@ -44,9 +45,16 @@ puerto 27018:
 
 ```bash
 docker compose up -d mongo
-cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN, CORS_ORIGIN
+cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN, CORS_ORIGIN, JWT_SECRET
 npm install
 npm run dev
+```
+
+`JWT_SECRET` viene vacío en `.env.example` y hay que completarlo: firma los tokens de sesión y sin él
+el login falla. Para generar uno:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
 La API queda en `http://localhost:3000/api`. El endpoint `/api/healthcheck` verifica que el servicio
@@ -63,6 +71,14 @@ En producción el mismo servidor expone la API y el front compilado, así que co
 - CORS se activa únicamente si se define `CORS_ORIGIN`. Hace falta en desarrollo cuando el front
   (Vite, `localhost:5173`) llama directo a este puerto; en producción no se define.
 
+### Autenticación
+
+- `POST /api/auth/registro` crea la cuenta junto con su perfil (colectivo o colaboradora).
+- `POST /api/auth/login` deja la sesión en una cookie httpOnly (`token`, un JWT); `GET /api/auth/yo`
+  devuelve el usuario logueado y `POST /api/auth/logout` la borra.
+- Las lecturas son públicas. Modificar datos pide sesión (`401` si no hay) y permiso: el colectivo
+  dueño del proyecto, la colaboradora misma o el rol ADMIN (`403` si no corresponde).
+
 ### Datos de prueba (seed)
 
 La seed **no corre al arrancar**: se carga a mano.
@@ -76,6 +92,21 @@ docker compose exec app npm run seed:reset      # con Docker
 Los colectivos usan la API de Geo Information, alojada en el plan gratuito de Render: si estuvo
 inactiva, la primera llamada tarda hasta un minuto y la seed puede fallar con `502`. Conviene
 despertarla antes (abrir `GEO_API_URL` en el navegador) y reintentar.
+
+La seed crea una cuenta por cada perfil, todas con la contraseña `demo1234`:
+
+| Rol          | Email                         | Perfil                                       |
+| ------------ | ----------------------------- | -------------------------------------------- |
+| ADMIN        | `admin@codigoavoluntad.org`   | Carga habilidades y perfiles a mano          |
+| COLECTIVO    | `laura@comedoralegre.org`     | Comedor Alegre (dueño de 2 proyectos)        |
+| COLECTIVO    | `marcos@comedoralegre.org`    | Comedor Alegre (segunda cuenta)              |
+| COLECTIVO    | `equipo@almascaritativas.org` | Almas Caritativas (dueño de 1 proyecto)      |
+| COLABORADORA | `devanonima@mail.com`         | devAnonima: acepta mensajes y notificaciones |
+| COLABORADORA | `ana.perez@mail.com`          | Ana Pérez: no acepta mensajes                |
+| COLABORADORA | `solointerna@mail.com`        | devSoloInterna: solo mensajes internos       |
+
+Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
+con ellas.
 
 ## Despliegue
 
@@ -96,6 +127,8 @@ Las variables se cargan desde el panel de Render, no desde el repositorio:
 | ------------- | -------------------------------------------------------- |
 | `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
 | `GEO_API_URL` | `https://geo-information.onrender.com`                   |
+| `JWT_SECRET`  | un texto largo y aleatorio, distinto del de desarrollo   |
+| `NODE_ENV`    | `production` (marca la cookie de sesión como `secure`)   |
 
 `CORS_ORIGIN` no se define en producción. El health check apunta a `/api/healthcheck`.
 
@@ -142,6 +175,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
 | Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo

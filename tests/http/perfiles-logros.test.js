@@ -51,11 +51,16 @@ beforeEach(async () => {
     )
   ).cuerpo;
   const colectivo = (
-    await enviar('POST', '/colectivos', {
-      nombre: 'Almas Caritativas',
-      descripcion: 'Ayudamos sin pedir nada a cambio',
-      tipoColectivo: 'ONG',
-    })
+    await enviar(
+      'POST',
+      '/colectivos',
+      {
+        nombre: 'Almas Caritativas',
+        descripcion: 'Ayudamos sin pedir nada a cambio',
+        tipoColectivo: 'ONG',
+      },
+      ADMIN
+    )
   ).cuerpo;
   sesion = { id: 'u1', rol: 'COLECTIVO', colectivoId: colectivo.id };
   proyecto = (
@@ -118,7 +123,12 @@ describe('PATCH /proyectos/:id/perfiles/:perfilId', () => {
 describe('DELETE /proyectos/:id/perfiles/:perfilId', () => {
   test('responde 409 si el perfil tiene colaboraciones', async () => {
     const colaboradora = (
-      await enviar('POST', '/colaboradoras', { nickname: 'devReact', habilidadIds: [habilidad.id] })
+      await enviar(
+        'POST',
+        '/colaboradoras',
+        { nickname: 'devReact', habilidadIds: [habilidad.id] },
+        ADMIN
+      )
     ).cuerpo;
     await enviar('POST', '/colaboraciones', {
       proyectoId: proyecto.id,
