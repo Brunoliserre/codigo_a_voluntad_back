@@ -16,7 +16,6 @@ export const findByColectivoId = async (colectivoId) => {
   return docs.map(aEntidad);
 };
 
-// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
 export const save = async (usuario) => {
   await UsuarioModel.updateOne({ id: usuario.id }, aDocumento(usuario), {
     upsert: true,

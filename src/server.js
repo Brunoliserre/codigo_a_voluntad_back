@@ -5,7 +5,6 @@ import { jwtSecret } from './config/auth.js';
 
 const port = process.env.PORT || 3000;
 
-// Sin secreto no se pueden firmar tokens: mejor no arrancar que fallar recién en el primer login
 jwtSecret();
 
 await conectar();

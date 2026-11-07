@@ -29,7 +29,6 @@ if (process.env.CORS_ORIGIN) {
   );
 }
 app.use(express.json());
-// Llena req.cookies, y cargarUsuario deja en req.usuario el usuario del JWT (si hay uno válido)
 app.use(cookieParser());
 app.use(cargarUsuario);
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

@@ -152,8 +152,6 @@ const router = Router({ mergeParams: true });
 router
   .route('/')
   .get(esLaColaboradora, mensajeController.listar)
-  // Que el proyectoId del body sea del colectivo logueado lo verifica el service con el remitente
-  // de la sesión (403 si no es el dueño)
   .post(requiereRol('COLECTIVO'), mensajeController.enviar)
   .all(metodoNoPermitido);
 router

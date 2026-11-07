@@ -11,13 +11,11 @@ const intentoDeEnvioSchema = new mongoose.Schema(
 );
 
 const mensajeInternoSchema = new mongoose.Schema({
-  // Id de dominio: lo genera la entidad. El _id queda como detalle interno de Mongo
   id: { type: String, required: true, unique: true },
   colectivoId: { type: String, required: true },
   colaboradoraId: { type: String, required: true },
   proyectoId: { type: String, required: true },
   perfilId: { type: String, default: null },
-  // Id de dominio del Usuario que lo envió (null en mensajes anteriores al login)
   enviadoPorId: { type: String, default: null },
   contenido: { type: String, required: true },
   fecha: { type: Date, required: true },
