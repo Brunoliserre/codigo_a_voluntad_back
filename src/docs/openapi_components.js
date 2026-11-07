@@ -732,9 +732,29 @@
  *       properties:
  *         id:
  *           $ref: '#/components/schemas/id'
+ *         estado:
+ *           type: string
+ *           enum: [PENDIENTE, ACEPTADA, RECHAZADA, FINALIZADA, CANCELADA]
+ *         fechaPostulacion:
+ *           type: string
+ *           format: date-time
  *         fechaInicio:
  *           type: string
  *           format: date-time
+ *           nullable: true
+ *           description: Cuándo fue aceptada, null mientras no lo esté
+ *         fechaFin:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Cuándo se rechazó, canceló o dio de baja, null si sigue en pie
+ *         motivoBaja:
+ *           type: string
+ *           nullable: true
+ *         bajaPor:
+ *           type: string
+ *           nullable: true
+ *           enum: [COLECTIVO, COLABORADORA]
  *         anonima:
  *           type: boolean
  *         proyecto:

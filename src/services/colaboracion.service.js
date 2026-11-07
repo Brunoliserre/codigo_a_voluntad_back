@@ -3,6 +3,7 @@ import * as proyectoService from './proyecto.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import { comoReferencia } from './referencia.js';
 import { Colaboracion } from '../domain/colaboracion/colaboracion.js';
+import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
@@ -44,7 +45,15 @@ export const crearColaboracion = async ({
     throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
   }
 
-  const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
+  // Este alta directa es previa a las postulaciones: la colaboración nace aceptada
+  const colaboracion = new Colaboracion({
+    proyecto,
+    perfil,
+    colaboradora,
+    anonima,
+    estado: EstadoColaboracion.ACEPTADA,
+    fechaInicio: new Date(),
+  });
   await colaboracionesRepo.save(colaboracion);
 
   return colaboracion;

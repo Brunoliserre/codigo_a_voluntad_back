@@ -1,6 +1,11 @@
 export const desde = (colaboracion) => ({
   id: colaboracion.id,
-  fechaInicio: colaboracion.fechaInicio.toISOString(),
+  estado: colaboracion.estado,
+  fechaPostulacion: colaboracion.fechaPostulacion.toISOString(),
+  fechaInicio: colaboracion.fechaInicio?.toISOString() ?? null,
+  fechaFin: colaboracion.fechaFin?.toISOString() ?? null,
+  motivoBaja: colaboracion.motivoBaja,
+  bajaPor: colaboracion.bajaPor,
   anonima: colaboracion.anonima,
   proyecto: {
     id: colaboracion.proyecto.id,
