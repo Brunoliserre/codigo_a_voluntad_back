@@ -87,6 +87,51 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colectivos/{id}/proyectos:
+ *   get:
+ *     tags:
+ *     - Colectivos
+ *     - Proyectos
+ *     summary: Lista los proyectos de un colectivo
+ *     description: Pública, con los mismos filtros y paginación que GET /proyectos. Es la pantalla
+ *       "mis proyectos" del colectivo logueado (su id sale de GET /auth/yo) y también la página
+ *       pública de un colectivo. Si el colectivo existe pero no tiene proyectos, la página viene
+ *       vacía.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - name: habilidades
+ *       in: query
+ *       description: Lista JSON de códigos de habilidad
+ *       schema:
+ *         type: string
+ *       example: '["desarrollo_web_react"]'
+ *     - name: estado
+ *       in: query
+ *       schema:
+ *         type: string
+ *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     responses:
+ *       200:
+ *         description: Proyectos del colectivo
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/proyectos_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
   .route('/')
@@ -97,5 +142,6 @@ router
   .all(metodoNoPermitido);
 
 router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
+router.route('/:id/proyectos').get(colectivoController.listarProyectos).all(metodoNoPermitido);
 
 export default router;

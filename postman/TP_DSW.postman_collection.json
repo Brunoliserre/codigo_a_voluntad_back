@@ -987,6 +987,71 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Proyectos del colectivo de la sesión (mis proyectos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('viene paginado', () => pm.expect(pagina).to.include.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));",
+                  "pm.test('todos son del colectivo', () => pagina.resultados.forEach((p) => pm.expect(p.colectivoId).to.eql(pm.collectionVariables.get('colectivoSesionId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ]
+            },
+            "description": "La pantalla \"mis proyectos\": el front toma el id del colectivo de GET /auth/yo. Es pública y admite los mismos filtros que GET /proyectos."
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos de un colectivo inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{idInexistente}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{idInexistente}}",
+                "proyectos"
+              ]
+            },
+            "description": "El colectivo de la URL no existe."
+          },
+          "response": []
         }
       ]
     },

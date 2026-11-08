@@ -214,6 +214,56 @@ describe('listarProyectos', () => {
   });
 });
 
+describe('listarProyectosDeColectivo', () => {
+  const otroColectivo = () =>
+    colectivoService.crearColectivo({
+      nombre: 'Comedor Alegre',
+      descripcion: 'Comidas para el barrio',
+      tipoColectivo: 'ONG',
+    });
+
+  test('devuelve y cuenta solo los proyectos del colectivo', async () => {
+    const otro = await otroColectivo();
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Propio 1' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Propio 2' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Ajeno', colectivoId: otro.id }));
+
+    const { resultados, total } = await proyectoService.listarProyectosDeColectivo(colectivo.id);
+
+    expect(resultados.map((p) => p.titulo).sort()).toEqual(['Propio 1', 'Propio 2']);
+    expect(total).toBe(2);
+  });
+
+  test('combina el colectivo con los demás filtros y la paginación', async () => {
+    const finalizado = await proyectoService.crearProyecto(datosProyecto({ titulo: 'Viejo' }));
+    await proyectoService.finalizarProyecto(finalizado.id);
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Activo 1' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Activo 2' }));
+
+    const pagina = await proyectoService.listarProyectosDeColectivo(colectivo.id, {
+      estado: Estado.ACTIVO,
+      limite: 1,
+    });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(2);
+  });
+
+  test('un colectivo sin proyectos devuelve la página vacía', async () => {
+    const otro = await otroColectivo();
+
+    const pagina = await proyectoService.listarProyectosDeColectivo(otro.id);
+
+    expect(pagina).toMatchObject({ resultados: [], total: 0 });
+  });
+
+  test('lanza NotFoundError si el colectivo no existe', async () => {
+    await expect(proyectoService.listarProyectosDeColectivo(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
+  });
+});
+
 describe('actualizarPerfil', () => {
   test('persiste solo los campos enviados', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
