@@ -5,6 +5,8 @@ services:
       - "3000:3000"
     environment:
       - PORT=3000
+      # En local no hay HTTPS: con production la cookie sería secure y Postman no la mandaría por http
+      - NODE_ENV=development
       - MONGO_URI=mongodb://mongo:27017/codigo-a-voluntad
       - GEO_API_URL=https://geo-information.onrender.com
       # Tipos de medio (separados por coma) cuyo envío simulado se fuerza a fallar. Vacío = ninguno
