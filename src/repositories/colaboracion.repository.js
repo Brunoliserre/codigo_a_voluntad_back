@@ -34,7 +34,10 @@ export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) =>
   return docs.map(aEntidad);
 };
 
-export const existsByPerfil = async (proyectoId, perfilId) =>
+export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
+  ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: 'ACEPTADA' });
+
+export const existsByPerfil= async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
 
 // Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación

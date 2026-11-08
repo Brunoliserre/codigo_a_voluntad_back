@@ -10,6 +10,8 @@ import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoErro
 import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatibleError.js';
 import { BusquedaCerradaError } from '../../src/errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../../src/errors/PostulacionNoPermitidaError.js';
+import { CupoCompletoError } from '../../src/errors/CupoCompletoError.js';
+import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
 import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
 import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
@@ -87,7 +89,9 @@ describe('crearColaboracion', () => {
   test('anota a la colaboradora cuando cubre el perfil', async () => {
     const colaboracion = await anotarColaboradora();
 
-    expect(colaboracion.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(colaboracion.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(colaboracion.proyecto.id).toBe(proyecto.id);
     expect(colaboracion.perfil.id).toBe(perfil.id);
     expect(colaboracion.colaboradora.id).toBe(colaboradora.id);
@@ -257,6 +261,107 @@ describe('postular', () => {
     await proyectoService.finalizarProyecto(proyecto.id);
 
     await expect(postularse()).rejects.toThrow(ProyectoFinalizadoError);
+  });
+});
+
+describe('aceptar, rechazar y cancelar', () => {
+  const nuevaColaboradora = (nickname) =>
+    colaboradoraService.crearColaboradora({
+      nickname,
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: `${nickname}@mail.com` }],
+      habilidadIds: [react.id],
+    });
+
+  const postular = (c) =>
+    colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: c.id,
+    });
+
+  const conCupo = async (cupo) => {
+    perfil.cambiarCupo(cupo);
+    await proyectoService.guardar(proyecto);
+  };
+
+  const estadoDe = async (c) => (await colaboracionService.obtenerColaboracion(c.id)).estado;
+
+  test('aceptar pasa la postulación a aceptada con fecha de inicio', async () => {
+    const postulacion = await postular(colaboradora);
+
+    await colaboracionService.aceptar(postulacion.id);
+
+    const guardada = await colaboracionService.obtenerColaboracion(postulacion.id);
+    expect(guardada.estado).toBe(EstadoColaboracion.ACEPTADA);
+    expect(guardada.fechaInicio).toBeInstanceOf(Date);
+  });
+
+  test('no acepta más allá del cupo del perfil', async () => {
+    await conCupo(1);
+    const otra = await nuevaColaboradora('otra');
+    const primera = await postular(colaboradora);
+    const segunda = await postular(otra);
+
+    await colaboracionService.aceptar(primera.id);
+
+    await expect(colaboracionService.aceptar(segunda.id)).rejects.toThrow(CupoCompletoError);
+    expect(await estadoDe(segunda)).toBe(EstadoColaboracion.PENDIENTE);
+  });
+
+  test('con aceptaciones simultáneas nunca supera el cupo', async () => {
+    await conCupo(1);
+    const otra = await nuevaColaboradora('otra');
+    const primera = await postular(colaboradora);
+    const segunda = await postular(otra);
+
+    await Promise.allSettled([
+      colaboracionService.aceptar(primera.id),
+      colaboracionService.aceptar(segunda.id),
+    ]);
+
+    const estados = [await estadoDe(primera), await estadoDe(segunda)];
+    expect(estados.filter((e) => e === EstadoColaboracion.ACEPTADA).length).toBeLessThanOrEqual(1);
+  });
+
+  test('rechazar deja la postulación rechazada', async () => {
+    const postulacion = await postular(colaboradora);
+
+    await colaboracionService.rechazar(postulacion.id);
+
+    expect(await estadoDe(postulacion)).toBe(EstadoColaboracion.RECHAZADA);
+  });
+
+  test('cancelar deja la postulación cancelada', async () => {
+    const postulacion = await postular(colaboradora);
+
+    await colaboracionService.cancelar(postulacion.id);
+
+    expect(await estadoDe(postulacion)).toBe(EstadoColaboracion.CANCELADA);
+  });
+
+  test('solo se resuelven postulaciones pendientes', async () => {
+    const postulacion = await postular(colaboradora);
+    await colaboracionService.aceptar(postulacion.id);
+
+    await expect(colaboracionService.rechazar(postulacion.id)).rejects.toThrow(
+      EstadoColaboracionInvalidoError
+    );
+    await expect(colaboracionService.aceptar(postulacion.id)).rejects.toThrow(
+      EstadoColaboracionInvalidoError
+    );
+  });
+
+  test('no se resuelven postulaciones de un proyecto finalizado', async () => {
+    const postulacion = await postular(colaboradora);
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(colaboracionService.aceptar(postulacion.id)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+  });
+
+  test('falla con NotFoundError si la postulación no existe', async () => {
+    await expect(colaboracionService.aceptar(ID_INEXISTENTE)).rejects.toThrow(NotFoundError);
   });
 });
 

@@ -10,6 +10,8 @@ import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError.js';
 import { BusquedaCerradaError } from '../errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../errors/PostulacionNoPermitidaError.js';
+import { CupoCompletoError } from '../errors/CupoCompletoError.js';
+import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
 
@@ -83,6 +85,54 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
   exigirQuePuedaPostularse(anteriores, perfil.id);
 
   const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
+  return colaboracionesRepo.save(colaboracion);
+};
+
+const cargarPendienteDeProyectoVigente = async (id, accion) => {
+  const colaboracion = await obtenerColaboracion(id);
+  if (colaboracion.proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(colaboracion.proyecto.id);
+  }
+  if (!colaboracion.estaPendiente()) {
+    throw new EstadoColaboracionInvalidoError(accion, colaboracion.estado);
+  }
+  return colaboracion;
+};
+
+// El colectivo acepta una postulación respetando el cupo del perfil.
+// Mongo no puede verificar el cupo y guardar en un solo paso (son documentos distintos), así que se
+// guarda primero y se vuelve a contar: si por una aceptación simultánea el cupo quedó excedido, esta
+// aceptación se deshace. El último en escribir siempre ve el exceso, por lo que el cupo nunca se pasa.
+export const aceptar = async (id) => {
+  const colaboracion = await cargarPendienteDeProyectoVigente(id, 'aceptar');
+  const { proyecto, perfil } = colaboracion;
+
+  const aceptadas = await colaboracionesRepo.contarAceptadasPorPerfil(proyecto.id, perfil.id);
+  if (!perfil.tieneCupoDisponible(aceptadas)) throw new CupoCompletoError(perfil.id);
+
+  colaboracion.aceptar();
+  await colaboracionesRepo.save(colaboracion);
+
+  const totalAhora = await colaboracionesRepo.contarAceptadasPorPerfil(proyecto.id, perfil.id);
+  if (!perfil.tieneCupoDisponible(totalAhora - 1)) {
+    colaboracion.deshacerAceptacion();
+    await colaboracionesRepo.save(colaboracion);
+    throw new CupoCompletoError(perfil.id);
+  }
+
+  return colaboracion;
+};
+
+export const rechazar = async (id) => {
+  const colaboracion = await cargarPendienteDeProyectoVigente(id, 'rechazar');
+  colaboracion.rechazar();
+  return colaboracionesRepo.save(colaboracion);
+};
+
+// La colaboradora retira su propia postulación pendiente
+export const cancelar = async (id) => {
+  const colaboracion = await cargarPendienteDeProyectoVigente(id, 'cancelar');
+  colaboracion.cancelar();
   return colaboracionesRepo.save(colaboracion);
 };
 
