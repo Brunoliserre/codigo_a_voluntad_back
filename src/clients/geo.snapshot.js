@@ -50,3 +50,9 @@ export const obtenerLocalidad = (id) => {
   if (!localidades) throw new SnapshotNoDisponibleError();
   return localidades.get(String(id)) ?? null;
 };
+
+// Todas las localidades del snapshot: de acá salen los listados de provincias y localidades
+export const listarLocalidades = () => {
+  if (!localidades) throw new SnapshotNoDisponibleError();
+  return [...localidades.values()];
+};

@@ -5106,6 +5106,142 @@
       ]
     },
     {
+      "name": "Ubicaciones",
+      "description": "Provincias y localidades del snapshot de Geo. Son públicas: el formulario de registro las usa antes de que haya sesión. Si el snapshot todavía no cargó responden 503.",
+      "item": [
+        {
+          "name": "Listar provincias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const provincias = pm.response.json();",
+                  "pm.test('incluye Córdoba (14)', () => pm.expect(provincias.map((p) => p.id)).to.include('14'));",
+                  "pm.test('sin provincias repetidas', () => pm.expect(new Set(provincias.map((p) => p.id)).size).to.eql(provincias.length));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/provincias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "provincias"
+              ]
+            },
+            "description": "Ordenadas por nombre."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar localidades de Córdoba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('incluye la localidad que usa el seed', () => pm.expect(pm.response.json().map((l) => l.id)).to.include('1401401002'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/provincias/14/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "provincias",
+                "14",
+                "localidades"
+              ]
+            },
+            "description": "El id de cada localidad es el localidadId que se manda al registrar un colectivo."
+          },
+          "response": []
+        },
+        {
+          "name": "Localidades de una provincia inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/provincias/99/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "provincias",
+                "99",
+                "localidades"
+              ]
+            },
+            "description": "No hay provincia con código 99."
+          },
+          "response": []
+        },
+        {
+          "name": "Localidades con id de provincia mal formado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/provincias/abc/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "provincias",
+                "abc",
+                "localidades"
+              ]
+            },
+            "description": "El id de provincia es un código de 2 dígitos."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Errores generales",
       "item": [
         {

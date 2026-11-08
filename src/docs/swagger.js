@@ -37,6 +37,10 @@ const options = {
         name: 'Mensajes',
         description: 'Mensajes internos de los colectivos a colaboradoras que aceptaron recibirlos',
       },
+      {
+        name: 'Ubicaciones',
+        description: 'Provincias y localidades del snapshot de Geo, para elegir la ubicación',
+      },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],
   },

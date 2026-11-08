@@ -7,6 +7,7 @@ import proyectoRoutes from './proyecto.routes.js';
 import colaboracionRoutes from './colaboracion.routes.js';
 import mensajeInternoRoutes from './mensaje-interno.routes.js';
 import authRoutes from './auth.routes.js';
+import ubicacionRoutes from './ubicacion.routes.js';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/colaboradoras', colaboradoraRoutes);
 router.use('/habilidades', habilidadRoutes);
 router.use('/proyectos', proyectoRoutes);
 router.use('/colaboraciones', colaboracionRoutes);
+router.use('/ubicaciones', ubicacionRoutes);
 
 export default router;

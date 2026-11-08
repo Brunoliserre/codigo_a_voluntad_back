@@ -88,6 +88,12 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
+ *     ServicioNoDisponible:
+ *       description: El snapshot de Geo todavía no está cargado (la API lo reintenta sola)
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
  *     NoAutenticado:
  *       description: No mandó el token (cookie "token"), o el token es inválido o venció
  *       content:
@@ -500,6 +506,36 @@
  *           example: desarrollo_web_react
  *         descripcion:
  *           type: string
+ *     provincias_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: '14'
+ *         nombre:
+ *           type: string
+ *           example: Córdoba
+ *     localidades_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: El localidadId que se manda al registrar un colectivo
+ *           example: '1401401002'
+ *         nombre:
+ *           type: string
+ *           example: La Floresta
+ *         municipio:
+ *           type: object
+ *           nullable: true
+ *           description: null si la localidad no pertenece a ningún municipio
+ *           properties:
+ *             id:
+ *               type: string
+ *               example: '140077'
+ *             nombre:
+ *               type: string
+ *               example: Córdoba
  *     colectivos_respuesta:
  *       type: object
  *       properties:
