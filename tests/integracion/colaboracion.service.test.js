@@ -11,6 +11,7 @@ import { HabilidadIncompatibleError } from '../../src/errors/HabilidadIncompatib
 import { BusquedaCerradaError } from '../../src/errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../../src/errors/PostulacionNoPermitidaError.js';
 import { CupoCompletoError } from '../../src/errors/CupoCompletoError.js';
+import { ColaboracionModificadaError } from '../../src/errors/ColaboracionModificadaError.js';
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
 import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
 import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
@@ -208,6 +209,19 @@ describe('postular', () => {
     await colaboracionesRepo.save(guardada);
   };
 
+  test('dos postulaciones simultáneas al mismo perfil dejan una sola pendiente', async () => {
+    const resultados = await Promise.allSettled([postularse(), postularse()]);
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const [perdedora] = resultados.filter((r) => r.status === 'rejected');
+    expect(perdedora.reason).toBeInstanceOf(PostulacionNoPermitidaError);
+    const delProyecto = await colaboracionesRepo.findByProyectoYColaboradora(
+      proyecto.id,
+      colaboradora.id
+    );
+    expect(delProyecto).toHaveLength(1);
+  });
+
   test('guarda la postulación pendiente y la recupera con su estado', async () => {
     const creada = await postularse();
 
@@ -308,19 +322,111 @@ describe('aceptar, rechazar y cancelar', () => {
     expect(await estadoDe(segunda)).toBe(EstadoColaboracion.PENDIENTE);
   });
 
-  test('con aceptaciones simultáneas nunca supera el cupo', async () => {
+  test('con aceptaciones simultáneas acepta exactamente tantas como lugares libres', async () => {
+    await conCupo(1);
+
+    // Se repite porque el resultado de una carrera depende del timing
+    for (let intento = 0; intento < 10; intento++) {
+      const primera = await postular(await nuevaColaboradora(`a${intento}`));
+      const segunda = await postular(await nuevaColaboradora(`b${intento}`));
+
+      const resultados = await Promise.allSettled([
+        colaboracionService.aceptar(primera.id),
+        colaboracionService.aceptar(segunda.id),
+      ]);
+
+      const estados = [await estadoDe(primera), await estadoDe(segunda)];
+      expect(estados.filter((e) => e === EstadoColaboracion.ACEPTADA)).toHaveLength(1);
+      expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const [perdedora] = resultados.filter((r) => r.status === 'rejected');
+      expect(perdedora.reason).toBeInstanceOf(CupoCompletoError);
+
+      // Se libera el lugar para el siguiente intento
+      const aceptada = estados[0] === EstadoColaboracion.ACEPTADA ? primera : segunda;
+      await colaboracionService.desanotar({
+        proyectoId: proyecto.id,
+        colaboradoraId: aceptada.colaboradora.id,
+        origen: 'COLECTIVO',
+      });
+    }
+  });
+
+  test('con cupo 3 y cinco aceptaciones simultáneas entran exactamente tres', async () => {
+    await conCupo(3);
+    const colaboradoras = await Promise.all(
+      [1, 2, 3, 4, 5].map((n) => nuevaColaboradora(`persona${n}`))
+    );
+    const postulaciones = await Promise.all(colaboradoras.map(postular));
+
+    await Promise.allSettled(postulaciones.map((p) => colaboracionService.aceptar(p.id)));
+
+    const estados = await Promise.all(postulaciones.map(estadoDe));
+    expect(estados.filter((e) => e === EstadoColaboracion.ACEPTADA)).toHaveLength(3);
+    expect(estados.filter((e) => e === EstadoColaboracion.PENDIENTE)).toHaveLength(2);
+  });
+
+  test('una aceptada anterior a los lugares (sin número) también ocupa cupo', async () => {
+    await conCupo(1);
+    const otra = await nuevaColaboradora('otra');
+    await colaboracionService.crearColaboracion({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+    const postulacion = await postular(otra);
+
+    await expect(colaboracionService.aceptar(postulacion.id)).rejects.toThrow(CupoCompletoError);
+  });
+
+  test('un lugar liberado por una baja puede ocuparse de nuevo', async () => {
     await conCupo(1);
     const otra = await nuevaColaboradora('otra');
     const primera = await postular(colaboradora);
     const segunda = await postular(otra);
+    await colaboracionService.aceptar(primera.id);
 
-    await Promise.allSettled([
-      colaboracionService.aceptar(primera.id),
-      colaboracionService.aceptar(segunda.id),
+    await colaboracionService.desanotar({
+      proyectoId: proyecto.id,
+      colaboradoraId: colaboradora.id,
+      origen: 'COLECTIVO',
+    });
+    await colaboracionService.aceptar(segunda.id);
+
+    expect(await estadoDe(segunda)).toBe(EstadoColaboracion.ACEPTADA);
+  });
+
+  test('aceptar y rechazar a la vez: una sola gana y la otra recibe 409', async () => {
+    const postulacion = await postular(colaboradora);
+
+    const resultados = await Promise.allSettled([
+      colaboracionService.aceptar(postulacion.id),
+      colaboracionService.rechazar(postulacion.id),
     ]);
 
-    const estados = [await estadoDe(primera), await estadoDe(segunda)];
-    expect(estados.filter((e) => e === EstadoColaboracion.ACEPTADA).length).toBeLessThanOrEqual(1);
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const [perdedora] = resultados.filter((r) => r.status === 'rejected');
+    expect(perdedora.reason).toBeInstanceOf(EstadoColaboracionInvalidoError);
+    const ganadora = resultados.findIndex((r) => r.status === 'fulfilled');
+    expect(await estadoDe(postulacion)).toBe(
+      ganadora === 0 ? EstadoColaboracion.ACEPTADA : EstadoColaboracion.RECHAZADA
+    );
+  });
+
+  test('aceptar y cancelar a la vez: una sola gana y la otra recibe 409', async () => {
+    const postulacion = await postular(colaboradora);
+
+    const resultados = await Promise.allSettled([
+      colaboracionService.aceptar(postulacion.id),
+      colaboracionService.cancelar(postulacion.id),
+    ]);
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const [perdedora] = resultados.filter((r) => r.status === 'rejected');
+    expect(perdedora.reason).toBeInstanceOf(EstadoColaboracionInvalidoError);
+    const ganadora = resultados.findIndex((r) => r.status === 'fulfilled');
+    expect(await estadoDe(postulacion)).toBe(
+      ganadora === 0 ? EstadoColaboracion.ACEPTADA : EstadoColaboracion.CANCELADA
+    );
   });
 
   test('rechazar deja la postulación rechazada', async () => {
@@ -436,6 +542,26 @@ describe('desanotar', () => {
 
   test('sin colaboraciones activas falla con NotFoundError', async () => {
     await expect(desanotar()).rejects.toThrow(NotFoundError);
+  });
+
+  test('si el colectivo y la persona dan la baja a la vez, solo una se registra', async () => {
+    const postulacion = await postularse();
+    await colaboracionService.aceptar(postulacion.id);
+
+    const resultados = await Promise.allSettled([
+      desanotar({ origen: 'COLECTIVO', motivo: 'Del colectivo' }),
+      desanotar({ origen: 'COLABORADORA', motivo: 'De la persona' }),
+    ]);
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const [perdedora] = resultados.filter((r) => r.status === 'rejected');
+    // Según el timing, la segunda ya no encuentra nada activo o encuentra que cambió al guardar
+    expect([NotFoundError, ColaboracionModificadaError]).toContain(perdedora.reason.constructor);
+
+    const guardada = await colaboracionService.obtenerColaboracion(postulacion.id);
+    const ganadora = resultados.findIndex((r) => r.status === 'fulfilled');
+    expect(guardada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(guardada.bajaPor).toBe(ganadora === 0 ? 'COLECTIVO' : 'COLABORADORA');
   });
 });
 

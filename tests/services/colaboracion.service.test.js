@@ -4,9 +4,16 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
   findAll: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
-  contarAceptadasPorPerfil: jest.fn(),
   save: jest.fn(),
-  saveAll: jest.fn(),
+  crearPostulacion: jest.fn(),
+  guardarTransicion: jest.fn(),
+  guardarTransiciones: jest.fn(),
+  aceptarPendiente: jest.fn(),
+  ResultadoAceptacion: {
+    ACEPTADA: 'ACEPTADA',
+    YA_NO_PENDIENTE: 'YA_NO_PENDIENTE',
+    SIN_LUGAR: 'SIN_LUGAR',
+  },
 }));
 
 jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
@@ -43,6 +50,8 @@ const { PostulacionNoPermitidaError } =
   await import('../../src/errors/PostulacionNoPermitidaError.js');
 
 const { CupoCompletoError } = await import('../../src/errors/CupoCompletoError.js');
+const { ColaboracionModificadaError } =
+  await import('../../src/errors/ColaboracionModificadaError.js');
 const { EstadoColaboracionInvalidoError } =
   await import('../../src/errors/EstadoColaboracionInvalidoError.js');
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
@@ -91,7 +100,10 @@ const crear = (extra = {}) =>
 beforeEach(() => {
   jest.clearAllMocks();
   colaboracionesRepo.save.mockImplementation((c) => Promise.resolve(c));
-  colaboracionesRepo.saveAll.mockImplementation((cs) => Promise.resolve(cs));
+  colaboracionesRepo.crearPostulacion.mockResolvedValue(true);
+  colaboracionesRepo.guardarTransicion.mockResolvedValue(true);
+  colaboracionesRepo.guardarTransiciones.mockResolvedValue(true);
+  colaboracionesRepo.aceptarPendiente.mockResolvedValue('ACEPTADA');
   colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([]);
   proyectoService.guardar.mockResolvedValue(undefined);
   colaboradoraService.guardar.mockResolvedValue(undefined);
@@ -179,7 +191,7 @@ describe('postular', () => {
 
     const colaboracion = await postular();
 
-    expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
+    expect(colaboracionesRepo.crearPostulacion).toHaveBeenCalledWith(colaboracion);
     expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
     expect(colaboracion.fechaInicio).toBeNull();
     expect(colaboracion.perfil.id).toBe(PERFIL_ID);
@@ -198,7 +210,7 @@ describe('postular', () => {
 
     await expect(postular({ perfilId: OTRO_ID })).rejects.toThrow(ReferenciaInexistenteError);
 
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
   });
 
   test('rechaza si el proyecto está finalizado', async () => {
@@ -206,7 +218,7 @@ describe('postular', () => {
 
     await expect(postular()).rejects.toThrow(ProyectoFinalizadoError);
 
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
   });
 
   test('rechaza si la búsqueda está cerrada', async () => {
@@ -216,7 +228,7 @@ describe('postular', () => {
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
 
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
   });
 
   test('rechaza si la fecha de cierre de la búsqueda ya pasó', async () => {
@@ -249,7 +261,7 @@ describe('postular', () => {
 
     await expect(postular()).rejects.toThrow(HabilidadIncompatibleError);
 
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
   });
 
   test('la búsqueda cerrada se informa antes que una habilidad incompatible', async () => {
@@ -268,7 +280,7 @@ describe('postular', () => {
 
       await expect(postular()).rejects.toThrow(PostulacionNoPermitidaError);
 
-      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+      expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
     }
   );
 
@@ -283,7 +295,7 @@ describe('postular', () => {
 
       await expect(postular()).rejects.toThrow(PostulacionNoPermitidaError);
 
-      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+      expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
     }
   );
 
@@ -326,54 +338,47 @@ describe('aceptar, rechazar y cancelar', () => {
   const dadoQueLaPostulacionEs = (colaboracion) =>
     colaboracionesRepo.findById.mockResolvedValue(colaboracion);
 
-  beforeEach(() => {
-    colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
-  });
-
   describe('aceptar', () => {
-    test('acepta una pendiente y la guarda con fecha de inicio', async () => {
-      const colaboracion = postulacion();
+    test('acepta una pendiente con fecha de inicio y le pasa el cupo al repositorio', async () => {
+      const colaboracion = postulacion({ cupo: 3 });
       dadoQueLaPostulacionEs(colaboracion);
-      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
 
       const resultado = await colaboracionService.aceptar(colaboracion.id);
 
       expect(resultado.estado).toBe(EstadoColaboracion.ACEPTADA);
       expect(resultado.fechaInicio).toBeInstanceOf(Date);
-      expect(colaboracionesRepo.save).toHaveBeenCalledTimes(1);
+      expect(colaboracionesRepo.aceptarPendiente).toHaveBeenCalledWith(colaboracion, 3);
     });
 
-    test('con el cupo completo falla y no guarda', async () => {
+    test('si el repositorio no encuentra lugar, falla con CupoCompletoError', async () => {
       const colaboracion = postulacion({ cupo: 1 });
       dadoQueLaPostulacionEs(colaboracion);
-      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(1);
+      colaboracionesRepo.aceptarPendiente.mockResolvedValue('SIN_LUGAR');
 
       await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(CupoCompletoError);
-
-      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
-      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
     });
 
-    test('si al verificar el cupo se excedió por una aceptación simultánea, la deshace', async () => {
-      const colaboracion = postulacion({ cupo: 1 });
-      dadoQueLaPostulacionEs(colaboracion);
-      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(2);
+    test('si otra operación la resolvió antes, falla con el estado en que quedó', async () => {
+      const colaboracion = postulacion();
+      const yaCancelada = postulacion({ estado: EstadoColaboracion.CANCELADA });
+      colaboracionesRepo.findById
+        .mockResolvedValueOnce(colaboracion)
+        .mockResolvedValueOnce(yaCancelada);
+      colaboracionesRepo.aceptarPendiente.mockResolvedValue('YA_NO_PENDIENTE');
 
-      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(CupoCompletoError);
-
-      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
-      expect(colaboracion.fechaInicio).toBeNull();
-      expect(colaboracionesRepo.save).toHaveBeenCalledTimes(2);
+      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(
+        'en estado CANCELADA'
+      );
     });
 
     test('un perfil sin cupo acepta sin límite', async () => {
       const colaboracion = postulacion({ cupo: null });
       dadoQueLaPostulacionEs(colaboracion);
-      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(50);
 
       const resultado = await colaboracionService.aceptar(colaboracion.id);
 
       expect(resultado.estado).toBe(EstadoColaboracion.ACEPTADA);
+      expect(colaboracionesRepo.aceptarPendiente).toHaveBeenCalledWith(colaboracion, null);
     });
 
     test.each([
@@ -388,7 +393,7 @@ describe('aceptar, rechazar y cancelar', () => {
       await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(
         EstadoColaboracionInvalidoError
       );
-      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+      expect(colaboracionesRepo.aceptarPendiente).not.toHaveBeenCalled();
     });
 
     test('no acepta en un proyecto finalizado', async () => {
@@ -416,7 +421,23 @@ describe('aceptar, rechazar y cancelar', () => {
 
       expect(resultado.estado).toBe(EstadoColaboracion.RECHAZADA);
       expect(resultado.fechaFin).toBeInstanceOf(Date);
-      expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
+      expect(colaboracionesRepo.guardarTransicion).toHaveBeenCalledWith(
+        colaboracion,
+        EstadoColaboracion.PENDIENTE
+      );
+    });
+
+    test('si otra operación la resolvió antes, falla con el estado en que quedó', async () => {
+      const colaboracion = postulacion();
+      const yaAceptada = postulacion({ estado: EstadoColaboracion.ACEPTADA });
+      colaboracionesRepo.findById
+        .mockResolvedValueOnce(colaboracion)
+        .mockResolvedValueOnce(yaAceptada);
+      colaboracionesRepo.guardarTransicion.mockResolvedValue(false);
+
+      await expect(colaboracionService.rechazar(colaboracion.id)).rejects.toThrow(
+        'en estado ACEPTADA'
+      );
     });
 
     test('no rechaza una aceptada', async () => {
@@ -447,7 +468,23 @@ describe('aceptar, rechazar y cancelar', () => {
 
       expect(resultado.estado).toBe(EstadoColaboracion.CANCELADA);
       expect(resultado.fechaFin).toBeInstanceOf(Date);
-      expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
+      expect(colaboracionesRepo.guardarTransicion).toHaveBeenCalledWith(
+        colaboracion,
+        EstadoColaboracion.PENDIENTE
+      );
+    });
+
+    test('si otra operación la resolvió antes, falla con el estado en que quedó', async () => {
+      const colaboracion = postulacion();
+      const yaRechazada = postulacion({ estado: EstadoColaboracion.RECHAZADA });
+      colaboracionesRepo.findById
+        .mockResolvedValueOnce(colaboracion)
+        .mockResolvedValueOnce(yaRechazada);
+      colaboracionesRepo.guardarTransicion.mockResolvedValue(false);
+
+      await expect(colaboracionService.cancelar(colaboracion.id)).rejects.toThrow(
+        'en estado RECHAZADA'
+      );
     });
 
     test('no cancela una rechazada', async () => {
@@ -492,7 +529,18 @@ describe('desanotar', () => {
     expect(aceptada.bajaPor).toBe(OrigenBaja.COLECTIVO);
     expect(aceptada.motivoBaja).toBe('Sin respuesta');
     expect(aceptada.fechaFin).toBeInstanceOf(Date);
-    expect(colaboracionesRepo.saveAll).toHaveBeenCalledWith([aceptada]);
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledWith([
+      { colaboracion: aceptada, estadoAnterior: EstadoColaboracion.ACEPTADA },
+    ]);
+  });
+
+  test('si alguna cambió mientras tanto, falla con ColaboracionModificadaError', async () => {
+    colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([
+      colaboracionEn(EstadoColaboracion.ACEPTADA),
+    ]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValue(false);
+
+    await expect(desanotar()).rejects.toThrow(ColaboracionModificadaError);
   });
 
   test('cancela las pendientes', async () => {
@@ -526,7 +574,7 @@ describe('desanotar', () => {
     ]);
 
     await expect(desanotar()).rejects.toThrow(NotFoundError);
-    expect(colaboracionesRepo.saveAll).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
   });
 
   test('en un proyecto finalizado falla', async () => {
@@ -556,7 +604,6 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
   };
 
   beforeEach(() => {
-    colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
     dadoQueExisten(crearProyecto(), crearColaboradora());
   });
 
@@ -572,7 +619,6 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
     test('ACEPTADA acepta la postulación', async () => {
       const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
       colaboracionesRepo.findById.mockResolvedValue(colaboracion);
-      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
 
       const resultado = await resolver(colaboracion, 'ACEPTADA');
 
@@ -606,7 +652,7 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
       await expect(resolver(colaboracion, 'FINALIZADA')).rejects.toThrow(
         EstadoColaboracionInvalidoError
       );
-      expect(colaboracionesRepo.saveAll).not.toHaveBeenCalled();
+      expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
     });
 
     test('una postulación de otro proyecto responde NotFoundError y no cambia nada', async () => {
@@ -622,7 +668,7 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
       ).rejects.toThrow(NotFoundError);
 
       expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
-      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+      expect(colaboracionesRepo.guardarTransicion).not.toHaveBeenCalled();
     });
   });
 

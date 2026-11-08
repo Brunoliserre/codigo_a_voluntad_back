@@ -12,6 +12,7 @@ import { HabilidadIncompatibleError } from '../errors/HabilidadIncompatibleError
 import { BusquedaCerradaError } from '../errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../errors/PostulacionNoPermitidaError.js';
 import { CupoCompletoError } from '../errors/CupoCompletoError.js';
+import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
 import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
 export const listarColaboraciones = () => colaboracionesRepo.findAll();
@@ -86,7 +87,14 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
   exigirQuePuedaPostularse(anteriores, perfil.id);
 
   const colaboracion = new Colaboracion({ proyecto, perfil, colaboradora, anonima });
-  return colaboracionesRepo.save(colaboracion);
+  // La verificación de arriba no alcanza si dos postulaciones iguales llegan a la vez: el índice
+  // único de Mongo decide cuál queda
+  if (!(await colaboracionesRepo.crearPostulacion(colaboracion))) {
+    throw new PostulacionNoPermitidaError(
+      'La colaboradora ya tiene una postulación en curso para este perfil'
+    );
+  }
+  return colaboracion;
 };
 
 const cargarPendienteDeProyectoVigente = async (id, accion) => {
@@ -100,46 +108,59 @@ const cargarPendienteDeProyectoVigente = async (id, accion) => {
   return colaboracion;
 };
 
-// El colectivo acepta una postulación respetando el cupo del perfil.
-// Mongo no puede verificar el cupo y guardar en un solo paso (son documentos distintos), así que se
-// guarda primero y se vuelve a contar: si por una aceptación simultánea el cupo quedó excedido, esta
-// aceptación se deshace. El último en escribir siempre ve el exceso, por lo que el cupo nunca se pasa.
+// Los cambios de estado se leen, se aplican en memoria y se guardan con la condición de que en Mongo
+// la colaboración siga como se leyó. Si otra operación llegó antes (el colectivo acepta mientras la
+// persona cancela), no se la pisa: se responde 409 con el estado en que quedó.
+const exigirTransicion = async (guardada, colaboracion, accion) => {
+  if (guardada) return colaboracion;
+  const actual = await obtenerColaboracion(colaboracion.id);
+  throw new EstadoColaboracionInvalidoError(accion, actual.estado);
+};
+
+// El colectivo acepta una postulación respetando el cupo del perfil. El repositorio reserva un
+// lugar del cupo de forma atómica: con aceptaciones simultáneas entra exactamente una por lugar libre.
 export const aceptar = async (id) => {
   const colaboracion = await cargarPendienteDeProyectoVigente(id, 'aceptar');
-  const { proyecto, perfil } = colaboracion;
-
-  const aceptadas = await colaboracionesRepo.contarAceptadasPorPerfil(proyecto.id, perfil.id);
-  if (!perfil.tieneCupoDisponible(aceptadas)) throw new CupoCompletoError(perfil.id);
 
   colaboracion.aceptar();
-  await colaboracionesRepo.save(colaboracion);
+  const resultado = await colaboracionesRepo.aceptarPendiente(
+    colaboracion,
+    colaboracion.perfil.cupo
+  );
 
-  const totalAhora = await colaboracionesRepo.contarAceptadasPorPerfil(proyecto.id, perfil.id);
-  if (!perfil.tieneCupoDisponible(totalAhora - 1)) {
-    colaboracion.deshacerAceptacion();
-    await colaboracionesRepo.save(colaboracion);
-    throw new CupoCompletoError(perfil.id);
+  const { ResultadoAceptacion } = colaboracionesRepo;
+  if (resultado === ResultadoAceptacion.SIN_LUGAR) {
+    throw new CupoCompletoError(colaboracion.perfil.id);
   }
-
-  return colaboracion;
+  return exigirTransicion(resultado === ResultadoAceptacion.ACEPTADA, colaboracion, 'aceptar');
 };
 
 export const rechazar = async (id) => {
   const colaboracion = await cargarPendienteDeProyectoVigente(id, 'rechazar');
   colaboracion.rechazar();
-  return colaboracionesRepo.save(colaboracion);
+  const guardada = await colaboracionesRepo.guardarTransicion(
+    colaboracion,
+    EstadoColaboracion.PENDIENTE
+  );
+  return exigirTransicion(guardada, colaboracion, 'rechazar');
 };
 
 // La colaboradora retira su propia postulación pendiente
 export const cancelar = async (id) => {
   const colaboracion = await cargarPendienteDeProyectoVigente(id, 'cancelar');
   colaboracion.cancelar();
-  return colaboracionesRepo.save(colaboracion);
+  const guardada = await colaboracionesRepo.guardarTransicion(
+    colaboracion,
+    EstadoColaboracion.PENDIENTE
+  );
+  return exigirTransicion(guardada, colaboracion, 'cancelar');
 };
 
 // Desanotación: la persona deja el proyecto entero, ya sea porque se va o porque el colectivo la
 // da de baja. Sus aceptadas quedan FINALIZADAS (liberan cupo y quitan el acceso al contacto) y sus
-// pendientes CANCELADAS. Todos los cambios se hacen primero en memoria y se guardan juntos.
+// pendientes CANCELADAS. Los cambios se hacen primero en memoria y se mandan juntos a Mongo en un
+// solo pedido, que no es una transacción: cada colaboración se guarda por separado y solo si sigue
+// en el estado en que se leyó.
 export const desanotar = async ({ proyectoId, colaboradoraId, origen, motivo = null }) => {
   const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
   await comoReferencia(() => colaboradoraService.obtenerColaboradora(colaboradoraId));
@@ -157,12 +178,17 @@ export const desanotar = async ({ proyectoId, colaboradoraId, origen, motivo = n
   }
 
   const fecha = new Date();
-  for (const colaboracion of activas) {
+  const cambios = activas.map((colaboracion) => {
+    const estadoAnterior = colaboracion.estado;
     if (colaboracion.estaAceptada()) colaboracion.finalizar({ origen, motivo, fecha });
     else colaboracion.cancelar(fecha);
-  }
+    return { colaboracion, estadoAnterior };
+  });
 
-  return colaboracionesRepo.saveAll(activas);
+  if (!(await colaboracionesRepo.guardarTransiciones(cambios))) {
+    throw new ColaboracionModificadaError();
+  }
+  return activas;
 };
 
 // --- Cambios de estado de una postulación, según quién los pide ---

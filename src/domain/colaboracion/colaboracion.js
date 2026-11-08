@@ -73,15 +73,6 @@ export class Colaboracion {
     this.fechaInicio = fecha;
   }
 
-  // Deshace una aceptación que no pudo sostenerse (el cupo se llenó mientras se aceptaba)
-  deshacerAceptacion() {
-    if (!this.estaAceptada()) {
-      throw new EstadoColaboracionInvalidoError('deshacer la aceptación de', this.estado);
-    }
-    this.estado = EstadoColaboracion.PENDIENTE;
-    this.fechaInicio = null;
-  }
-
   rechazar(fecha = new Date()) {
     exigirPendiente(this, 'rechazar');
     this.estado = EstadoColaboracion.RECHAZADA;

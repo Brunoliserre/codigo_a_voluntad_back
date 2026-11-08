@@ -1,5 +1,9 @@
 import { ColaboracionModel } from './schemas/colaboracion.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
+import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
+
+const CLAVE_DUPLICADA = 11000;
+const esClaveDuplicada = (error) => error?.code === CLAVE_DUPLICADA;
 
 const POBLAR = [
   {
@@ -35,7 +39,7 @@ export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) =>
 };
 
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
-  ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: 'ACEPTADA' });
+  ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
 
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
@@ -49,15 +53,87 @@ export const save = async (colaboracion) => {
   return colaboracion;
 };
 
-// Guarda varias colaboraciones en un solo pedido a Mongo (un único viaje, en orden)
-export const saveAll = async (colaboraciones) => {
-  if (colaboraciones.length === 0) return colaboraciones;
-  await ColaboracionModel.bulkWrite(
-    colaboraciones.map((c) => ({
-      updateOne: { filter: { id: c.id }, update: aDocumento(c), upsert: true },
+// Alta de una postulación. Un índice único parcial impide dos postulaciones PENDIENTES de la misma
+// persona para el mismo perfil, aunque lleguen a la vez: devuelve false si ya había una.
+export const crearPostulacion = async (colaboracion) => {
+  try {
+    await ColaboracionModel.create(aDocumento(colaboracion));
+    return true;
+  } catch (error) {
+    if (esClaveDuplicada(error)) return false;
+    throw error;
+  }
+};
+
+// Pasa de un estado a otro solo si en Mongo sigue estando en `estadoAnterior`: la condición viaja
+// dentro del update, así que si otro cambio llegó antes no se lo pisa. Devuelve false en ese caso.
+export const guardarTransicion = async (colaboracion, estadoAnterior) => {
+  const { matchedCount } = await ColaboracionModel.updateOne(
+    { id: colaboracion.id, estado: estadoAnterior },
+    aDocumento(colaboracion)
+  );
+  return matchedCount === 1;
+};
+
+// Lo mismo para varias colaboraciones en un solo pedido. bulkWrite no es una transacción: si alguna
+// ya había cambiado, las demás igual se guardan (cada una es una transición válida por sí sola).
+// Devuelve false si alguna no pudo guardarse por ese motivo.
+export const guardarTransiciones = async (cambios) => {
+  if (cambios.length === 0) return true;
+  const { matchedCount } = await ColaboracionModel.bulkWrite(
+    cambios.map(({ colaboracion, estadoAnterior }) => ({
+      updateOne: {
+        filter: { id: colaboracion.id, estado: estadoAnterior },
+        update: aDocumento(colaboracion),
+      },
     }))
   );
-  return colaboraciones;
+  return matchedCount === cambios.length;
+};
+
+export const ResultadoAceptacion = Object.freeze({
+  ACEPTADA: 'ACEPTADA',
+  YA_NO_PENDIENTE: 'YA_NO_PENDIENTE',
+  SIN_LUGAR: 'SIN_LUGAR',
+});
+
+// Números de lugar libres de un perfil con cupo. Las aceptadas anteriores a los lugares (sin número)
+// se descuentan del total: ocupan un lugar aunque no tengan número.
+const lugaresLibres = async (proyectoId, perfilId, cupo) => {
+  if (cupo === null) return [null];
+  const aceptadas = await ColaboracionModel.find(
+    { proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA },
+    'lugar'
+  ).lean();
+  const sinNumero = aceptadas.filter((doc) => doc.lugar == null).length;
+  const ocupados = new Set(aceptadas.map((doc) => doc.lugar));
+  const disponibles = Array.from({ length: Math.max(cupo - sinNumero, 0) }, (_, i) => i + 1);
+  return disponibles.filter((lugar) => !ocupados.has(lugar));
+};
+
+// Acepta una postulación PENDIENTE respetando el cupo, sin carreras. Cada aceptada de un perfil con
+// cupo reclama un número de lugar (1..cupo) y un índice único parcial impide que dos tengan el mismo:
+// si dos aceptaciones simultáneas apuntan al último lugar, Mongo deja pasar a una sola y la otra
+// recibe SIN_LUGAR. El update además exige que siga PENDIENTE, así que tampoco pisa un rechazo o una
+// cancelación que haya llegado antes. La colaboración ya viene con el estado ACEPTADA en memoria.
+// Límite conocido: si se baja el cupo de un perfil cuyas aceptadas tienen números altos, dos
+// aceptaciones simultáneas podrían pasarse; el número de lugar no se reasigna.
+export const aceptarPendiente = async (colaboracion, cupo) => {
+  const libres = await lugaresLibres(colaboracion.proyecto.id, colaboracion.perfil.id, cupo);
+  for (const lugar of libres) {
+    try {
+      const { matchedCount } = await ColaboracionModel.updateOne(
+        { id: colaboracion.id, estado: EstadoColaboracion.PENDIENTE },
+        { ...aDocumento(colaboracion), lugar }
+      );
+      return matchedCount === 1
+        ? ResultadoAceptacion.ACEPTADA
+        : ResultadoAceptacion.YA_NO_PENDIENTE;
+    } catch (error) {
+      if (!esClaveDuplicada(error)) throw error;
+    }
+  }
+  return ResultadoAceptacion.SIN_LUGAR;
 };
 
 export const _reset = async () => ColaboracionModel.deleteMany({});
