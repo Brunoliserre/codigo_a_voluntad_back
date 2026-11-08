@@ -8,7 +8,7 @@ export const listarProvincias = (req, res) => {
 };
 
 export const listarLocalidades = (req, res) => {
-  const { provinciaId } = provinciaParamsSchema.parse(req.params);
-  const localidades = ubicacionesService.listarLocalidades(provinciaId);
+  const { id } = provinciaParamsSchema.parse(req.params);
+  const localidades = ubicacionesService.listarLocalidades(id);
   res.status(200).json(ubicacionDTO.localidadesDesdeLista(localidades));
 };

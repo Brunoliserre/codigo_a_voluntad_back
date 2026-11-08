@@ -10,22 +10,22 @@ beforeAll(async () => {
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}/api/ubicaciones`;
+  baseUrl = `http://localhost:${servidor.address().port}/api/provincias`;
 });
 
 afterAll(async () => {
   await new Promise((resolver) => servidor.close(resolver));
 });
 
-describe('ubicaciones sin snapshot de Geo', () => {
+describe('provincias sin snapshot de Geo', () => {
   test('las provincias responden 503', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias`);
+    const respuesta = await fetch(baseUrl);
 
     expect(respuesta.status).toBe(503);
   });
 
   test('las localidades responden 503', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias/14/localidades`);
+    const respuesta = await fetch(`${baseUrl}/14/localidades`);
 
     expect(respuesta.status).toBe(503);
   });

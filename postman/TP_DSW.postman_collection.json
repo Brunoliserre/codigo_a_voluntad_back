@@ -5129,12 +5129,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ubicaciones/provincias",
+              "raw": "{{baseUrl}}/provincias",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ubicaciones",
                 "provincias"
               ]
             },
@@ -5160,12 +5159,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ubicaciones/provincias/14/localidades",
+              "raw": "{{baseUrl}}/provincias/14/localidades",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ubicaciones",
                 "provincias",
                 "14",
                 "localidades"
@@ -5192,12 +5190,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ubicaciones/provincias/99/localidades",
+              "raw": "{{baseUrl}}/provincias/99/localidades",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ubicaciones",
                 "provincias",
                 "99",
                 "localidades"
@@ -5224,12 +5221,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ubicaciones/provincias/abc/localidades",
+              "raw": "{{baseUrl}}/provincias/abc/localidades",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ubicaciones",
                 "provincias",
                 "abc",
                 "localidades"

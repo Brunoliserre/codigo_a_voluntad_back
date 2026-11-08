@@ -37,7 +37,7 @@ beforeAll(async () => {
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}/api/ubicaciones`;
+  baseUrl = `http://localhost:${servidor.address().port}/api/provincias`;
 });
 
 afterAll(async () => {
@@ -46,25 +46,25 @@ afterAll(async () => {
   delete process.env.GEO_SNAPSHOT_ARCHIVO;
 });
 
-describe('GET /ubicaciones/provincias', () => {
+describe('GET /provincias', () => {
   test('devuelve las provincias sin repetir y ordenadas por nombre', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias`);
+    const respuesta = await fetch(baseUrl);
 
     expect(respuesta.status).toBe(200);
     expect(await respuesta.json()).toEqual([cordoba, mendoza]);
   });
 
   test('otro método responde 405 con Allow', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias`, { method: 'POST' });
+    const respuesta = await fetch(baseUrl, { method: 'POST' });
 
     expect(respuesta.status).toBe(405);
     expect(respuesta.headers.get('allow')).toMatch(/GET/);
   });
 });
 
-describe('GET /ubicaciones/provincias/:provinciaId/localidades', () => {
+describe('GET /provincias/:id/localidades', () => {
   test('devuelve las localidades de la provincia ordenadas por nombre', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias/14/localidades`);
+    const respuesta = await fetch(`${baseUrl}/14/localidades`);
 
     expect(respuesta.status).toBe(200);
     expect(await respuesta.json()).toEqual([
@@ -74,7 +74,7 @@ describe('GET /ubicaciones/provincias/:provinciaId/localidades', () => {
   });
 
   test('una localidad sin municipio lo devuelve en null', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias/50/localidades`);
+    const respuesta = await fetch(`${baseUrl}/50/localidades`);
 
     expect(await respuesta.json()).toEqual([
       { id: '5000701001', nombre: 'Godoy Cruz', municipio: null },
@@ -82,13 +82,13 @@ describe('GET /ubicaciones/provincias/:provinciaId/localidades', () => {
   });
 
   test('una provincia que no existe responde 404', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias/99/localidades`);
+    const respuesta = await fetch(`${baseUrl}/99/localidades`);
 
     expect(respuesta.status).toBe(404);
   });
 
   test('un id de provincia mal formado responde 400', async () => {
-    const respuesta = await fetch(`${baseUrl}/provincias/abc/localidades`);
+    const respuesta = await fetch(`${baseUrl}/abc/localidades`);
 
     expect(respuesta.status).toBe(400);
   });
