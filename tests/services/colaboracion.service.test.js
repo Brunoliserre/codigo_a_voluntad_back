@@ -4,6 +4,7 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
   findAll: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
+  contarAceptadasPorPerfil: jest.fn(),
   save: jest.fn(),
 }));
 
@@ -39,6 +40,11 @@ const { HabilidadIncompatibleError } =
 const { BusquedaCerradaError } = await import('../../src/errors/BusquedaCerradaError.js');
 const { PostulacionNoPermitidaError } =
   await import('../../src/errors/PostulacionNoPermitidaError.js');
+
+const { CupoCompletoError } = await import('../../src/errors/CupoCompletoError.js');
+const { EstadoColaboracionInvalidoError } =
+  await import('../../src/errors/EstadoColaboracionInvalidoError.js');
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
 
 const PROYECTO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
 const PERFIL_ID = '507f191e-810c-4197-a29d-e860ea000000';
@@ -268,10 +274,7 @@ describe('postular', () => {
     'rechaza si tuvo una postulación %s en el proyecto, aunque sea de otro perfil',
     async (estado) => {
       const otroPerfil = new Perfil({ id: OTRO_ID, descripcion: 'Backend' });
-      dadoQueExisten(
-        crearProyecto({ perfiles: [crearPerfil(), otroPerfil] }),
-        crearColaboradora()
-      );
+      dadoQueExisten(crearProyecto({ perfiles: [crearPerfil(), otroPerfil] }), crearColaboradora());
       colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([
         anterior(estado, otroPerfil),
       ]);
@@ -297,14 +300,161 @@ describe('postular', () => {
       descripcion: 'Backend',
       habilidadesRequeridas: [react],
     });
-    dadoQueExisten(
-      crearProyecto({ perfiles: [crearPerfil(), otroPerfil] }),
-      crearColaboradora()
-    );
+    dadoQueExisten(crearProyecto({ perfiles: [crearPerfil(), otroPerfil] }), crearColaboradora());
     colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([
       anterior(EstadoColaboracion.ACEPTADA),
     ]);
 
     await expect(postular({ perfilId: OTRO_ID })).resolves.toBeInstanceOf(Colaboracion);
+  });
+});
+
+describe('aceptar, rechazar y cancelar', () => {
+  const postulacion = ({ estado = EstadoColaboracion.PENDIENTE, cupo = null, proyecto } = {}) => {
+    const perfil = crearPerfil();
+    perfil.cambiarCupo(cupo);
+    return new Colaboracion({
+      proyecto: proyecto ?? crearProyecto({ perfiles: [perfil] }),
+      perfil,
+      colaboradora: crearColaboradora(),
+      estado,
+    });
+  };
+
+  const dadoQueLaPostulacionEs = (colaboracion) =>
+    colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+  beforeEach(() => {
+    colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
+  });
+
+  describe('aceptar', () => {
+    test('acepta una pendiente y la guarda con fecha de inicio', async () => {
+      const colaboracion = postulacion();
+      dadoQueLaPostulacionEs(colaboracion);
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+
+      const resultado = await colaboracionService.aceptar(colaboracion.id);
+
+      expect(resultado.estado).toBe(EstadoColaboracion.ACEPTADA);
+      expect(resultado.fechaInicio).toBeInstanceOf(Date);
+      expect(colaboracionesRepo.save).toHaveBeenCalledTimes(1);
+    });
+
+    test('con el cupo completo falla y no guarda', async () => {
+      const colaboracion = postulacion({ cupo: 1 });
+      dadoQueLaPostulacionEs(colaboracion);
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(1);
+
+      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(CupoCompletoError);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
+      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    });
+
+    test('si al verificar el cupo se excedió por una aceptación simultánea, la deshace', async () => {
+      const colaboracion = postulacion({ cupo: 1 });
+      dadoQueLaPostulacionEs(colaboracion);
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(2);
+
+      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(CupoCompletoError);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
+      expect(colaboracion.fechaInicio).toBeNull();
+      expect(colaboracionesRepo.save).toHaveBeenCalledTimes(2);
+    });
+
+    test('un perfil sin cupo acepta sin límite', async () => {
+      const colaboracion = postulacion({ cupo: null });
+      dadoQueLaPostulacionEs(colaboracion);
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(50);
+
+      const resultado = await colaboracionService.aceptar(colaboracion.id);
+
+      expect(resultado.estado).toBe(EstadoColaboracion.ACEPTADA);
+    });
+
+    test.each([
+      EstadoColaboracion.ACEPTADA,
+      EstadoColaboracion.RECHAZADA,
+      EstadoColaboracion.FINALIZADA,
+      EstadoColaboracion.CANCELADA,
+    ])('no acepta una colaboración %s', async (estado) => {
+      const colaboracion = postulacion({ estado });
+      dadoQueLaPostulacionEs(colaboracion);
+
+      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(
+        EstadoColaboracionInvalidoError
+      );
+      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    });
+
+    test('no acepta en un proyecto finalizado', async () => {
+      const colaboracion = postulacion({ proyecto: crearProyecto({ estado: Estado.FINALIZADO }) });
+      dadoQueLaPostulacionEs(colaboracion);
+
+      await expect(colaboracionService.aceptar(colaboracion.id)).rejects.toThrow(
+        ProyectoFinalizadoError
+      );
+    });
+
+    test('falla con NotFoundError si la postulación no existe', async () => {
+      colaboracionesRepo.findById.mockResolvedValue(null);
+
+      await expect(colaboracionService.aceptar(OTRO_ID)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('rechazar', () => {
+    test('rechaza una pendiente y la guarda', async () => {
+      const colaboracion = postulacion();
+      dadoQueLaPostulacionEs(colaboracion);
+
+      const resultado = await colaboracionService.rechazar(colaboracion.id);
+
+      expect(resultado.estado).toBe(EstadoColaboracion.RECHAZADA);
+      expect(resultado.fechaFin).toBeInstanceOf(Date);
+      expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
+    });
+
+    test('no rechaza una aceptada', async () => {
+      const colaboracion = postulacion({ estado: EstadoColaboracion.ACEPTADA });
+      dadoQueLaPostulacionEs(colaboracion);
+
+      await expect(colaboracionService.rechazar(colaboracion.id)).rejects.toThrow(
+        EstadoColaboracionInvalidoError
+      );
+    });
+
+    test('no rechaza en un proyecto finalizado', async () => {
+      const colaboracion = postulacion({ proyecto: crearProyecto({ estado: Estado.FINALIZADO }) });
+      dadoQueLaPostulacionEs(colaboracion);
+
+      await expect(colaboracionService.rechazar(colaboracion.id)).rejects.toThrow(
+        ProyectoFinalizadoError
+      );
+    });
+  });
+
+  describe('cancelar', () => {
+    test('cancela una pendiente y la guarda', async () => {
+      const colaboracion = postulacion();
+      dadoQueLaPostulacionEs(colaboracion);
+
+      const resultado = await colaboracionService.cancelar(colaboracion.id);
+
+      expect(resultado.estado).toBe(EstadoColaboracion.CANCELADA);
+      expect(resultado.fechaFin).toBeInstanceOf(Date);
+      expect(colaboracionesRepo.save).toHaveBeenCalledWith(colaboracion);
+    });
+
+    test('no cancela una rechazada', async () => {
+      const colaboracion = postulacion({ estado: EstadoColaboracion.RECHAZADA });
+      dadoQueLaPostulacionEs(colaboracion);
+
+      await expect(colaboracionService.cancelar(colaboracion.id)).rejects.toThrow(
+        EstadoColaboracionInvalidoError
+      );
+    });
   });
 });

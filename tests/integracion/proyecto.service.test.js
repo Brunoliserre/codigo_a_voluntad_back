@@ -9,6 +9,7 @@ import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
 import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
+import { CupoMenorQueAceptadasError } from '../../src/errors/CupoMenorQueAceptadasError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
@@ -56,7 +57,9 @@ describe('crearProyecto', () => {
   test('crea un proyecto con los datos indicados', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
-    expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(proyecto.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(proyecto.titulo).toBe('Sitio web institucional');
     expect(proyecto.estado).toBe(Estado.ACTIVO);
     expect(proyecto.colectivoId).toBe(colectivo.id);
@@ -73,7 +76,9 @@ describe('crearProyecto', () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
 
     expect(proyecto.perfiles).toHaveLength(1);
-    expect(proyecto.perfiles[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(proyecto.perfiles[0].id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(proyecto.perfiles[0].habilidadesRequeridas).toEqual([react]);
   });
 
@@ -261,6 +266,31 @@ describe('cupo y convocatoria', () => {
 
     await proyectoService.actualizarPerfil(creado.id, perfilId, { cupo: null });
     expect((await proyectoService.obtenerPerfil(creado.id, perfilId)).cupo).toBeNull();
+  });
+
+  test('actualizarPerfil no baja el cupo por debajo de las colaboraciones aceptadas', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil({ cupo: 2 })] })
+    );
+    const perfilId = creado.perfiles[0].id;
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'dev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'dev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    const postulacion = await colaboracionService.postular({
+      proyectoId: creado.id,
+      perfilId,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.aceptar(postulacion.id);
+
+    await expect(
+      proyectoService.actualizarPerfil(creado.id, perfilId, { cupo: 0 })
+    ).rejects.toThrow(CupoMenorQueAceptadasError);
+
+    await proyectoService.actualizarPerfil(creado.id, perfilId, { cupo: 1 });
+    expect((await proyectoService.obtenerPerfil(creado.id, perfilId)).cupo).toBe(1);
   });
 
   test('actualizarPerfil sin cupo no toca el que ya tenía', async () => {
