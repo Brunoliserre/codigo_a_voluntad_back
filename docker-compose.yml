@@ -9,11 +9,25 @@ services:
       - GEO_API_URL=https://geo-information.onrender.com
       # Tipos de medio (separados por coma) cuyo envío simulado se fuerza a fallar. Vacío = ninguno
       - NOTIFICADOR_FALLAN=${NOTIFICADOR_FALLAN:-}
+      # Secreto para firmar los JWT: se toma del .env (docker compose lo lee solo). Si falta, no arranca
+      - JWT_SECRET=${JWT_SECRET:?Definí JWT_SECRET en el .env}
     volumes:
       # Respaldo del snapshot de Geo: queda en ./data y sobrevive a down y --build
       - ./data:/app/data
+      # Front compilado (vite build): si se copia el dist del front en ./public, Express lo sirve en
+      # http://localhost:3000 y la API sigue en /api. Sin index.html ahí, la app funciona solo como API
+      - ./public:/app/public:ro
     depends_on:
-      - mongo
+      # Espera a que Mongo acepte conexiones: si la API arranca antes, falla al conectar
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      # La imagen es Alpine: trae wget pero no curl
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/healthcheck']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   mongo:
@@ -22,6 +36,12 @@ services:
       - '27018:27017'
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
 volumes:

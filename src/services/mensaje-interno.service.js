@@ -9,12 +9,26 @@ import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
+import { SinPermisoError } from '../errors/SinPermisoError.js';
+import { Rol } from '../domain/usuario/rol.js';
 
-export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = null, contenido }) => {
+export const enviarMensaje = async (
+  colaboradoraId,
+  { proyectoId, perfilId = null, contenido },
+  remitente
+) => {
   // En secuencia (y no con Promise.all): si no existen ni la colaboradora ni el proyecto,
   // siempre se informa primero la colaboradora, sin depender del timing.
   const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
   const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
+
+  const esDelColectivoDueno =
+    remitente?.rol === Rol.COLECTIVO && remitente.colectivoId === proyecto.colectivoId;
+  if (!esDelColectivoDueno) {
+    throw new SinPermisoError(
+      'Solo una cuenta del colectivo dueño del proyecto puede enviar mensajes desde él'
+    );
+  }
 
   if (perfilId && !proyecto.buscarPerfil(perfilId)) {
     throw new ReferenciaInexistenteError(
@@ -38,10 +52,11 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
   }
 
   const mensaje = new MensajeInterno({
-    colectivoId: proyecto.colectivoId,
+    colectivoId: remitente.colectivoId,
     colaboradoraId: colaboradora.id,
     proyectoId: proyecto.id,
     perfilId,
+    enviadoPorId: remitente.id,
     contenido,
   });
 

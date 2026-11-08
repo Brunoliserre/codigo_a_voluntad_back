@@ -7,7 +7,7 @@ export const mensajesParamsSchema = z.object({ id: idRequerido() });
 
 export const mensajeParamsSchema = z.object({ id: idRequerido(), mensajeId: idRequerido() });
 
-// El remitente no se envía: sale del colectivo dueño del proyecto
+// El remitente no se envía: es el usuario del token, que tiene que ser del colectivo dueño del proyecto
 export const enviarMensajeSchema = z.strictObject({
   proyectoId: idRequerido(),
   perfilId: idRequerido().optional(),

@@ -13,12 +13,13 @@ const options = {
     },
     servers: [
   {
-    url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com',
+    url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com/api',
     description: 'Producción (Render)',
   },
-  { url: 'http://localhost:3000', description: 'Entorno local' },
+  { url: 'http://localhost:3000/api', description: 'Entorno local' },
 ],
     tags: [
+      { name: 'Auth', description: 'Registro, login y sesión (cookie httpOnly)' },
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
       {

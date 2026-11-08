@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
-import app from '../../src/app.js';
+import { appConSesion, comoUsuario } from '../helpers/sesion.js';
 import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 
 // Un id mal formado tiene que dar 400 en todos los endpoints, no un 500 por el CastError de Mongoose.
 // Se prueba por HTTP porque el código de estado lo decide el error handler, no el controller.
 
 const ID_VALIDO = '6ac69263-c572-4246-a614-386fa9000000';
+
+// Las rutas que modifican un proyecto piden sesión: el id mal formado se rechaza antes de buscar
+// el proyecto, así que alcanza con cualquier colectivo
+const COLECTIVO = { id: 'u1', rol: 'COLECTIVO', colectivoId: ID_VALIDO };
 
 const perfilValido = {
   descripcion: 'Tester',
@@ -21,9 +25,9 @@ let baseUrl;
 beforeAll(async () => {
   await iniciarMongo();
   await new Promise((resolver) => {
-    servidor = app.listen(0, resolver);
+    servidor = appConSesion().listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}`;
+  baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
 
 afterAll(async () => {
@@ -34,7 +38,7 @@ afterAll(async () => {
 const pedir = (metodo, ruta, body) =>
   fetch(`${baseUrl}${ruta}`, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...comoUsuario(COLECTIVO) },
     body: body ? JSON.stringify(body) : undefined,
   });
 

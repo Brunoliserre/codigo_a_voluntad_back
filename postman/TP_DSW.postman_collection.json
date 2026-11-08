@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "3757805a-ff4c-49d0-b6d2-2cce1687e2da",
     "name": "Código a Voluntad — Grupo 7",
-    "description": "Colección de la API de Código a Voluntad (entrega 2).\n\nSe corre completa con el Collection Runner, con la app recién levantada. Cada request verifica su status code y el formato de la respuesta.\n\n**Importante:** la carpeta 'Preparación' va primero. Lee los datos de la seed y guarda sus ids en variables, porque con MongoDB los ids se generan en cada arranque y no se pueden escribir a mano.\n\nEspera que la seed cargue: habilidades React, Node y Python; al menos un colectivo; un proyecto activo con un perfil que requiera React; un proyecto finalizado con al menos un perfil; una colaboradora con React y otra sin React.",
+    "description": "Colección de la API de Código a Voluntad (entrega 3).\n\nSe corre completa con el Collection Runner, con la app recién levantada. Cada request verifica su status code y el formato de la respuesta.\n\n**Sesión:** las rutas que modifican datos piden login. La cookie que deja `POST /auth/login` la guarda Postman y la manda sola, así que cada bloque empieza con un request de login con el usuario que corresponde (cuentas de la seed, contraseña `demo1234`).\n\n**Importante:** la carpeta 'Preparación' va primero. Lee los datos de la seed y guarda sus ids en variables, porque con MongoDB los ids se generan en cada arranque y no se pueden escribir a mano.\n\nEspera que la seed cargue: habilidades React, Node y Python; al menos un colectivo; un proyecto activo con un perfil que requiera React; un proyecto finalizado con al menos un perfil; una colaboradora con React y otra sin React.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "57808104",
     "_collection_link": "https://go.postman.co/collection/57808104-3757805a-ff4c-49d0-b6d2-2cce1687e2da?source=collection_link"
@@ -11,6 +11,62 @@
     {
       "name": "Preparación",
       "item": [
+        {
+          "name": "Login como colectivo de la seed (Comedor Alegre)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Número de corrida: los emails que se registran en 'Mensajes' y 'Autenticación' no se repiten",
+                  "pm.collectionVariables.set('runId', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);",
+                  "pm.collectionVariables.set('colectivoSesionId', pm.response.json().colectivoId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
         {
           "name": "Leer habilidades de la seed",
           "event": [
@@ -98,8 +154,10 @@
                   "const proyectos = pm.response.json().resultados;",
                   "pm.test('la seed cargó proyectos', () => pm.expect(proyectos).to.be.an('array').that.is.not.empty);",
                   "",
-                  "const activo = proyectos.find((p) => p.estado === 'ACTIVO' && p.perfiles.length > 0);",
-                  "const cerrado = proyectos.find((p) => p.estado === 'FINALIZADO' && p.perfiles.length > 0);",
+                  "// Solo los proyectos del colectivo logueado: las rutas que los modifican piden ser el dueño",
+                  "const propios = proyectos.filter((p) => p.colectivoId === pm.collectionVariables.get('colectivoSesionId'));",
+                  "const activo = propios.find((p) => p.estado === 'ACTIVO' && p.perfiles.length > 0);",
+                  "const cerrado = propios.find((p) => p.estado === 'FINALIZADO' && p.perfiles.length > 0);",
                   "pm.test('hay un proyecto activo y uno finalizado, ambos con perfiles', () => {",
                   "  pm.expect(activo, 'activo').to.exist;",
                   "  pm.expect(cerrado, 'finalizado').to.exist;",
@@ -184,11 +242,56 @@
           "response": []
         }
       ],
-      "description": "Guarda los ids de la seed en variables de la colección. Tiene que correr antes que el resto."
+      "description": "Guarda los ids de la seed en variables de la colección. Tiene que correr antes que el resto. Hace login como el colectivo Comedor Alegre y toma sus proyectos, porque modificarlos pide ser el dueño."
     },
     {
       "name": "Habilidades",
       "item": [
+        {
+          "name": "Login como admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@codigoavoluntad.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
         {
           "name": "Crear",
           "event": [
@@ -461,7 +564,8 @@
           },
           "response": []
         }
-      ]
+      ],
+      "description": "Crear habilidades, colectivos y colaboradoras a mano pide rol ADMIN: este login vale para esta carpeta y las dos siguientes."
     },
     {
       "name": "Colectivos",
@@ -1372,6 +1476,51 @@
       "name": "Proyectos",
       "item": [
         {
+          "name": "Login como colectivo dueño (Comedor Alegre)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
+        {
           "name": "Agregar logro",
           "request": {
             "method": "POST",
@@ -1484,7 +1633,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1532,7 +1681,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sistema de gestión de donaciones\",\n  \"descripcion\": \"Necesitamos registrar y seguir las donaciones que recibimos\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Tester\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_MENSUALES\",\n        \"cantidad\": 5\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habNodeIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    },\n    {\n      \"descripcion\": \"Analista de datos\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_MENSUALES\",\n        \"cantidad\": 15\n      },\n      \"modalidades\": [\n        \"CON_INCENTIVO\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habPythonIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ],\n  \"enlaceSistema\": \"https://donaciones.ejemplo.org\",\n  \"enlaceCodigoFuente\": \"https://github.com/ejemplo/donaciones\"\n}",
+              "raw": "{\n  \"titulo\": \"Sistema de gestión de donaciones\",\n  \"descripcion\": \"Necesitamos registrar y seguir las donaciones que recibimos\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Tester\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_MENSUALES\",\n        \"cantidad\": 5\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habNodeIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    },\n    {\n      \"descripcion\": \"Analista de datos\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_MENSUALES\",\n        \"cantidad\": 15\n      },\n      \"modalidades\": [\n        \"CON_INCENTIVO\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habPythonIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ],\n  \"enlaceSistema\": \"https://donaciones.ejemplo.org\",\n  \"enlaceCodigoFuente\": \"https://github.com/ejemplo/donaciones\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1583,7 +1732,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1634,7 +1783,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": []\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"perfiles\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1685,7 +1834,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1736,7 +1885,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": {{colectivoIdJson}},\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"PIZZA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"PIZZA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1787,49 +1936,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"compromiso\": {\n    \"unidad\": \"HORAS_SEMANALES\",\n    \"cantidad\": 6\n  },\n  \"modalidades\": [\n    \"GRATUITA\"\n  ],\n  \"habilidadIds\": [\n    {{habReactIdJson}}\n  ],\n  \"colectivoId\": {{colectivoIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/proyectos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "proyectos"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Crear con colectivo inexistente (422)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"colectivoId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": {\n        \"unidad\": \"HORAS_SEMANALES\",\n        \"cantidad\": 6\n      },\n      \"modalidades\": [\n        \"GRATUITA\"\n      ],\n      \"habilidadesRequeridasIds\": [\n        {{habReactIdJson}}\n      ],\n      \"habilidadesOpcionalesIds\": []\n    }\n  ]\n}",
+              "raw": "{\n  \"titulo\": \"Sitio web institucional\",\n  \"descripcion\": \"Necesitamos una web para difundir la causa\",\n  \"compromiso\": {\n    \"unidad\": \"HORAS_SEMANALES\",\n    \"cantidad\": 6\n  },\n  \"modalidades\": [\n    \"GRATUITA\"\n  ],\n  \"habilidadIds\": [\n    {{habReactIdJson}}\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2925,7 +3032,7 @@
           ]
         }
       ],
-      "description": "Los requests de finalizar usan el proyecto creado en esta misma corrida, para no tocar los datos de la seed."
+      "description": "Corre con la sesión de Comedor Alegre, dueño de los proyectos de la seed que usa. Los requests de finalizar usan el proyecto creado en esta misma corrida, para no tocar los datos de la seed."
     },
     {
       "name": "Colaboraciones",
@@ -3586,10 +3693,10 @@
     },
     {
       "name": "Mensajes",
-      "description": "Mensajería interna y réplica por medios externos (simulados).\n\nCrea sus propias colaboradoras, así que se puede correr varias veces. Necesita 'Preparación' antes (usa el proyecto activo, su perfil y el proyecto finalizado de la seed).\n\nOJO: espera que la API NO tenga forzados fallos de envío. Si NOTIFICADOR_FALLAN tiene algún tipo, los casos de réplica exitosa fallan a propósito: es la forma de probar el fallback a mano (ver el README).",
+      "description": "Mensajería interna y réplica por medios externos (simulados).\n\nRegistra sus propias colaboradoras (con cuenta, para poder leer su bandeja), así que se puede correr varias veces. Necesita 'Preparación' antes (usa el proyecto activo, su perfil y el proyecto finalizado de la seed).\n\nOJO: espera que la API NO tenga forzados fallos de envío. Si NOTIFICADOR_FALLAN tiene algún tipo, los casos de réplica exitosa fallan a propósito: es la forma de probar el fallback a mano (ver el README).",
       "item": [
         {
-          "name": "Crear colaboradora que acepta réplica externa",
+          "name": "Registrar colaboradora que acepta réplica externa",
           "event": [
             {
               "listen": "test",
@@ -3597,7 +3704,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('msgExternaId', pm.response.json().id);"
+                  "// El registro crea la cuenta y el perfil juntos; la respuesta es el usuario",
+                  "pm.collectionVariables.set('msgExternaId', pm.response.json().colaboradoraId);"
                 ]
               }
             }
@@ -3611,17 +3719,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras",
+              "raw": "{{baseUrl}}/auth/registro",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboradoras"
+                "auth",
+                "registro"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickname\": \"msgExterna {{$timestamp}}\",\n  \"mediosDeContacto\": [\n    { \"tipo\": \"EMAIL\", \"valor\": \"externa@mail.com\" },\n    { \"tipo\": \"WHATSAPP\", \"valor\": \"+5491100000001\" }\n  ],\n  \"aceptaMensajesInternos\": true,\n  \"aceptaNotificacionesExternas\": true,\n  \"medioPreferido\": \"WHATSAPP\"\n}",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"externa-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"msgExterna {{$timestamp}}\",\n    \"mediosDeContacto\": [\n      { \"tipo\": \"EMAIL\", \"valor\": \"externa@mail.com\" },\n      { \"tipo\": \"WHATSAPP\", \"valor\": \"+5491100000001\" }\n    ],\n    \"aceptaMensajesInternos\": true,\n    \"aceptaNotificacionesExternas\": true,\n    \"medioPreferido\": \"WHATSAPP\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3632,7 +3741,7 @@
           "response": []
         },
         {
-          "name": "Crear colaboradora que acepta solo mensajes internos",
+          "name": "Registrar colaboradora que acepta solo mensajes internos",
           "event": [
             {
               "listen": "test",
@@ -3640,7 +3749,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('msgInternaId', pm.response.json().id);"
+                  "// El registro crea la cuenta y el perfil juntos; la respuesta es el usuario",
+                  "pm.collectionVariables.set('msgInternaId', pm.response.json().colaboradoraId);"
                 ]
               }
             }
@@ -3654,17 +3764,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras",
+              "raw": "{{baseUrl}}/auth/registro",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboradoras"
+                "auth",
+                "registro"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickname\": \"msgInterna {{$timestamp}}\",\n  \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"interna@mail.com\" }],\n  \"aceptaMensajesInternos\": true\n}",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"interna-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"msgInterna {{$timestamp}}\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"interna@mail.com\" }],\n    \"aceptaMensajesInternos\": true\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3675,7 +3786,7 @@
           "response": []
         },
         {
-          "name": "Crear colaboradora que no acepta nada",
+          "name": "Registrar colaboradora que no acepta nada",
           "event": [
             {
               "listen": "test",
@@ -3683,7 +3794,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('msgNingunaId', pm.response.json().id);"
+                  "// El registro crea la cuenta y el perfil juntos; la respuesta es el usuario",
+                  "pm.collectionVariables.set('msgNingunaId', pm.response.json().colaboradoraId);"
                 ]
               }
             }
@@ -3697,23 +3809,69 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras",
+              "raw": "{{baseUrl}}/auth/registro",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboradoras"
+                "auth",
+                "registro"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickname\": \"msgNinguna {{$timestamp}}\",\n  \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"ninguna@mail.com\" }]\n}",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"ninguna-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"msgNinguna {{$timestamp}}\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"ninguna@mail.com\" }]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Login como colectivo (Comedor Alegre) para enviar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
           },
           "response": []
         },
@@ -4231,6 +4389,51 @@
           "response": []
         },
         {
+          "name": "Login como la colaboradora que acepta réplica externa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"externa-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
+        {
           "name": "Listar la bandeja",
           "event": [
             {
@@ -4344,14 +4547,15 @@
           "response": []
         },
         {
-          "name": "Listar la bandeja de una colaboradora inexistente (404)",
+          "name": "Listar la bandeja de otra colaboradora (403)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "// La sesión es de otra colaboradora: no se puede leer una bandeja ajena, exista o no"
                 ]
               }
             }
@@ -4506,51 +4710,6 @@
           "response": []
         },
         {
-          "name": "Marcar un mensaje que es de otra colaboradora (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/colaboradoras/{{msgInternaId}}/mensajes/{{msgMensajeId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboradoras",
-                "{{msgInternaId}}",
-                "mensajes",
-                "{{msgMensajeId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"leido\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Método no permitido en la bandeja (405)",
           "event": [
             {
@@ -4629,6 +4788,185 @@
           "response": []
         },
         {
+          "name": "Cambiar el medio preferido a email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda EMAIL como preferido', () => pm.expect(pm.response.json().medioPreferido).to.eql('EMAIL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPreferido\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login como la colaboradora que acepta solo mensajes internos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"interna-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar un mensaje que es de otra colaboradora (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgInternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgInternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login como la colaboradora que no acepta nada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ninguna-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
+          },
+          "response": []
+        },
+        {
           "name": "Aceptar réplica externa sin aceptar mensajes internos (422)",
           "event": [
             {
@@ -4672,7 +5010,7 @@
           "response": []
         },
         {
-          "name": "Cambiar el medio preferido a email",
+          "name": "Login como colectivo (Comedor Alegre) para el último envío",
           "event": [
             {
               "listen": "test",
@@ -4680,13 +5018,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('queda EMAIL como preferido', () => pm.expect(pm.response.json().medioPreferido).to.eql('EMAIL'));"
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
                 ]
               }
             }
           ],
           "request": {
-            "method": "PATCH",
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
@@ -4694,24 +5032,25 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "raw": "{{baseUrl}}/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboradoras",
-                "{{msgExternaId}}"
+                "auth",
+                "login"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"medioPreferido\": \"EMAIL\"\n}",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Cambia la sesión: Postman guarda la cookie y la manda en los requests que siguen."
           },
           "response": []
         },
@@ -4854,6 +5193,363 @@
       ]
     },
     {
+      "name": "Autenticación",
+      "description": "Registro, sesión y los errores de autenticación (401) y autorización (403). Va al final porque cambia la sesión: termina sin sesión.",
+      "item": [
+        {
+          "name": "Registrar un colectivo (queda logueado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const usuario = pm.response.json();",
+                  "pm.test('es una cuenta de colectivo, sin hash de contraseña', () => {",
+                  "  pm.expect(usuario.rol).to.equal('COLECTIVO');",
+                  "  pm.expect(usuario.colectivoId).to.be.a('string');",
+                  "  pm.expect(usuario).to.not.have.property('passwordHash');",
+                  "});",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"COLECTIVO\",\n  \"email\": \"colectivo-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colectivo\": {\n    \"nombre\": \"Huerta Comunitaria {{runId}}\",\n    \"descripcion\": \"Huerta del barrio\",\n    \"tipoColectivo\": \"ONG\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quién soy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es el colectivo recién registrado', () => pm.expect(pm.response.json().email).to.equal(`colectivo-${pm.collectionVariables.get('runId')}@demo.org`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Finalizar un proyecto de otro colectivo (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"FINALIZADO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear una habilidad sin ser admin (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/habilidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "habilidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Kotlin {{runId}}\",\n  \"descripcion\": \"Desarrollo Android\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar con un email que ya existe (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"COLECTIVO\",\n  \"email\": \"colectivo-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colectivo\": {\n    \"nombre\": \"Huerta Comunitaria {{runId}}\",\n    \"descripcion\": \"Huerta del barrio\",\n    \"tipoColectivo\": \"ONG\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cerrar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quién soy sin sesión (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login con contraseña incorrecta (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear un proyecto sin sesión (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sin dueño\",\n  \"descripcion\": \"No debería crearse\",\n  \"perfiles\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Healthcheck",
       "event": [
         {
@@ -4902,7 +5598,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000"
+      "value": "http://localhost:3000/api"
     },
     {
       "key": "idInexistente",
@@ -5018,6 +5714,30 @@
     },
     {
       "key": "perfilAgregadoId",
+      "value": ""
+    },
+    {
+      "key": "passwordDemo",
+      "value": "demo1234"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "colectivoSesionId",
+      "value": ""
+    },
+    {
+      "key": "msgExternaId",
+      "value": ""
+    },
+    {
+      "key": "msgInternaId",
+      "value": ""
+    },
+    {
+      "key": "msgNingunaId",
       "value": ""
     }
   ]

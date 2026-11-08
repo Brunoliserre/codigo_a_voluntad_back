@@ -6,7 +6,7 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
-**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api-docs/api-docs)
+**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api/docs)
 
 > Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
 > tarda cerca de un minuto mientras el servicio levanta.
@@ -31,10 +31,11 @@ personas colaboradoras del ámbito del desarrollo.
 ### Con Docker (recomendado)
 
 ```bash
+cp .env.example .env        # completar JWT_SECRET (ver abajo): sin él, el compose no arranca
 docker compose up --build
 ```
 
-Levanta la API en `http://localhost:3000` y MongoDB. Los datos persisten en el volumen
+Levanta la API en `http://localhost:3000/api` y MongoDB. Los datos persisten en el volumen
 `mongo-data`.
 
 ### Local
@@ -44,13 +45,39 @@ puerto 27018:
 
 ```bash
 docker compose up -d mongo
-cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN
+cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN, CORS_ORIGIN, JWT_SECRET
 npm install
 npm run dev
 ```
 
-La API queda en `http://localhost:3000`. El endpoint `/healthcheck` verifica que el servicio esté
-operativo.
+`JWT_SECRET` viene vacío en `.env.example` y hay que completarlo: firma los tokens de sesión y sin él
+el login falla. Para generar uno:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+La API queda en `http://localhost:3000/api`. El endpoint `/api/healthcheck` verifica que el servicio
+esté operativo.
+
+### Front servido por el backend
+
+En producción el mismo servidor expone la API y el front compilado, así que comparten origen:
+
+- Todo lo que empieza con `/api` es la API. Una ruta de API inexistente responde `404` en JSON.
+- Si existe la carpeta `FRONT_DIST` (por defecto `public/`) con un `index.html`, se sirven sus
+  archivos, y cualquier otro `GET` devuelve el `index.html` para que React Router resuelva la
+  página. Sin esa carpeta el backend funciona solo como API.
+- CORS se activa únicamente si se define `CORS_ORIGIN`. Hace falta en desarrollo cuando el front
+  (Vite, `localhost:5173`) llama directo a este puerto; en producción no se define.
+
+### Autenticación
+
+- `POST /api/auth/registro` crea la cuenta junto con su perfil (colectivo o colaboradora).
+- `POST /api/auth/login` deja la sesión en una cookie httpOnly (`token`, un JWT); `GET /api/auth/yo`
+  devuelve el usuario logueado y `POST /api/auth/logout` la borra.
+- Las lecturas son públicas. Modificar datos pide sesión (`401` si no hay) y permiso: el colectivo
+  dueño del proyecto, la colaboradora misma o el rol ADMIN (`403` si no corresponde).
 
 ### Datos de prueba (seed)
 
@@ -66,48 +93,77 @@ Los colectivos usan la API de Geo Information, alojada en el plan gratuito de Re
 inactiva, la primera llamada tarda hasta un minuto y la seed puede fallar con `502`. Conviene
 despertarla antes (abrir `GEO_API_URL` en el navegador) y reintentar.
 
+La seed crea una cuenta por cada perfil, todas con la contraseña `demo1234`:
+
+| Rol          | Email                         | Perfil                                       |
+| ------------ | ----------------------------- | -------------------------------------------- |
+| ADMIN        | `admin@codigoavoluntad.org`   | Carga habilidades y perfiles a mano          |
+| COLECTIVO    | `laura@comedoralegre.org`     | Comedor Alegre (dueño de 2 proyectos)        |
+| COLECTIVO    | `marcos@comedoralegre.org`    | Comedor Alegre (segunda cuenta)              |
+| COLECTIVO    | `equipo@almascaritativas.org` | Almas Caritativas (dueño de 1 proyecto)      |
+| COLABORADORA | `devanonima@mail.com`         | devAnonima: acepta mensajes y notificaciones |
+| COLABORADORA | `ana.perez@mail.com`          | Ana Pérez: no acepta mensajes                |
+| COLABORADORA | `solointerna@mail.com`        | devSoloInterna: solo mensajes internos       |
+
+Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
+con ellas.
+
 ## Despliegue
 
-| Componente    | Dónde                                                              |
-| ------------- | ------------------------------------------------------------------ |
-| API           | Render, Web Service con la imagen del `Dockerfile` del repositorio |
-| Base de datos | MongoDB Atlas (cluster M0, AWS São Paulo)                          |
+Un único servidor en **DigitalOcean** con Docker, como propone el enunciado. Se levanta con
+`docker-compose.prod.yml`:
 
-La base de datos no es el contenedor de `docker-compose`: ese es solo para
-desarrollo local, y tiene que sobrevivir al ciclo de vida del contenedor de la
-aplicación.
+| Servicio  | Qué hace                                                                     |
+| --------- | ---------------------------------------------------------------------------- |
+| `nginx`   | Única entrada desde afuera (80 y 443): HTTPS, sirve el front y pasa `/api`   |
+| `app`     | La imagen del `Dockerfile`: la API (`/api`)                                  |
+| `mongo`   | MongoDB con los datos en el volumen `mongo-data`. Sin puertos hacia afuera   |
+| `certbot` | Renueva solo el certificado de Let's Encrypt                                 |
+
+NGINX es el proxy reverso: maneja HTTPS (la cookie de sesión es `secure` y el navegador solo la
+guarda por `https://`), sirve directo el bundle del front (`dist` de `vite build`, copiado en
+`public/` del servidor) y le pasa a Express solo lo que empieza con `/api`.
+
+La guía paso a paso (crear el servidor, dominio, certificado, variables, subir el front, seed, backups y
+qué hacer si algo falla) está en [`docs/despliegue-digitalocean.md`](docs/despliegue-digitalocean.md).
 
 ### Configuración
 
-Las variables se cargan desde el panel de Render, no desde el repositorio:
+Las variables van en el `.env` del servidor, nunca en el repositorio:
 
-| Variable      | Valor                                                    |
-| ------------- | -------------------------------------------------------- |
-| `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
-| `GEO_API_URL` | `https://geo-information.onrender.com`                   |
+| Variable     | Valor                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| `DOMINIO`    | el dominio del servidor (sin dominio propio: `IP-con-guiones.sslip.io`) |
+| `JWT_SECRET` | un texto largo y aleatorio, distinto del de desarrollo                   |
 
-El health check apunta a `/healthcheck`.
+`NODE_ENV=production` y la conexión a Mongo ya están en `docker-compose.prod.yml`. `CORS_ORIGIN` no
+se define: el front y la API comparten origen. El health check es `/api/healthcheck`.
 
 ### Redesplegar
 
-Render está conectado al repositorio y despliega automáticamente con cada push a
-la rama `dev`. Para ver el estado de un despliegue o forzar uno manual, el panel
-del servicio en Render.
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
 ### Datos iniciales
 
-La seed en producción se corre a mano, desde una máquina local apuntando a Atlas, y
-**siempre `npm run seed`, nunca `seed:reset`** — el flag de limpieza borra la base.
+La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
+`seed:reset`**: el flag de limpieza borra la base.
+
+```bash
+docker compose -f docker-compose.prod.yml exec app npm run seed
+```
 
 ### Antes de una demo
 
-Tanto la API como la de Geo Information se duermen por inactividad. Conviene
-despertar las dos unos minutos antes.
+La API de Geo Information está en el plan gratuito de Render y se duerme por inactividad. Conviene
+despertarla unos minutos antes (abrir `https://geo-information.onrender.com`).
 
 ## Documentación de la API
 
 La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta
-y está disponible, con el proyecto corriendo, en `http://localhost:3000/api-docs`. Es la fuente de
+y está disponible, con el proyecto corriendo, en `http://localhost:3000/api/docs`. Es la fuente de
 verdad de cada endpoint: sus bodies, respuestas y códigos de error.
 
 Tests automáticos evitan que se desactualice: los ejemplos de body se validan contra los schemas
@@ -119,6 +175,8 @@ incluyendo los casos de error.
 
 ### Endpoints
 
+Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
+
 | Recurso        | Endpoints                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------- |
 | Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                                   |
@@ -129,6 +187,7 @@ incluyendo los casos de error.
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
 | Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo
