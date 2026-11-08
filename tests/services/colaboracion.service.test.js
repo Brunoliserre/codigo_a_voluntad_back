@@ -6,6 +6,7 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
   findByProyectoYColaboradora: jest.fn(),
   contarAceptadasPorPerfil: jest.fn(),
   save: jest.fn(),
+  saveAll: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
@@ -90,6 +91,7 @@ const crear = (extra = {}) =>
 beforeEach(() => {
   jest.clearAllMocks();
   colaboracionesRepo.save.mockImplementation((c) => Promise.resolve(c));
+  colaboracionesRepo.saveAll.mockImplementation((cs) => Promise.resolve(cs));
   colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([]);
   proyectoService.guardar.mockResolvedValue(undefined);
   colaboradoraService.guardar.mockResolvedValue(undefined);
@@ -456,5 +458,86 @@ describe('aceptar, rechazar y cancelar', () => {
         EstadoColaboracionInvalidoError
       );
     });
+  });
+});
+
+describe('desanotar', () => {
+  const colaboracionEn = (estado, perfil = crearPerfil()) =>
+    new Colaboracion({
+      proyecto: crearProyecto({ perfiles: [perfil] }),
+      perfil,
+      colaboradora: crearColaboradora(),
+      estado,
+    });
+
+  const desanotar = (extra = {}) =>
+    colaboracionService.desanotar({
+      proyectoId: PROYECTO_ID,
+      colaboradoraId: COLABORADORA_ID,
+      origen: OrigenBaja.COLABORADORA,
+      ...extra,
+    });
+
+  beforeEach(() => {
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+  });
+
+  test('finaliza las aceptadas con origen y motivo, y las guarda juntas', async () => {
+    const aceptada = colaboracionEn(EstadoColaboracion.ACEPTADA);
+    colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([aceptada]);
+
+    await desanotar({ origen: OrigenBaja.COLECTIVO, motivo: 'Sin respuesta' });
+
+    expect(aceptada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(aceptada.bajaPor).toBe(OrigenBaja.COLECTIVO);
+    expect(aceptada.motivoBaja).toBe('Sin respuesta');
+    expect(aceptada.fechaFin).toBeInstanceOf(Date);
+    expect(colaboracionesRepo.saveAll).toHaveBeenCalledWith([aceptada]);
+  });
+
+  test('cancela las pendientes', async () => {
+    const pendiente = colaboracionEn(EstadoColaboracion.PENDIENTE);
+    colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([pendiente]);
+
+    await desanotar();
+
+    expect(pendiente.estado).toBe(EstadoColaboracion.CANCELADA);
+  });
+
+  test('en un mismo pedido resuelve aceptadas y pendientes, y deja las finales como están', async () => {
+    const aceptada = colaboracionEn(EstadoColaboracion.ACEPTADA);
+    const pendiente = colaboracionEn(EstadoColaboracion.PENDIENTE);
+    const rechazada = colaboracionEn(EstadoColaboracion.RECHAZADA);
+    colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([
+      aceptada,
+      pendiente,
+      rechazada,
+    ]);
+
+    const resultado = await desanotar();
+
+    expect(resultado).toEqual([aceptada, pendiente]);
+    expect(rechazada.estado).toBe(EstadoColaboracion.RECHAZADA);
+  });
+
+  test('sin colaboraciones activas falla con NotFoundError y no guarda', async () => {
+    colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([
+      colaboracionEn(EstadoColaboracion.CANCELADA),
+    ]);
+
+    await expect(desanotar()).rejects.toThrow(NotFoundError);
+    expect(colaboracionesRepo.saveAll).not.toHaveBeenCalled();
+  });
+
+  test('en un proyecto finalizado falla', async () => {
+    dadoQueExisten(crearProyecto({ estado: Estado.FINALIZADO }), crearColaboradora());
+
+    await expect(desanotar()).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('si no existe el proyecto falla con ReferenciaInexistenteError', async () => {
+    proyectoService.obtenerProyecto.mockRejectedValue(new NotFoundError('No existe el proyecto'));
+
+    await expect(desanotar()).rejects.toThrow(ReferenciaInexistenteError);
   });
 });

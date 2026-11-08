@@ -136,6 +136,34 @@ export const cancelar = async (id) => {
   return colaboracionesRepo.save(colaboracion);
 };
 
+// Desanotación: la persona deja el proyecto entero, ya sea porque se va o porque el colectivo la
+// da de baja. Sus aceptadas quedan FINALIZADAS (liberan cupo y quitan el acceso al contacto) y sus
+// pendientes CANCELADAS. Todos los cambios se hacen primero en memoria y se guardan juntos.
+export const desanotar = async ({ proyectoId, colaboradoraId, origen, motivo = null }) => {
+  const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
+  await comoReferencia(() => colaboradoraService.obtenerColaboradora(colaboradoraId));
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(proyecto.id);
+  }
+
+  const activas = (
+    await colaboracionesRepo.findByProyectoYColaboradora(proyecto.id, colaboradoraId)
+  ).filter((c) => c.estaActiva());
+
+  if (activas.length === 0) {
+    throw new NotFoundError('La colaboradora no tiene colaboraciones activas en este proyecto');
+  }
+
+  const fecha = new Date();
+  for (const colaboracion of activas) {
+    if (colaboracion.estaAceptada()) colaboracion.finalizar({ origen, motivo, fecha });
+    else colaboracion.cancelar(fecha);
+  }
+
+  return colaboracionesRepo.saveAll(activas);
+};
+
 export const crearColaboracion = async ({
   proyectoId,
   perfilId,

@@ -365,6 +365,80 @@ describe('aceptar, rechazar y cancelar', () => {
   });
 });
 
+describe('desanotar', () => {
+  const postularse = () =>
+    colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+
+  const desanotar = (extra = {}) =>
+    colaboracionService.desanotar({
+      proyectoId: proyecto.id,
+      colaboradoraId: colaboradora.id,
+      origen: 'COLABORADORA',
+      ...extra,
+    });
+
+  test('finaliza la aceptada, libera el cupo y persiste origen y motivo', async () => {
+    perfil.cambiarCupo(1);
+    await proyectoService.guardar(proyecto);
+    const postulacion = await postularse();
+    await colaboracionService.aceptar(postulacion.id);
+
+    await desanotar({ origen: 'COLECTIVO', motivo: 'Dejó de responder' });
+
+    const guardada = await colaboracionService.obtenerColaboracion(postulacion.id);
+    expect(guardada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(guardada.bajaPor).toBe('COLECTIVO');
+    expect(guardada.motivoBaja).toBe('Dejó de responder');
+    expect(guardada.daAccesoAlContacto()).toBe(false);
+    expect(await colaboracionesRepo.contarAceptadasPorPerfil(proyecto.id, perfil.id)).toBe(0);
+  });
+
+  test('cancela las pendientes de la persona', async () => {
+    const postulacion = await postularse();
+
+    await desanotar();
+
+    expect((await colaboracionService.obtenerColaboracion(postulacion.id)).estado).toBe(
+      EstadoColaboracion.CANCELADA
+    );
+  });
+
+  test('después de la baja de una aceptada no puede volver a postularse', async () => {
+    await colaboracionService.aceptar((await postularse()).id);
+    await desanotar();
+
+    await expect(postularse()).rejects.toThrow(PostulacionNoPermitidaError);
+  });
+
+  test('no toca las colaboraciones de otras personas', async () => {
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otra',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otra@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    const deOtra = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+    await postularse();
+
+    await desanotar();
+
+    expect((await colaboracionService.obtenerColaboracion(deOtra.id)).estado).toBe(
+      EstadoColaboracion.PENDIENTE
+    );
+  });
+
+  test('sin colaboraciones activas falla con NotFoundError', async () => {
+    await expect(desanotar()).rejects.toThrow(NotFoundError);
+  });
+});
+
 describe('listarColaboraciones', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
     expect(await colaboracionService.listarColaboraciones()).toEqual([]);

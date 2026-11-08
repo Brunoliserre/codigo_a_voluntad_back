@@ -37,7 +37,7 @@ export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) =>
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: 'ACEPTADA' });
 
-export const existsByPerfil= async (proyectoId, perfilId) =>
+export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
 
 // Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
@@ -47,6 +47,17 @@ export const save = async (colaboracion) => {
     runValidators: true,
   });
   return colaboracion;
+};
+
+// Guarda varias colaboraciones en un solo pedido a Mongo (un único viaje, en orden)
+export const saveAll = async (colaboraciones) => {
+  if (colaboraciones.length === 0) return colaboraciones;
+  await ColaboracionModel.bulkWrite(
+    colaboraciones.map((c) => ({
+      updateOne: { filter: { id: c.id }, update: aDocumento(c), upsert: true },
+    }))
+  );
+  return colaboraciones;
 };
 
 export const _reset = async () => ColaboracionModel.deleteMany({});
