@@ -51,6 +51,12 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/id'
+ *     postulacionId:
+ *       name: postulacionId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/id'
  *     mensajeId:
  *       name: mensajeId
  *       in: path
@@ -427,6 +433,40 @@
  *           type: boolean
  *           default: false
  *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
+ *     postulaciones_body:
+ *       type: object
+ *       required: [perfilId]
+ *       properties:
+ *         perfilId:
+ *           $ref: '#/components/schemas/id'
+ *         anonima:
+ *           type: boolean
+ *           default: false
+ *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
+ *     postulaciones_cambio_colectivo_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [ACEPTADA, RECHAZADA, FINALIZADA]
+ *           description: ACEPTADA y RECHAZADA resuelven una postulación pendiente. FINALIZADA da de
+ *             baja a una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
+ *     postulaciones_cambio_colaboradora_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [CANCELADA, FINALIZADA]
+ *           description: CANCELADA retira una postulación pendiente. FINALIZADA es la desanotación
+ *             de una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
  *     mensajes_body:
  *       type: object
  *       required: [proyectoId, contenido]

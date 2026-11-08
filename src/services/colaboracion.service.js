@@ -3,7 +3,8 @@ import * as proyectoService from './proyecto.service.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import { comoReferencia } from './referencia.js';
 import { Colaboracion } from '../domain/colaboracion/colaboracion.js';
-import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
+import { EstadoColaboracion, OrigenBaja } from '../domain/colaboracion/estado-colaboracion.js';
+import { DatosInvalidosError } from '../errors/DatosInvalidosError.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
@@ -162,6 +163,74 @@ export const desanotar = async ({ proyectoId, colaboradoraId, origen, motivo = n
   }
 
   return colaboracionesRepo.saveAll(activas);
+};
+
+// --- Cambios de estado de una postulación, según quién los pide ---
+// La URL ya dice de qué proyecto o de qué colaboradora se trata, y los middlewares verificaron que
+// la sesión le pertenece. Acá falta comprobar que la postulación realmente sea de ese proyecto o de
+// esa colaboradora: si no, bastaría pasar el id de una postulación ajena. Se responde 404 y no 403
+// para no revelar que existe.
+const postulacionDelProyecto = async (proyectoId, id) => {
+  const colaboracion = await obtenerColaboracion(id);
+  if (colaboracion.proyecto.id !== proyectoId) {
+    throw new NotFoundError(
+      `No existe la postulación con el id ${id} en el proyecto ${proyectoId}`
+    );
+  }
+  return colaboracion;
+};
+
+const postulacionDeLaColaboradora = async (colaboradoraId, id) => {
+  const colaboracion = await obtenerColaboracion(id);
+  if (colaboracion.colaboradora.id !== colaboradoraId) {
+    throw new NotFoundError(`No existe la postulación con el id ${id} de la colaboradora`);
+  }
+  return colaboracion;
+};
+
+// FINALIZADA es la desanotación: solo corresponde a una postulación aceptada y alcanza a todas las
+// colaboraciones en pie de la persona en el proyecto
+const darDeBaja = async (colaboracion, { origen, motivo }) => {
+  if (!colaboracion.estaAceptada()) {
+    throw new EstadoColaboracionInvalidoError('dar de baja', colaboracion.estado);
+  }
+  const resueltas = await desanotar({
+    proyectoId: colaboracion.proyecto.id,
+    colaboradoraId: colaboracion.colaboradora.id,
+    origen,
+    motivo,
+  });
+  return resueltas.find((c) => c.id === colaboracion.id);
+};
+
+// El colectivo acepta, rechaza o da de baja una postulación de su proyecto
+export const resolverPostulacion = async ({ proyectoId, id, estado, motivo = null }) => {
+  const colaboracion = await postulacionDelProyecto(proyectoId, id);
+
+  switch (estado) {
+    case EstadoColaboracion.ACEPTADA:
+      return aceptar(colaboracion.id);
+    case EstadoColaboracion.RECHAZADA:
+      return rechazar(colaboracion.id);
+    case EstadoColaboracion.FINALIZADA:
+      return darDeBaja(colaboracion, { origen: OrigenBaja.COLECTIVO, motivo });
+    default:
+      throw new DatosInvalidosError(`El colectivo no puede pasar una postulación a ${estado}`);
+  }
+};
+
+// La colaboradora cancela su postulación pendiente o se da de baja de una aceptada
+export const resolverPostulacionPropia = async ({ colaboradoraId, id, estado, motivo = null }) => {
+  const colaboracion = await postulacionDeLaColaboradora(colaboradoraId, id);
+
+  switch (estado) {
+    case EstadoColaboracion.CANCELADA:
+      return cancelar(colaboracion.id);
+    case EstadoColaboracion.FINALIZADA:
+      return darDeBaja(colaboracion, { origen: OrigenBaja.COLABORADORA, motivo });
+    default:
+      throw new DatosInvalidosError(`La colaboradora no puede pasar una postulación a ${estado}`);
+  }
 };
 
 export const crearColaboracion = async ({

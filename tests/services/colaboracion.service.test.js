@@ -541,3 +541,131 @@ describe('desanotar', () => {
     await expect(desanotar()).rejects.toThrow(ReferenciaInexistenteError);
   });
 });
+
+describe('resolverPostulacion y resolverPostulacionPropia', () => {
+  const OTRO_PROYECTO_ID = '11111111-2222-4333-8444-555555555555';
+
+  const postulacion = (estado) => {
+    const perfil = crearPerfil();
+    return new Colaboracion({
+      proyecto: crearProyecto({ perfiles: [perfil] }),
+      perfil,
+      colaboradora: crearColaboradora(),
+      estado,
+    });
+  };
+
+  beforeEach(() => {
+    colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
+    dadoQueExisten(crearProyecto(), crearColaboradora());
+  });
+
+  describe('resolverPostulacion (colectivo)', () => {
+    const resolver = (colaboracion, estado, motivo) =>
+      colaboracionService.resolverPostulacion({
+        proyectoId: PROYECTO_ID,
+        id: colaboracion.id,
+        estado,
+        motivo,
+      });
+
+    test('ACEPTADA acepta la postulación', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+
+      const resultado = await resolver(colaboracion, 'ACEPTADA');
+
+      expect(resultado.estado).toBe(EstadoColaboracion.ACEPTADA);
+    });
+
+    test('RECHAZADA rechaza la postulación', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      expect((await resolver(colaboracion, 'RECHAZADA')).estado).toBe(EstadoColaboracion.RECHAZADA);
+    });
+
+    test('FINALIZADA da de baja a una aceptada con origen COLECTIVO y devuelve esa postulación', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.ACEPTADA);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+      colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([colaboracion]);
+
+      const resultado = await resolver(colaboracion, 'FINALIZADA', 'Sin respuesta');
+
+      expect(resultado).toBe(colaboracion);
+      expect(resultado.estado).toBe(EstadoColaboracion.FINALIZADA);
+      expect(resultado.bajaPor).toBe(OrigenBaja.COLECTIVO);
+      expect(resultado.motivoBaja).toBe('Sin respuesta');
+    });
+
+    test('FINALIZADA sobre una pendiente falla', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(resolver(colaboracion, 'FINALIZADA')).rejects.toThrow(
+        EstadoColaboracionInvalidoError
+      );
+      expect(colaboracionesRepo.saveAll).not.toHaveBeenCalled();
+    });
+
+    test('una postulación de otro proyecto responde NotFoundError y no cambia nada', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(
+        colaboracionService.resolverPostulacion({
+          proyectoId: OTRO_PROYECTO_ID,
+          id: colaboracion.id,
+          estado: 'RECHAZADA',
+        })
+      ).rejects.toThrow(NotFoundError);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
+      expect(colaboracionesRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resolverPostulacionPropia (colaboradora)', () => {
+    const resolver = (colaboracion, estado, extra = {}) =>
+      colaboracionService.resolverPostulacionPropia({
+        colaboradoraId: COLABORADORA_ID,
+        id: colaboracion.id,
+        estado,
+        ...extra,
+      });
+
+    test('CANCELADA cancela una pendiente', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      expect((await resolver(colaboracion, 'CANCELADA')).estado).toBe(EstadoColaboracion.CANCELADA);
+    });
+
+    test('FINALIZADA la da de baja con origen COLABORADORA', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.ACEPTADA);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+      colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([colaboracion]);
+
+      const resultado = await resolver(colaboracion, 'FINALIZADA', { motivo: 'Me mudo' });
+
+      expect(resultado.bajaPor).toBe(OrigenBaja.COLABORADORA);
+      expect(resultado.motivoBaja).toBe('Me mudo');
+    });
+
+    test('la postulación de otra colaboradora responde NotFoundError y no cambia nada', async () => {
+      const colaboracion = postulacion(EstadoColaboracion.PENDIENTE);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(
+        colaboracionService.resolverPostulacionPropia({
+          colaboradoraId: OTRO_ID,
+          id: colaboracion.id,
+          estado: 'CANCELADA',
+        })
+      ).rejects.toThrow(NotFoundError);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
+    });
+  });
+});

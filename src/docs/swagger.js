@@ -34,6 +34,10 @@ const options = {
       { name: 'Logros', description: 'Hitos de avance cargados en un proyecto' },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
       {
+        name: 'Postulaciones',
+        description: 'Postularse a un perfil, aceptar o rechazar, cancelar y desanotarse',
+      },
+      {
         name: 'Mensajes',
         description: 'Mensajes internos de los colectivos a colaboradoras que aceptaron recibirlos',
       },
