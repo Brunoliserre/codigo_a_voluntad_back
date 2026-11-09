@@ -170,6 +170,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                                   |
 | Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
 | Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
+| Contacto       | `GET /colaboradoras/:id/contacto`                                                                   |
 | Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId`          |
 | Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
@@ -222,6 +223,28 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
   proyecto o de la colaboradora de la URL responde `404`.
 - Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier
   colaboradora ya aceptada, sin pasar por el colectivo, y con eso le daba acceso a su contacto.
+
+### Colaboraciones públicas y datos de contacto
+
+`GET /proyectos/:id` y `GET /colaboradoras/:id` (y sus listados) traen `colaboraciones`: las de
+quienes participan (`ACEPTADA`) o participaron (`FINALIZADA`). Las postulaciones pendientes,
+rechazadas o canceladas quedan entre la persona y el colectivo.
+
+- En el **proyecto**, una colaboración anónima figura igual que las demás, con `colaboradora: null`.
+- En el **perfil de la colaboradora**, las anónimas no figuran: ahí dirían justamente quién la hizo.
+  Ella las ve todas en `GET /colaboradoras/:id/postulaciones`.
+
+El perfil es público y de los medios de contacto solo muestra el tipo. El valor está en
+`GET /colaboradoras/:id/contacto`, que pide sesión (`401`) y solo responde a:
+
+| Quién                                                                  | Respuesta |
+| ---------------------------------------------------------------------- | --------- |
+| La propia colaboradora                                                 | `200`     |
+| El colectivo dueño de un proyecto donde ella tiene una `ACEPTADA`      | `200`     |
+| Ese colectivo con la postulación pendiente, rechazada o ya finalizada  | `403`     |
+| Otra colaboradora, otro colectivo o un admin                           | `403`     |
+
+Una colaboradora inexistente es un `404` (antes que el `403`: los perfiles son públicos).
 
 Las búsquedas son filtros de la colección por habilidades, que se envían como una lista JSON de
 códigos:
@@ -783,8 +806,6 @@ embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
   y mensajes), que hoy devuelven la colección completa.
 - **Errores con `application/problem+json`** (RFC 9457): hoy tienen un formato propio
   (`status`, `message`, `timestamp`).
-- **Medios de contacto en las respuestas:** los DTOs de colaboradoras y de colaboraciones
-  devuelven el valor de los medios de contacto, que según el dominio son privados (#16).
 - **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno, y se pueden
   cargar o editar logros en un proyecto finalizado.
 - **Formato:** unos 28 archivos de la base no cumplen `npm run format:check`.

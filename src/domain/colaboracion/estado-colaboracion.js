@@ -9,6 +9,14 @@ export const EstadoColaboracion = Object.freeze({
   CANCELADA: 'CANCELADA',
 });
 
+// Quien tiene una colaboración ACEPTADA participa del proyecto, y quien la tiene FINALIZADA participó.
+// Son las colaboraciones que figuran públicamente (en el proyecto y en el historial de la persona):
+// una postulación pendiente, rechazada o cancelada queda entre la persona y el colectivo
+export const ESTADOS_DE_PARTICIPACION = Object.freeze([
+  EstadoColaboracion.ACEPTADA,
+  EstadoColaboracion.FINALIZADA,
+]);
+
 // Quién dio la baja de una colaboración aceptada
 export const OrigenBaja = Object.freeze({
   COLECTIVO: 'COLECTIVO',

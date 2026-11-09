@@ -54,6 +54,20 @@ const construirPerfil = async ({
   });
 };
 
+// La página del proyecto muestra quiénes participan o participaron (aceptadas y finalizadas). Las
+// anónimas figuran igual que las demás: el DTO es el que no dice quién la hizo
+const conColaboraciones = async (proyectos) => {
+  if (proyectos.length === 0) return proyectos;
+  const porId = new Map(proyectos.map((proyecto) => [proyecto.id, proyecto]));
+  const participaciones = await colaboracionesRepo.findParticipacionesDeProyectos([
+    ...porId.keys(),
+  ]);
+  for (const colaboracion of participaciones) {
+    porId.get(colaboracion.proyecto.id).cargarColaboracion(colaboracion);
+  }
+  return proyectos;
+};
+
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite = 10 } = {}) => {
   const filtros = { estado };
@@ -66,12 +80,19 @@ export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite 
     proyectosRepo.findAll({ ...filtros, pagina, limite }),
     proyectosRepo.count(filtros),
   ]);
-  return { resultados, pagina, limite, total };
+  return { resultados: await conColaboraciones(resultados), pagina, limite, total };
 };
 
 export const obtenerProyecto = async (id) => {
   const proyecto = await proyectosRepo.findById(id);
   if (!proyecto) throw new NotFoundError(`No existe el proyecto con el id ${id}`);
+  return proyecto;
+};
+
+// obtenerProyecto lo usan también las operaciones internas y la autorización, que no necesitan las
+// colaboraciones: se cargan solo para mostrar el proyecto
+export const obtenerProyectoConColaboraciones = async (id) => {
+  const [proyecto] = await conColaboraciones([await obtenerProyecto(id)]);
   return proyecto;
 };
 
@@ -114,7 +135,9 @@ export const finalizarProyecto = async (id) => {
   }
 
   proyecto.finalizar();
-  return proyectosRepo.save(proyecto);
+  await proyectosRepo.save(proyecto);
+  const [finalizado] = await conColaboraciones([proyecto]);
+  return finalizado;
 };
 
 // --- Perfiles ---

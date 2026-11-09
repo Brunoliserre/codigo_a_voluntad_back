@@ -6,11 +6,17 @@ jest.unstable_mockModule('../../src/repositories/colaboradora.repository.js', ()
   save: jest.fn(),
 }));
 
+jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
+  findByColaboradora: jest.fn(),
+  findParticipacionesDeColaboradoras: jest.fn(),
+}));
+
 jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
   obtenerPorIds: jest.fn(),
 }));
 
 const colaboradorasRepo = await import('../../src/repositories/colaboradora.repository.js');
+const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
 const colaboradoraService = await import('../../src/services/colaboradora.service.js');
 
 const { Colaboradora } = await import('../../src/domain/colaboradora/colaboradora.js');
@@ -18,7 +24,11 @@ const { MedioDeContacto } = await import('../../src/domain/colaboradora/medio-de
 const { TipoMedioDeContacto } =
   await import('../../src/domain/colaboradora/tipo-medio-de-contacto.js');
 
+const { Colaboracion } = await import('../../src/domain/colaboracion/colaboracion.js');
+const { OrigenBaja } = await import('../../src/domain/colaboracion/estado-colaboracion.js');
+
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { SinPermisoError } = await import('../../src/errors/SinPermisoError.js');
 const { ConsentimientoInconsistenteError } =
   await import('../../src/errors/ConsentimientoInconsistenteError.js');
 const { SinMediosDeContactoError } = await import('../../src/errors/SinMediosDeContactoError.js');
@@ -48,6 +58,8 @@ const actualizar = (cambios) =>
 beforeEach(() => {
   jest.resetAllMocks();
   colaboradorasRepo.save.mockImplementation((c) => Promise.resolve(c));
+  colaboracionesRepo.findParticipacionesDeColaboradoras.mockResolvedValue([]);
+  colaboracionesRepo.findByColaboradora.mockResolvedValue([]);
 });
 
 describe('actualizarPreferencias', () => {
@@ -177,5 +189,131 @@ describe('actualizarPreferencias', () => {
     await expect(actualizar({ aceptaMensajesInternos: true })).rejects.toThrow(NotFoundError);
 
     expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+// --- Contacto e historial ---
+
+const COLECTIVO_ID = 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b000000';
+const OTRO_COLECTIVO_ID = 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b111111';
+
+// Una colaboración de la colaboradora en un proyecto del colectivo indicado, llevada al estado pedido
+const colaboracionEn = (colectivoId, estado, extra = {}) => {
+  const perfil = { id: 'perfil-1', descripcion: 'Frontend' };
+  const colaboracion = new Colaboracion({
+    proyecto: { id: `p-${colectivoId}`, titulo: 'Sitio web', colectivoId, perfiles: [perfil] },
+    perfil,
+    colaboradora: crearColaboradora(),
+    ...extra,
+  });
+  if (estado !== 'PENDIENTE') colaboracion.aceptar();
+  if (estado === 'FINALIZADA') colaboracion.finalizar({ origen: OrigenBaja.COLECTIVO });
+  return colaboracion;
+};
+
+const sesionDelColectivo = (colectivoId = COLECTIVO_ID) => ({
+  id: 'u-colectivo',
+  rol: 'COLECTIVO',
+  colectivoId,
+  colaboradoraId: null,
+});
+const sesionDeLaColaboradora = (colaboradoraId = COLABORADORA_ID) => ({
+  id: 'u-colaboradora',
+  rol: 'COLABORADORA',
+  colectivoId: null,
+  colaboradoraId,
+});
+
+describe('obtenerContacto', () => {
+  const contacto = (usuario) => colaboradoraService.obtenerContacto(COLABORADORA_ID, usuario);
+
+  test('la propia colaboradora ve su contacto', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await contacto(sesionDeLaColaboradora());
+
+    expect(colaboradora.mediosDeContacto.map((m) => m.valor)).toEqual([
+      'ana@mail.com',
+      '+5491123324212',
+    ]);
+  });
+
+  test('otra colaboradora recibe SinPermisoError', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    await expect(contacto(sesionDeLaColaboradora('otra-colaboradora'))).rejects.toThrow(
+      SinPermisoError
+    );
+  });
+
+  test('el colectivo con una colaboración aceptada ve el contacto', async () => {
+    dadaLaColaboradora(crearColaboradora());
+    colaboracionesRepo.findByColaboradora.mockResolvedValue([
+      colaboracionEn(COLECTIVO_ID, 'ACEPTADA'),
+    ]);
+
+    await expect(contacto(sesionDelColectivo())).resolves.toBeInstanceOf(Colaboradora);
+    expect(colaboracionesRepo.findByColaboradora).toHaveBeenCalledWith(COLABORADORA_ID);
+  });
+
+  test.each([
+    ['solo tiene una postulación pendiente', [colaboracionEn(COLECTIVO_ID, 'PENDIENTE')]],
+    ['la colaboración terminó (FINALIZADA)', [colaboracionEn(COLECTIVO_ID, 'FINALIZADA')]],
+    [
+      'la aceptada es de un proyecto de otro colectivo',
+      [colaboracionEn(OTRO_COLECTIVO_ID, 'ACEPTADA')],
+    ],
+    ['no tiene ninguna colaboración con ella', []],
+  ])('un colectivo recibe SinPermisoError si %s', async (_caso, colaboraciones) => {
+    dadaLaColaboradora(crearColaboradora());
+    colaboracionesRepo.findByColaboradora.mockResolvedValue(colaboraciones);
+
+    await expect(contacto(sesionDelColectivo())).rejects.toThrow(SinPermisoError);
+  });
+
+  test('un admin recibe SinPermisoError', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    await expect(
+      contacto({ id: 'u-admin', rol: 'ADMIN', colectivoId: null, colaboradoraId: null })
+    ).rejects.toThrow(SinPermisoError);
+  });
+
+  test('si la colaboradora no existe es NotFoundError, antes que el permiso', async () => {
+    colaboradorasRepo.findById.mockResolvedValue(null);
+
+    await expect(contacto(sesionDeLaColaboradora('otra-colaboradora'))).rejects.toThrow(
+      NotFoundError
+    );
+  });
+});
+
+describe('obtenerColaboradoraConColaboraciones', () => {
+  test('carga su historial público y deja afuera las anónimas', async () => {
+    dadaLaColaboradora(crearColaboradora());
+    const publica = colaboracionEn(COLECTIVO_ID, 'ACEPTADA');
+    const terminada = colaboracionEn(OTRO_COLECTIVO_ID, 'FINALIZADA');
+    const anonima = colaboracionEn(COLECTIVO_ID, 'ACEPTADA', { anonima: true });
+    colaboracionesRepo.findParticipacionesDeColaboradoras.mockResolvedValue([
+      publica,
+      terminada,
+      anonima,
+    ]);
+
+    const colaboradora =
+      await colaboradoraService.obtenerColaboradoraConColaboraciones(COLABORADORA_ID);
+
+    expect(colaboradora.colaboraciones).toEqual([publica, terminada]);
+    expect(colaboracionesRepo.findParticipacionesDeColaboradoras).toHaveBeenCalledWith([
+      COLABORADORA_ID,
+    ]);
+  });
+
+  test('falla con NotFoundError si no existe', async () => {
+    colaboradorasRepo.findById.mockResolvedValue(null);
+
+    await expect(
+      colaboradoraService.obtenerColaboradoraConColaboraciones(COLABORADORA_ID)
+    ).rejects.toThrow(NotFoundError);
   });
 });

@@ -3038,7 +3038,7 @@
       "name": "Colaboraciones",
       "item": [
         {
-          "name": "Anotar con habilidad compatible",
+          "name": "Registrar colaboradora con React",
           "event": [
             {
               "listen": "test",
@@ -3046,10 +3046,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('colaboracionCreadaId', pm.response.json().id);",
-                  "pm.test('devuelve el perfil con su compromiso', () => {",
-                  "  pm.expect(pm.response.json().perfil.compromiso.unidad).to.be.a('string');",
-                  "});"
+                  "// El registro deja la sesión iniciada como esta colaboradora",
+                  "pm.collectionVariables.set('colabPostulaId', pm.response.json().colaboradoraId);"
                 ]
               }
             }
@@ -3062,22 +3060,430 @@
                 "value": "application/json"
               }
             ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"postula-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"postula {{$timestamp}}\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"postula@mail.com\" }],\n    \"habilidadIds\": [{{habReactIdJson}}]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae el valor de cada medio', () => {",
+                  "  pm.expect(pm.response.json().mediosDeContacto).to.eql([{ tipo: 'EMAIL', valor: 'postula@mail.com' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboraciones"
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Postularse al perfil del proyecto activo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const postulacion = pm.response.json();",
+                  "pm.collectionVariables.set('colaboracionCreadaId', postulacion.id);",
+                  "pm.test('queda PENDIENTE', () => pm.expect(postulacion.estado).to.eql('PENDIENTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfilId\": {{perfilActivoIdJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar otra colaboradora con React",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "// El registro deja la sesión iniciada como esta colaboradora",
+                  "pm.collectionVariables.set('colabAnonimaId', pm.response.json().colaboradoraId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"anonima-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"anonima {{$timestamp}}\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"anonima@mail.com\" }],\n    \"habilidadIds\": [{{habReactIdJson}}]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Postularse en forma anónima",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const postulacion = pm.response.json();",
+                  "pm.collectionVariables.set('postulacionAnonimaId', postulacion.id);",
+                  "pm.test('no expone a la colaboradora', () => pm.expect(postulacion.colaboradora ?? null).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"anonima\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto de otra colaboradora (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login como colectivo (Comedor Alegre)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto con la postulación pendiente (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "// Los datos recién se comparten cuando el colectivo acepta la postulación"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aceptar la postulación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda ACEPTADA', () => pm.expect(pm.response.json().estado).to.eql('ACEPTADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones/{{colaboracionCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones",
+                "{{colaboracionCreadaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"ACEPTADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aceptar la postulación anónima",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones/{{postulacionAnonimaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones",
+                "{{postulacionAnonimaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"ACEPTADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto con la postulación aceptada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae el valor de cada medio', () => {",
+                  "  pm.expect(pm.response.json().mediosDeContacto).to.eql([{ tipo: 'EMAIL', valor: 'postula@mail.com' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
               ]
             }
           },
@@ -3122,59 +3528,118 @@
           "response": []
         },
         {
-          "name": "Anotar de forma anónima",
+          "name": "Ver el proyecto con sus colaboraciones",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.test('no expone a la colaboradora', () => {",
-                  "  pm.expect(pm.response.json().colaboradora ?? null).to.be.null;",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colaboraciones = pm.response.json().colaboraciones;",
+                  "const porId = (id) => colaboraciones.find((c) => c.id === pm.collectionVariables.get(id));",
+                  "pm.test('figura la aceptada con quién la hizo', () => {",
+                  "  pm.expect(porId('colaboracionCreadaId').colaboradora.id).to.eql(pm.collectionVariables.get('colabPostulaId'));",
+                  "});",
+                  "pm.test('figura la anónima, sin decir quién la hizo', () => {",
+                  "  pm.expect(porId('postulacionAnonimaId').anonima).to.be.true;",
+                  "  pm.expect(porId('postulacionAnonimaId').colaboradora).to.be.null;",
                   "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}},\n  \"anonima\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboraciones"
+                "proyectos",
+                "{{proyActivoId}}"
               ]
             }
           },
           "response": []
         },
         {
-          "name": "Anotar sin habilidad compatible (422)",
+          "name": "Ver el perfil de la colaboradora: figura la colaboración",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('su historial incluye la aceptada', () => {",
+                  "  const colaboraciones = pm.response.json().colaboraciones;",
+                  "  pm.expect(colaboraciones.map((c) => c.id)).to.include(pm.collectionVariables.get('colaboracionCreadaId'));",
+                  "});",
+                  "pm.test('no expone el valor del contacto', () => {",
+                  "  pm.expect(pm.response.json().mediosDeContacto).to.eql([{ tipo: 'EMAIL' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el perfil de la colaboradora anónima: no figura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('la colaboración anónima no figura en su perfil', () => pm.expect(pm.response.json().colaboraciones).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabAnonimaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabAnonimaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto de una colaboradora inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
                   "pm.test('formato de error', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.status).to.eql('fail');",
@@ -3186,300 +3651,24 @@
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabPythonIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
+              "raw": "{{baseUrl}}/colaboradoras/{{idInexistente}}/contacto",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboraciones"
+                "colaboradoras",
+                "{{idInexistente}}",
+                "contacto"
               ]
             }
           },
           "response": []
         },
         {
-          "name": "Anotar a proyecto finalizado (409)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyCerradoIdJson}},\n  \"perfilId\": {{perfilCerradoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar al proyecto recién finalizado (409)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyectoCreadoIdJson}},\n  \"perfilId\": {{perfilCreadoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar con un perfil de otro proyecto (422)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilCerradoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar a perfil inexistente (422)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar a proyecto inexistente (422)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\",\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar colaboradora inexistente (422)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 422', () => pm.response.to.have.status(422));\npm.test('formato de error', () => {\n  const json = pm.response.json();\n  pm.expect(json.status).to.eql('fail');\n  pm.expect(json.message).to.be.a('string');\n  pm.expect(json.timestamp).to.be.a('string');\n});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": \"6ac8368e-b9e0-4b81-a2ef-ccffff000000\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar sin perfil (400)",
+          "name": "Ver el contacto con un id mal formado (400)",
           "event": [
             {
               "listen": "test",
@@ -3492,60 +3681,41 @@
                   "  pm.expect(json.status).to.eql('fail');",
                   "  pm.expect(json.message).to.be.a('string');",
                   "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});",
-                  "pm.test('detalla los errores de validación', () => {",
-                  "  pm.expect(pm.response.json().errores).to.be.an('array').that.is.not.empty;",
                   "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
+              "raw": "{{baseUrl}}/colaboradoras/pepito/contacto",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "colaboraciones"
+                "colaboradoras",
+                "pepito",
+                "contacto"
               ]
             }
           },
           "response": []
         },
         {
-          "name": "Anotar sin colaboradora (400)",
+          "name": "Anotar directo ya no existe (405)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});",
-                  "pm.test('detalla los errores de validación', () => {",
-                  "  pm.expect(pm.response.json().errores).to.be.an('array').that.is.not.empty;",
+                  "pm.test('status 405', () => pm.response.to.have.status(405));",
+                  "pm.test('solo se permite leer', () => {",
+                  "  const permitidos = pm.response.headers.get('Allow');",
+                  "  pm.expect(permitidos).to.include('GET');",
+                  "  pm.expect(permitidos).to.not.include('POST');",
                   "});"
                 ]
               }
@@ -3559,15 +3729,6 @@
                 "value": "application/json"
               }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "url": {
               "raw": "{{baseUrl}}/colaboraciones",
               "host": [
@@ -3576,57 +3737,15 @@
               "path": [
                 "colaboraciones"
               ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Anotar enviando la fecha de inicio (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});",
-                  "pm.test('detalla los errores de validación', () => {",
-                  "  pm.expect(pm.response.json().errores).to.be.an('array').that.is.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}},\n  \"fechaInicio\": \"2026-01-01\"\n}",
+              "raw": "{\n  \"proyectoId\": {{proyActivoIdJson}},\n  \"perfilId\": {{perfilActivoIdJson}},\n  \"colaboradoraId\": {{colabReactIdJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/colaboraciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colaboraciones"
-              ]
             }
           },
           "response": []
@@ -3687,9 +3806,195 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Dar de baja a la colaboradora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda FINALIZADA', () => pm.expect(pm.response.json().estado).to.eql('FINALIZADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones/{{colaboracionCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones",
+                "{{colaboracionCreadaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"FINALIZADA\",\n  \"motivo\": \"Terminó su parte\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto después de la baja (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "// La baja quita el acceso al contacto"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cerrar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver el contacto sin sesión (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{colabPostulaId}}",
+                "contacto"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login como colectivo (Comedor Alegre) para seguir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ],
-      "description": "Usa los ids guardados en 'Preparación' y en 'Proyectos > Crear con un perfil'."
+      "description": "Una colaboración nace como postulación: la colaboradora se postula y el colectivo la acepta. Recién ahí el colectivo ve su contacto (GET /colaboradoras/:id/contacto), y lo pierde con la baja. POST /colaboraciones ya no existe."
     },
     {
       "name": "Mensajes",
@@ -5738,6 +6043,18 @@
     },
     {
       "key": "msgNingunaId",
+      "value": ""
+    },
+    {
+      "key": "colabPostulaId",
+      "value": ""
+    },
+    {
+      "key": "colabAnonimaId",
+      "value": ""
+    },
+    {
+      "key": "postulacionAnonimaId",
       "value": ""
     }
   ]

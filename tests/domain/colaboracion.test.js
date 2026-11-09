@@ -244,6 +244,76 @@ describe('Colaboracion', () => {
     });
   });
 
+  describe('acceso al contacto según el colectivo', () => {
+    const delColectivo = (colectivoId) =>
+      new Colaboracion({ proyecto: { ...proyecto, colectivoId }, perfil, colaboradora });
+
+    test('una aceptada da acceso al colectivo dueño del proyecto', () => {
+      const colaboracion = delColectivo('c1');
+      colaboracion.aceptar();
+
+      expect(colaboracion.daAccesoAlContactoA('c1')).toBe(true);
+    });
+
+    test('pero no a otro colectivo', () => {
+      const colaboracion = delColectivo('c1');
+      colaboracion.aceptar();
+
+      expect(colaboracion.daAccesoAlContactoA('c2')).toBe(false);
+    });
+
+    test('una pendiente todavía no da acceso, ni siquiera al dueño', () => {
+      expect(delColectivo('c1').daAccesoAlContactoA('c1')).toBe(false);
+    });
+
+    test('una finalizada ya no da acceso', () => {
+      const colaboracion = delColectivo('c1');
+      colaboracion.aceptar();
+      colaboracion.finalizar({ origen: OrigenBaja.COLECTIVO });
+
+      expect(colaboracion.daAccesoAlContactoA('c1')).toBe(false);
+    });
+  });
+
+  describe('qué figura públicamente', () => {
+    // Lleva una colaboración nueva al estado indicado por el camino válido
+    const enEstado = (estado, extra = {}) => {
+      const colaboracion = nuevaColaboracion(extra);
+      if (estado === EstadoColaboracion.ACEPTADA) colaboracion.aceptar();
+      if (estado === EstadoColaboracion.RECHAZADA) colaboracion.rechazar();
+      if (estado === EstadoColaboracion.CANCELADA) colaboracion.cancelar();
+      if (estado === EstadoColaboracion.FINALIZADA) {
+        colaboracion.aceptar();
+        colaboracion.finalizar({ origen: OrigenBaja.COLABORADORA });
+      }
+      return colaboracion;
+    };
+
+    test.each([
+      [EstadoColaboracion.ACEPTADA, true],
+      [EstadoColaboracion.FINALIZADA, true],
+      [EstadoColaboracion.PENDIENTE, false],
+      [EstadoColaboracion.RECHAZADA, false],
+      [EstadoColaboracion.CANCELADA, false],
+    ])('una %s es participación: %s', (estado, esperado) => {
+      expect(enEstado(estado).esParticipacion()).toBe(esperado);
+    });
+
+    test('una participación anónima no figura en el perfil de la colaboradora', () => {
+      expect(
+        enEstado(EstadoColaboracion.ACEPTADA, { anonima: true }).figuraEnElPerfilDeLaColaboradora()
+      ).toBe(false);
+    });
+
+    test('una participación pública sí figura en el perfil', () => {
+      expect(enEstado(EstadoColaboracion.FINALIZADA).figuraEnElPerfilDeLaColaboradora()).toBe(true);
+    });
+
+    test('una postulación pendiente no figura en el perfil aunque no sea anónima', () => {
+      expect(enEstado(EstadoColaboracion.PENDIENTE).figuraEnElPerfilDeLaColaboradora()).toBe(false);
+    });
+  });
+
   describe('id de dominio', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const colaboracion = nuevaColaboracion();

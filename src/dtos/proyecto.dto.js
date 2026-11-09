@@ -35,13 +35,18 @@ export const desde = (proyecto) => ({
   porcentajeActual: proyecto.porcentajeActual(),
   perfiles: proyecto.perfiles.map(perfilADTO),
   logros: proyecto.logros.map(logroADTO),
+  // Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA). De una anónima se
+  // muestra la contribución pero no quién la hizo
   colaboraciones: proyecto.colaboraciones.map((c) => ({
     id: c.id,
+    estado: c.estado,
     perfilId: c.perfil?.id ?? null,
+    anonima: c.anonima,
     colaboradora: c.anonima
       ? null
       : { id: c.colaboradora.id, nombreVisible: c.colaboradora.nombreVisible },
-    fechaInicio: c.fechaInicio.toISOString(),
+    fechaInicio: c.fechaInicio?.toISOString() ?? null,
+    fechaFin: c.fechaFin?.toISOString() ?? null,
   })),
 });
 
