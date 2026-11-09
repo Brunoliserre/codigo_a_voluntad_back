@@ -20,8 +20,6 @@ export const desde = (colaboradora) => ({
     otroPronombre: p.otroPronombre,
   })),
   habilidades: habilidadDTO.desdeLista(colaboradora.habilidades),
-  // Su historial público: proyectos en los que participa (ACEPTADA) o participó (FINALIZADA). Las
-  // anónimas no llegan hasta acá
   colaboraciones: colaboradora.colaboraciones.map((c) => ({
     id: c.id,
     estado: c.estado,

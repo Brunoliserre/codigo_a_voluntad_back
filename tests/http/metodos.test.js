@@ -35,7 +35,6 @@ describe('método no permitido', () => {
     ['PUT', `/proyectos/${ID}/logros/${ID}`, 'DELETE, GET, HEAD, OPTIONS, PATCH'],
     ['PUT', `/colaboradoras/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
     ['DELETE', '/habilidades', 'GET, HEAD, OPTIONS, POST'],
-    // El alta directa se quitó: una colaboración nace como postulación
     ['POST', '/colaboraciones', 'GET, HEAD, OPTIONS'],
     ['PATCH', `/colaboraciones/${ID}`, 'GET, HEAD, OPTIONS'],
     ['PUT', `/colaboradoras/${ID}/mensajes`, 'GET, HEAD, OPTIONS, POST'],

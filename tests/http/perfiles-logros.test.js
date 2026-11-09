@@ -130,7 +130,6 @@ describe('DELETE /proyectos/:id/perfiles/:perfilId', () => {
         ADMIN
       )
     ).cuerpo;
-    // Alcanza con una postulación pendiente: también apunta al perfil
     await enviar(
       'POST',
       `/proyectos/${proyecto.id}/postulaciones`,

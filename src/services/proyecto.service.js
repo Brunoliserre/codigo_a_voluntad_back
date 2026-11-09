@@ -89,8 +89,6 @@ export const obtenerProyecto = async (id) => {
   return proyecto;
 };
 
-// obtenerProyecto lo usan también las operaciones internas y la autorización, que no necesitan las
-// colaboraciones: se cargan solo para mostrar el proyecto
 export const obtenerProyectoConColaboraciones = async (id) => {
   const [proyecto] = await conColaboraciones([await obtenerProyecto(id)]);
   return proyecto;

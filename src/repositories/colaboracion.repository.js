@@ -41,8 +41,6 @@ export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) =>
   return docs.map(aEntidad);
 };
 
-// Las colaboraciones que figuran públicamente (aceptadas y finalizadas) de varios proyectos o de
-// varias colaboradoras, en un solo pedido: así una página de un listado no hace una consulta por item
 const findParticipaciones = async (filtro) => {
   const docs = await ColaboracionModel.find({
     ...filtro,

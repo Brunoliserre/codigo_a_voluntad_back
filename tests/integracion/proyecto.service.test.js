@@ -404,7 +404,6 @@ describe('quitarPerfil', () => {
       nickname: 'devReact',
       habilidadIds: [react.id],
     });
-    // Alcanza con una postulación pendiente: también apunta al perfil
     await colaboracionService.postular({
       proyectoId: creado.id,
       perfilId,

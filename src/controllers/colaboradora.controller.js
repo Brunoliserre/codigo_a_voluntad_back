@@ -20,7 +20,6 @@ export const obtener = async (req, res) => {
   res.status(200).json(colaboradoraDTO.desde(colaboradora));
 };
 
-// requiereSesion garantiza que hay usuario; si puede ver el contacto lo decide el service
 export const obtenerContacto = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
   const colaboradora = await colaboradoraService.obtenerContacto(id, req.usuario);
