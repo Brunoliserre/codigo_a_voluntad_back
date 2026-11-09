@@ -419,20 +419,6 @@
  *           type: string
  *           description: Es la única transición admitida
  *           enum: [FINALIZADO]
- *     colaboraciones_body:
- *       type: object
- *       required: [proyectoId, perfilId, colaboradoraId]
- *       properties:
- *         proyectoId:
- *           $ref: '#/components/schemas/id'
- *         perfilId:
- *           $ref: '#/components/schemas/id'
- *         colaboradoraId:
- *           $ref: '#/components/schemas/id'
- *         anonima:
- *           type: boolean
- *           default: false
- *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]

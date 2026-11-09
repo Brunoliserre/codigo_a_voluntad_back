@@ -174,7 +174,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
-| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Colaboraciones | `GET /colaboraciones`, `GET /colaboraciones/:id` (el alta es una postulación)                       |
 | Postulaciones  | `GET` y `POST /proyectos/:id/postulaciones`, `PATCH /proyectos/:id/postulaciones/:postulacionId`, `GET /colaboradoras/:id/postulaciones`, `PATCH /colaboradoras/:id/postulaciones/:postulacionId` |
 | Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
 | Sistema        | `GET /healthcheck`                                                                                  |
@@ -220,6 +220,8 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
   otras postulaciones pendientes de la persona en ese proyecto.
 - La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
   proyecto o de la colaboradora de la URL responde `404`.
+- Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier
+  colaboradora ya aceptada, sin pasar por el colectivo, y con eso le daba acceso a su contacto.
 
 Las búsquedas son filtros de la colección por habilidades, que se envían como una lista JSON de
 códigos:

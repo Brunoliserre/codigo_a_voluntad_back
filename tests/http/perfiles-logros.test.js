@@ -130,11 +130,13 @@ describe('DELETE /proyectos/:id/perfiles/:perfilId', () => {
         ADMIN
       )
     ).cuerpo;
-    await enviar('POST', '/colaboraciones', {
-      proyectoId: proyecto.id,
-      perfilId: proyecto.perfiles[0].id,
-      colaboradoraId: colaboradora.id,
-    });
+    // Alcanza con una postulación pendiente: también apunta al perfil
+    await enviar(
+      'POST',
+      `/proyectos/${proyecto.id}/postulaciones`,
+      { perfilId: proyecto.perfiles[0].id },
+      { id: 'u-dev', rol: 'COLABORADORA', colaboradoraId: colaboradora.id }
+    );
 
     const { status, cuerpo } = await enviar('DELETE', rutaPerfil());
 
