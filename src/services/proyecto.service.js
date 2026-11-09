@@ -11,6 +11,7 @@ import { Logro } from '../domain/proyecto/logro.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
+import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
 
 const perfilDe = (proyecto, perfilId) => {
   const perfil = proyecto.buscarPerfil(perfilId);
@@ -38,6 +39,7 @@ const construirPerfil = async ({
   modalidades = [],
   habilidadesRequeridasIds = [],
   habilidadesOpcionalesIds = [],
+  cupo = null,
 }) => {
   const habilidadesRequeridas = await habilidadService.obtenerPorIds(habilidadesRequeridasIds);
   const habilidadesOpcionales = await habilidadService.obtenerPorIds(habilidadesOpcionalesIds);
@@ -48,6 +50,7 @@ const construirPerfil = async ({
     modalidades,
     habilidadesRequeridas,
     habilidadesOpcionales,
+    cupo,
   });
 };
 
@@ -78,6 +81,8 @@ export const crearProyecto = async ({
   perfiles = [],
   enlaceSistema = null,
   enlaceCodigoFuente = null,
+  busquedaAbierta = true,
+  busquedaHasta = null,
   colectivoId,
 }) => {
   const colectivo = await comoReferencia(() => colectivoService.obtenerColectivo(colectivoId));
@@ -93,6 +98,8 @@ export const crearProyecto = async ({
     perfiles: perfilesConstruidos,
     enlaceSistema,
     enlaceCodigoFuente,
+    busquedaAbierta,
+    busquedaHasta,
     colectivoId: colectivo.id,
   });
 
@@ -136,7 +143,7 @@ export const obtenerPerfil = async (proyectoId, perfilId) => {
 export const actualizarPerfil = async (
   proyectoId,
   perfilId,
-  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds }
+  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds, cupo }
 ) => {
   const proyecto = await obtenerProyecto(proyectoId);
   const perfil = perfilDe(proyecto, perfilId);
@@ -146,6 +153,13 @@ export const actualizarPerfil = async (
       proyectoId,
       `El proyecto con el id ${proyectoId} está finalizado y no admite cambios en sus perfiles`
     );
+  }
+
+  // El cupo no puede quedar por debajo de las colaboraciones ya aceptadas. Se valida antes de
+  // tocar nada para que, si falla, el perfil no quede a medio modificar.
+  if (cupo !== undefined && cupo !== null) {
+    const aceptadas = await colaboracionesRepo.contarAceptadasPorPerfil(proyectoId, perfilId);
+    if (cupo < aceptadas) throw new CupoMenorQueAceptadasError(perfilId, cupo, aceptadas);
   }
 
   if (descripcion !== undefined) {
@@ -166,6 +180,10 @@ export const actualizarPerfil = async (
     perfil.cambiarHabilidadesOpcionales(
       await habilidadService.obtenerPorIds(habilidadesOpcionalesIds)
     );
+  }
+
+  if (cupo !== undefined) {
+    perfil.cambiarCupo(cupo);
   }
 
   await proyectosRepo.save(proyecto);

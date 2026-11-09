@@ -24,6 +24,34 @@ describe('crearPerfilSchema', () => {
     expect(crearPerfilSchema.parse(datosPerfil())).toEqual(datosPerfil());
   });
 
+  describe('cupo', () => {
+    test('es opcional: sin cupo el perfil no tiene límite', () => {
+      expect(crearPerfilSchema.parse(datosPerfil()).cupo).toBeUndefined();
+    });
+
+    test('acepta un cupo entero de 1 o más', () => {
+      expect(crearPerfilSchema.parse(datosPerfil({ cupo: 3 })).cupo).toBe(3);
+    });
+
+    test.each([
+      [0, 'Debe ser 1 o más'],
+      [-1, 'Debe ser 1 o más'],
+      [1.5, 'Debe ser un número entero'],
+      ['3', 'Debe ser un número'],
+      [null, 'Debe ser un número'],
+    ])('falla con cupo %p', (cupo, mensaje) => {
+      expect(erroresDe(datosPerfil({ cupo }))).toEqual([['cupo', mensaje]]);
+    });
+
+    test('al actualizar, null quita el límite', () => {
+      expect(actualizarPerfilSchema.parse({ cupo: null })).toEqual({ cupo: null });
+    });
+
+    test('al actualizar, acepta un cupo nuevo', () => {
+      expect(actualizarPerfilSchema.parse({ cupo: 5 })).toEqual({ cupo: 5 });
+    });
+  });
+
   test('si se omiten, las habilidades opcionales quedan como lista vacía', () => {
     const perfil = crearPerfilSchema.parse(datosPerfil({ habilidadesOpcionalesIds: undefined }));
 

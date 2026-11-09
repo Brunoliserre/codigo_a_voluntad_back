@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { crearPerfilSchema } from './perfil.schema.js';
-import { codigosEnQuery, enumDe, paginacionQuery, textoRequerido } from './comunes.schema.js';
+import {
+  codigosEnQuery,
+  enumDe,
+  fechaOpcional,
+  paginacionQuery,
+  textoRequerido,
+} from './comunes.schema.js';
 import { Estado } from '../domain/proyecto/estado.js';
 
 // El estado no se recibe: un proyecto nuevo siempre nace ACTIVO
@@ -10,6 +16,9 @@ export const crearProyectoSchema = z.strictObject({
   perfiles: z.array(crearPerfilSchema, 'Debe ser una lista').min(1, 'Debe indicar al menos uno'),
   enlaceSistema: z.url('Debe ser una URL válida').optional(),
   enlaceCodigoFuente: z.url('Debe ser una URL válida').optional(),
+  // Si no se indica, la búsqueda de colaboraciones nace abierta y sin fecha de cierre
+  busquedaAbierta: z.boolean({ error: 'Debe ser verdadero o falso' }).default(true),
+  busquedaHasta: fechaOpcional(),
   // colectivoId no se recibe: el dueño es el colectivo de la sesión
 });
 
