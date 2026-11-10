@@ -198,6 +198,26 @@
  *           type: string
  *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
  *           example: ASOCIACION_BARRIAL
+ *     colectivos_actualizar_body:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         nombre:
+ *           type: string
+ *           example: Comedor Alegre
+ *         descripcion:
+ *           type: string
+ *           example: Comedor infantil y merendero del barrio de Liniers
+ *         localidadId:
+ *           type: string
+ *           nullable: true
+ *           pattern: '^\d+$'
+ *           description: Id de localidad de Geo. Con null se borra la ubicación (alcance nacional).
+ *           example: '1401401002'
+ *         tipoColectivo:
+ *           type: string
+ *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
+ *           example: ASOCIACION_BARRIAL
  *     habilidades_body:
  *       type: object
  *       required: [titulo, descripcion]

@@ -181,3 +181,71 @@ describe('listarColectivos', () => {
     expect(porNombre.Nacional.ubicacion).toBeNull();
   });
 });
+
+describe('actualizarColectivo', () => {
+  test('cambia solo los campos indicados y los persiste', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+
+    await colectivoService.actualizarColectivo(creado.id, { descripcion: 'Merendero' });
+
+    const guardado = await colectivoService.obtenerColectivo(creado.id);
+    expect(guardado.descripcion).toBe('Merendero');
+    expect(guardado.nombre).toBe('Almas Caritativas');
+    expect(guardado.tipoColectivo).toBe('ONG');
+  });
+
+  test('una localidad nueva se resuelve y vuelve con los nombres', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+
+    const colectivo = await colectivoService.actualizarColectivo(creado.id, {
+      localidadId: LOCALIDAD_ID,
+    });
+
+    expect(ubicacionesService.resolverUbicacion).toHaveBeenCalledWith(LOCALIDAD_ID);
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+  });
+
+  test('sin cambiar la localidad, la respuesta igual trae los nombres', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+    ubicacionesService.resolverUbicacion.mockClear();
+
+    const colectivo = await colectivoService.actualizarColectivo(creado.id, { nombre: 'Otro' });
+
+    expect(ubicacionesService.resolverUbicacion).not.toHaveBeenCalled();
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+  });
+
+  test('localidadId en null borra la ubicación', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+
+    await colectivoService.actualizarColectivo(creado.id, { localidadId: null });
+
+    expect((await colectivoService.obtenerColectivo(creado.id)).ubicacion).toBeNull();
+  });
+
+  test('falla si la localidad no existe y no cambia nada', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+    ubicacionesService.resolverUbicacion.mockImplementation(() => {
+      throw new DatosInvalidosError('No existe la localidad');
+    });
+
+    await expect(
+      colectivoService.actualizarColectivo(creado.id, {
+        nombre: 'Otro',
+        localidadId: ID_INEXISTENTE,
+      })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    expect((await colectivoService.obtenerColectivo(creado.id)).nombre).toBe('Almas Caritativas');
+  });
+
+  test('lanza NotFoundError si el colectivo no existe', async () => {
+    await expect(
+      colectivoService.actualizarColectivo(ID_INEXISTENTE, { nombre: 'Otro' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});

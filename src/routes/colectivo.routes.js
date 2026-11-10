@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as colectivoController from '../controllers/colectivo.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
-import { requiereRol } from '../middlewares/autorizacion.js';
+import { esElColectivo, requiereRol } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
@@ -87,6 +87,48 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Colectivos
+ *     summary: Actualiza los datos del colectivo
+ *     description: Requiere sesión del colectivo mismo. Solo se cambian los campos enviados. Con
+ *       localidadId en null se borra la ubicación y el colectivo pasa a ser de alcance nacional; si
+ *       la localidad no existe responde 400. La respuesta trae la ubicación con los nombres.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/colectivos_actualizar_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 descripcion: Comedor infantil y merendero del barrio de Liniers
+ *                 localidadId: '1401401002'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Colectivo actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colectivos_respuesta'
+ *       400:
+ *         description: Body vacío, con campos desconocidos o tipos inválidos, o localidad inexistente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colectivos/{id}/proyectos:
  *   get:
  *     tags:
@@ -141,7 +183,11 @@ router
   .post(requiereRol(Rol.ADMIN), colectivoController.crear)
   .all(metodoNoPermitido);
 
-router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(colectivoController.obtener)
+  .patch(esElColectivo, colectivoController.actualizar)
+  .all(metodoNoPermitido);
 router.route('/:id/proyectos').get(colectivoController.listarProyectos).all(metodoNoPermitido);
 
 export default router;

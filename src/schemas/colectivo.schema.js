@@ -9,3 +9,16 @@ export const crearColectivoSchema = z.strictObject({
   localidadId: geoId().optional(),
   tipoColectivo: enumDe(TipoColectivo),
 });
+
+// Igual que el alta pero todo opcional: solo se cambia lo que viene. localidadId en null borra la
+// ubicación (el colectivo pasa a ser de alcance nacional)
+export const actualizarColectivoSchema = z
+  .strictObject({
+    nombre: textoRequerido().optional(),
+    descripcion: textoRequerido().optional(),
+    localidadId: geoId().nullable().optional(),
+    tipoColectivo: enumDe(TipoColectivo).optional(),
+  })
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: 'Se debe indicar al menos un campo',
+  });

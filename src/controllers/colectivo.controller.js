@@ -4,7 +4,7 @@ import * as colectivoDTO from '../dtos/colectivo.dto.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import { desdePagina } from '../dtos/pagina.dto.js';
 import { idParamsSchema } from '../schemas/id.schema.js';
-import { crearColectivoSchema } from '../schemas/colectivo.schema.js';
+import { actualizarColectivoSchema, crearColectivoSchema } from '../schemas/colectivo.schema.js';
 import { buscarProyectosQuerySchema } from '../schemas/proyecto.schema.js';
 
 export const listar = async (req, res) => {
@@ -22,6 +22,13 @@ export const crear = async (req, res) => {
   const datosColectivo = crearColectivoSchema.parse(req.body);
   const colectivo = await colectivoService.crearColectivo(datosColectivo);
   res.status(201).json(colectivoDTO.desde(colectivo));
+};
+
+export const actualizar = async (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const cambios = actualizarColectivoSchema.parse(req.body);
+  const colectivo = await colectivoService.actualizarColectivo(id, cambios);
+  res.status(200).json(colectivoDTO.desde(colectivo));
 };
 
 // Subcolección /colectivos/:id/proyectos: es la pantalla "mis proyectos" del colectivo logueado
