@@ -291,3 +291,71 @@ describe('cambiarDatos', () => {
     expect(proyecto.busquedaAbierta).toBe(true);
   });
 });
+
+describe('cambiarBusqueda', () => {
+  const HASTA = new Date('2026-12-31T23:59:59Z');
+  const OTRA = new Date('2027-06-30T23:59:59Z');
+  const conBusqueda = (abierta) =>
+    new Proyecto(datosProyecto({ busquedaAbierta: abierta, busquedaHasta: HASTA }));
+
+  test('cerrar conserva la fecha', () => {
+    const proyecto = conBusqueda(true);
+
+    proyecto.cambiarBusqueda({ abierta: false });
+
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.busquedaHasta).toEqual(HASTA);
+  });
+
+  test('reabrir sin fecha conserva la guardada', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ abierta: true });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toEqual(HASTA);
+  });
+
+  test('reabrir con hasta en null la deja sin fecha', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ abierta: true, hasta: null });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toBeNull();
+  });
+
+  test('cambiar solo la fecha no abre una convocatoria cerrada', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ hasta: OTRA });
+
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.busquedaHasta).toEqual(OTRA);
+  });
+
+  test('cambiar solo la fecha de una abierta la deja abierta', () => {
+    const proyecto = conBusqueda(true);
+
+    proyecto.cambiarBusqueda({ hasta: OTRA });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toEqual(OTRA);
+  });
+});
+
+describe('busquedaVencida', () => {
+  const HOY = new Date('2026-11-10T12:00:00Z');
+  const proyectoCon = (busquedaAbierta, busquedaHasta) =>
+    new Proyecto(datosProyecto({ busquedaAbierta, busquedaHasta }));
+
+  test.each([
+    ['abierta con la fecha pasada', true, new Date('2026-11-09T00:00:00Z'), true],
+    ['abierta con la fecha justo hoy', true, HOY, false],
+    ['abierta con la fecha por venir', true, new Date('2026-12-31T00:00:00Z'), false],
+    ['abierta sin fecha', true, null, false],
+    ['cerrada con la fecha pasada', false, new Date('2026-11-09T00:00:00Z'), false],
+  ])('%s: %s', (_caso, abierta, hasta, esperado) => {
+    expect(proyectoCon(abierta, hasta).busquedaVencida(HOY)).toBe(esperado);
+  });
+});

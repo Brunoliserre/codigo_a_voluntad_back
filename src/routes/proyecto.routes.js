@@ -30,6 +30,13 @@ const router = Router();
  *       schema:
  *         type: string
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - name: aceptaPostulaciones
+ *       in: query
+ *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
+ *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       schema:
+ *         type: string
+ *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
  *     responses:
@@ -128,9 +135,12 @@ const router = Router();
  *     - Proyectos
  *     summary: Actualiza los datos de un proyecto o lo finaliza
  *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
- *       enviados; los enlaces con null se borran. Con estado FINALIZADO el proyecto se finaliza, y
- *       se puede hacer en el mismo pedido que una edición. Un proyecto finalizado ya no se puede
- *       modificar ni recibe nuevas colaboraciones.
+ *       enviados; los enlaces con null se borran. busquedaAbierta abre o cierra la convocatoria
+ *       y busquedaHasta cambia su fecha de cierre (null la deja sin fecha); cambiar solo la fecha no
+ *       abre una convocatoria cerrada. Si la convocatoria queda abierta con una fecha que ya pasó
+ *       responde 422. Con estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
+ *       pedido que una edición. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
+ *       colaboraciones.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -149,6 +159,11 @@ const router = Router();
  *               value:
  *                 titulo: Sitio web del comedor
  *                 enlaceCodigoFuente: null
+ *             convocatoria:
+ *               summary: Reabrir la convocatoria hasta fin de año
+ *               value:
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: '2099-12-31T23:59:59Z'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -168,6 +183,12 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
  *         description: El proyecto está finalizado y no se puede modificar
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: La convocatoria quedaría abierta con una fecha de cierre que ya pasó
  *         content:
  *           application/json:
  *             schema:

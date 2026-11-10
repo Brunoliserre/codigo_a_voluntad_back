@@ -461,6 +461,16 @@
  *           type: string
  *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Abre o cierra la convocatoria
+ *           example: false
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha de cierre de la convocatoria; con null queda sin fecha
+ *           example: '2026-12-31T23:59:59Z'
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]

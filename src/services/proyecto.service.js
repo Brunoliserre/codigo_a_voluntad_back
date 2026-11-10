@@ -11,6 +11,7 @@ import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { Logro } from '../domain/proyecto/logro.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
+import { FechaDeCierreVencidaError } from '../errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
 
@@ -74,10 +75,11 @@ export const listarProyectos = async ({
   habilidades,
   estado,
   colectivoId,
+  aceptaPostulaciones,
   pagina = 1,
   limite = 10,
 } = {}) => {
-  const filtros = { estado, colectivoId };
+  const filtros = { estado, colectivoId, aceptaPostulaciones };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
@@ -152,9 +154,14 @@ export const finalizarProyecto = async (id) => {
   return finalizado;
 };
 
-// El PATCH del proyecto: edita los datos y, si viene estado FINALIZADO, lo finaliza. Un proyecto
-// finalizado no se edita más, ni siquiera para volver a finalizarlo (409)
-export const actualizarProyecto = async (id, { estado, ...datos }) => {
+// El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
+// finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
+// La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
+// venció con el tiempo igual puede cambiar su título
+export const actualizarProyecto = async (
+  id,
+  { estado, busquedaAbierta, busquedaHasta, ...datos }
+) => {
   const proyecto = await obtenerProyecto(id);
 
   if (proyecto.estaFinalizado()) {
@@ -165,6 +172,12 @@ export const actualizarProyecto = async (id, { estado, ...datos }) => {
   }
 
   proyecto.cambiarDatos(datos);
+
+  if (busquedaAbierta !== undefined || busquedaHasta !== undefined) {
+    proyecto.cambiarBusqueda({ abierta: busquedaAbierta, hasta: busquedaHasta });
+    if (proyecto.busquedaVencida()) throw new FechaDeCierreVencidaError(id);
+  }
+
   if (estado === Estado.FINALIZADO) proyecto.finalizar();
 
   await proyectosRepo.save(proyecto);

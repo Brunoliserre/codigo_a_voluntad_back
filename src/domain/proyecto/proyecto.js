@@ -92,6 +92,22 @@ export class Proyecto {
     this.busquedaAbierta = false;
   }
 
+  // Cambia la convocatoria: lo que no viene (undefined) queda como está; null en hasta es sin fecha.
+  // Cambiar solo la fecha no abre una convocatoria cerrada
+  cambiarBusqueda({ abierta = this.busquedaAbierta, hasta = this.busquedaHasta } = {}) {
+    if (abierta) {
+      this.abrirBusqueda(hasta);
+    } else {
+      this.cerrarBusqueda();
+      this.busquedaHasta = hasta;
+    }
+  }
+
+  // Abierta pero con la fecha de cierre ya pasada: no recibe postulaciones aunque diga abierta
+  busquedaVencida(hoy = new Date()) {
+    return this.busquedaAbierta && this.busquedaHasta !== null && hoy > this.busquedaHasta;
+  }
+
   // Solo un proyecto activo con la búsqueda abierta y en fecha recibe postulaciones
   aceptaPostulaciones(hoy = new Date()) {
     if (this.estado !== Estado.ACTIVO) return false;

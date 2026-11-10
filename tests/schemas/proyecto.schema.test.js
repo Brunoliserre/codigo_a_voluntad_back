@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   actualizarProyectoSchema,
+  buscarProyectosQuerySchema,
   crearProyectoSchema,
 } from '../../src/schemas/proyecto.schema.js';
 
@@ -197,4 +198,57 @@ describe('actualizarProyectoSchema', () => {
       expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     }
   );
+});
+
+describe('actualizarProyectoSchema: convocatoria', () => {
+  test.each([{ busquedaAbierta: true }, { busquedaAbierta: false }, { busquedaHasta: null }])(
+    'acepta %j',
+    (cambios) => {
+      expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+    }
+  );
+
+  test('convierte busquedaHasta en fecha', () => {
+    const { busquedaHasta } = actualizarProyectoSchema.parse({
+      busquedaHasta: '2026-12-31T23:59:59Z',
+    });
+
+    expect(busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+  });
+
+  test('una fecha pasada pasa el schema: la rechaza el service según lo guardado', () => {
+    expect(
+      actualizarProyectoSchema.safeParse({ busquedaHasta: '2020-01-01T00:00:00Z' }).success
+    ).toBe(true);
+  });
+
+  test.each([
+    { busquedaAbierta: 'si' },
+    { busquedaHasta: '31/12/2026' },
+    { busquedaHasta: '2026-12-31' },
+    { busquedaHasta: 0 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+});
+
+describe('buscarProyectosQuerySchema: aceptaPostulaciones', () => {
+  test.each([
+    ['true', true],
+    ['false', false],
+  ])('convierte %s en %s', (texto, valor) => {
+    expect(buscarProyectosQuerySchema.parse({ aceptaPostulaciones: texto })).toMatchObject({
+      aceptaPostulaciones: valor,
+    });
+  });
+
+  test('sin el parámetro no filtra', () => {
+    expect(buscarProyectosQuerySchema.parse({}).aceptaPostulaciones).toBeUndefined();
+  });
+
+  test.each(['si', 'TRUE', '1'])('rechaza %s', (texto) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ aceptaPostulaciones: texto });
+
+    expect(resultado.error.issues[0].message).toBe('Debe ser true o false');
+  });
 });

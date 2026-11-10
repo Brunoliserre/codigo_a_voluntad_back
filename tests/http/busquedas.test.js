@@ -30,6 +30,7 @@ describe('búsqueda por habilidades en query params', () => {
     ['proyectos con habilidades que no son una lista', `/proyectos?${habilidades('react')}`],
     ['colaboradoras con una lista vacía', `/colaboradoras?${habilidades([])}`],
     ['proyectos con un estado inválido', '/proyectos?estado=INVENTADO'],
+    ['proyectos con aceptaPostulaciones inválido', '/proyectos?aceptaPostulaciones=si'],
     ['colaboradoras con la página en 0', '/colaboradoras?pagina=0'],
     ['proyectos con un límite que no es número', '/proyectos?limite=diez'],
     ['proyectos con un límite mayor a 50', '/proyectos?limite=51'],

@@ -2924,6 +2924,221 @@
           "response": []
         },
         {
+          "name": "Cerrar la convocatoria del creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('queda cerrada y no acepta postulaciones', () => {",
+                  "  pm.expect(proyecto.busquedaAbierta).to.eql(false);",
+                  "  pm.expect(proyecto.aceptaPostulaciones).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cerrar conserva la fecha de cierre que tuviera."
+          },
+          "response": []
+        },
+        {
+          "name": "Reabrir con una fecha de cierre vencida (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": true,\n  \"busquedaHasta\": \"2020-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "La convocatoria quedaría abierta con una fecha que ya pasó."
+          },
+          "response": []
+        },
+        {
+          "name": "Reabrir la convocatoria sin fecha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('acepta postulaciones y no tiene fecha de cierre', () => {",
+                  "  pm.expect(proyecto.aceptaPostulaciones).to.eql(true);",
+                  "  pm.expect(proyecto.busquedaHasta).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": true,\n  \"busquedaHasta\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "busquedaHasta en null deja la convocatoria sin fecha de cierre."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar los que aceptan postulaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('hay al menos uno', () => pm.expect(pagina.total).to.be.above(0));",
+                  "pm.test('todos aceptan postulaciones', () => pagina.resultados.forEach((p) => pm.expect(p.aceptaPostulaciones).to.eql(true)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?aceptaPostulaciones=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "aceptaPostulaciones",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Activos, con la convocatoria abierta y en fecha a hoy. Con false devuelve el resto. También sirve en /colectivos/{id}/proyectos."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar con aceptaPostulaciones inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?aceptaPostulaciones=si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "aceptaPostulaciones",
+                  "value": "si"
+                }
+              ]
+            },
+            "description": "Solo acepta true o false."
+          },
+          "response": []
+        },
+        {
           "name": "Finalizar el creado",
           "event": [
             {

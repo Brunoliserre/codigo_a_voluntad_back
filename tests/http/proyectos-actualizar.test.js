@@ -100,7 +100,7 @@ describe('PATCH /proyectos/:id', () => {
     ['el body vacío', {}],
     ['una URL inválida', { enlaceSistema: 'no-es-una-url' }],
     ['volver a ACTIVO', { estado: 'ACTIVO' }],
-    ['la convocatoria, que todavía no se edita acá', { busquedaAbierta: false }],
+    ['una fecha de cierre que no es fecha', { busquedaHasta: 'mañana' }],
   ])('con %s responde 400 y no cambia nada', async (_caso, body) => {
     const respuesta = await actualizar(body);
 
@@ -108,6 +108,26 @@ describe('PATCH /proyectos/:id', () => {
     const leido = await leer();
     expect(leido.titulo).toBe('Sitio web institucional');
     expect(leido.estado).toBe('ACTIVO');
+  });
+
+  test('cerrar la convocatoria responde 200 y deja de aceptar postulaciones', async () => {
+    const respuesta = await actualizar({ busquedaAbierta: false });
+
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toMatchObject({
+      busquedaAbierta: false,
+      aceptaPostulaciones: false,
+    });
+  });
+
+  test('reabrir con una fecha de cierre pasada responde 422 y no cambia nada', async () => {
+    const respuesta = await actualizar({
+      busquedaAbierta: true,
+      busquedaHasta: '2020-01-01T00:00:00Z',
+    });
+
+    expect(respuesta.status).toBe(422);
+    expect((await leer()).busquedaHasta).toBeNull();
   });
 
   test('un proyecto finalizado no se puede editar (409)', async () => {

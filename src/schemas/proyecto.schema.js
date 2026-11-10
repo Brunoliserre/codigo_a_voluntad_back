@@ -23,7 +23,8 @@ export const crearProyectoSchema = z.strictObject({
 });
 
 // Solo se cambia lo que viene; los enlaces en null se borran. El único estado que se acepta es
-// FINALIZADO: un proyecto no vuelve a ACTIVO
+// FINALIZADO: un proyecto no vuelve a ACTIVO. busquedaHasta en null deja la convocatoria sin fecha;
+// si la fecha ya pasó lo decide el service, porque depende también de lo guardado
 export const actualizarProyectoSchema = z
   .strictObject({
     titulo: textoRequerido().optional(),
@@ -31,14 +32,21 @@ export const actualizarProyectoSchema = z
     enlaceSistema: z.url('Debe ser una URL válida').nullable().optional(),
     enlaceCodigoFuente: z.url('Debe ser una URL válida').nullable().optional(),
     estado: z.literal(Estado.FINALIZADO).optional(),
+    busquedaAbierta: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    busquedaHasta: fechaOpcional().nullable(),
   })
   .refine((datos) => Object.keys(datos).length > 0, {
     message: 'Se debe indicar al menos un campo',
   });
 
-// Filtra por los códigos de habilidad requeridos en algún perfil, y por estado
+// Filtra por los códigos de habilidad requeridos en algún perfil, por estado y por si hoy reciben
+// postulaciones. La query llega como texto, igual que ?leido= de los mensajes
 export const buscarProyectosQuerySchema = z.strictObject({
   habilidades: codigosEnQuery().optional(),
   estado: enumDe(Estado).optional(),
+  aceptaPostulaciones: z
+    .enum(['true', 'false'], { error: 'Debe ser true o false' })
+    .transform((valor) => valor === 'true')
+    .optional(),
   ...paginacionQuery,
 });

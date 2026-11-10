@@ -152,6 +152,13 @@ const router = Router();
  *       schema:
  *         type: string
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - name: aceptaPostulaciones
+ *       in: query
+ *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
+ *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       schema:
+ *         type: string
+ *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
  *     responses:
