@@ -278,23 +278,51 @@ describe('actualizarColaboradoraSchema', () => {
     expect(resultado.error.issues[0].message).toBe('Se debe indicar al menos un campo');
   });
 
-  test.each([{ nickname: 'otra' }, { mediosDeContacto: [] }, { habilidadIds: [] }])(
-    'rechaza el campo %j, que este endpoint no modifica',
-    (cambios) => {
-      const resultado = actualizarColaboradoraSchema.safeParse({
-        aceptaMensajesInternos: true,
-        ...cambios,
-      });
+  test.each([
+    { nickname: 'otra' },
+    { nickname: null },
+    { nombre: 'Ana', apellido: 'Pérez' },
+    { cuentaGithub: null, cuentaGitlab: 'ana-gl', presentacion: null },
+    { mediosDeContacto: [] },
+    { mediosDeContacto: [{ tipo: 'SMS', valor: '+5491100000000' }] },
+    { pronombres: [] },
+    { pronombres: [{ pronombre: 'OTRO', otroPronombre: 'elle' }] },
+    { habilidadIds: [] },
+    { habilidadIds: ['6ac8368e-b9e0-4b81-a2ef-ccffff000000'] },
+  ])('acepta los datos del perfil %j', (cambios) => {
+    expect(actualizarColaboradoraSchema.parse(cambios)).toEqual(cambios);
+  });
 
-      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
-    }
-  );
+  test('recorta los espacios de los textos', () => {
+    expect(actualizarColaboradoraSchema.parse({ nickname: '  ana  ' }).nickname).toBe('ana');
+  });
+
+  test('rechaza un campo que no está declarado', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({ email: 'ana@mail.com' });
+
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    expect(resultado.error.issues[0].keys).toEqual(['email']);
+  });
 
   test.each([
     { aceptaMensajesInternos: 'si' },
     { aceptaNotificacionesExternas: 1 },
     { medioPreferido: 'PALOMA_MENSAJERA' },
     { medioPreferido: 7 },
+    { nickname: '   ' },
+    { presentacion: 3 },
+    { mediosDeContacto: 'ana@mail.com' },
+    { mediosDeContacto: [{ tipo: 'FAX', valor: '123' }] },
+    { mediosDeContacto: [{ tipo: 'EMAIL' }] },
+    { mediosDeContacto: null },
+    { pronombres: [{ pronombre: 'ELLO' }] },
+    { habilidadIds: ['no-es-un-id'] },
+    {
+      habilidadIds: [
+        '6ac8368e-b9e0-4b81-a2ef-ccffff000000',
+        '6ac8368e-b9e0-4b81-a2ef-ccffff000000',
+      ],
+    },
   ])('rechaza el valor inválido %j', (cambios) => {
     expect(actualizarColaboradoraSchema.safeParse(cambios).success).toBe(false);
   });

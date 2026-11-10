@@ -223,3 +223,35 @@ describe('Colaboradora', () => {
     });
   });
 });
+
+describe('tieneIdentificacion', () => {
+  test.each([
+    ['con nickname', { nickname: 'ana' }, true],
+    ['con nombre y apellido', { nickname: null, nombre: 'Ana', apellido: 'Pérez' }, true],
+    ['con solo el nombre', { nickname: null, nombre: 'Ana' }, false],
+    ['sin nada', { nickname: null }, false],
+  ])('%s: %s', (_caso, datos, esperado) => {
+    expect(nuevaColaboradora(datos).tieneIdentificacion()).toBe(esperado);
+  });
+});
+
+describe('cambiarDatosPersonales', () => {
+  test('cambia solo los campos presentes y null borra', () => {
+    const colaboradora = nuevaColaboradora({ cuentaGithub: 'ana-gh', presentacion: 'Hola' });
+
+    colaboradora.cambiarDatosPersonales({ presentacion: 'Backend', cuentaGithub: null });
+
+    expect(colaboradora.presentacion).toBe('Backend');
+    expect(colaboradora.cuentaGithub).toBeNull();
+    expect(colaboradora.nickname).toBe('superDev123');
+  });
+
+  test('ignora los campos que no son datos personales', () => {
+    const colaboradora = nuevaColaboradora();
+
+    colaboradora.cambiarDatosPersonales({ id: 'otro', aceptaMensajesInternos: true });
+
+    expect(colaboradora.id).not.toBe('otro');
+    expect(colaboradora.aceptaMensajesInternos).toBe(false);
+  });
+});

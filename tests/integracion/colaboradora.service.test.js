@@ -5,6 +5,7 @@ import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ConsentimientoInconsistenteError } from '../../src/errors/ConsentimientoInconsistenteError.js';
 import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
+import { SinIdentificacionError } from '../../src/errors/SinIdentificacionError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -171,7 +172,7 @@ describe('listarColaboradoras', () => {
   });
 });
 
-describe('actualizarPreferencias', () => {
+describe('actualizarColaboradora', () => {
   test('persiste los cambios de consentimiento y de medio preferido', async () => {
     const creada = await colaboradoraService.crearColaboradora(
       datosColaboradora({
@@ -183,7 +184,7 @@ describe('actualizarPreferencias', () => {
       })
     );
 
-    await colaboradoraService.actualizarPreferencias(creada.id, {
+    await colaboradoraService.actualizarColaboradora(creada.id, {
       aceptaNotificacionesExternas: true,
       medioPreferido: 'SMS',
     });
@@ -200,7 +201,7 @@ describe('actualizarPreferencias', () => {
     );
 
     await expect(
-      colaboradoraService.actualizarPreferencias(creada.id, { aceptaMensajesInternos: false })
+      colaboradoraService.actualizarColaboradora(creada.id, { aceptaMensajesInternos: false })
     ).rejects.toThrow(ConsentimientoInconsistenteError);
 
     const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
@@ -214,7 +215,7 @@ describe('actualizarPreferencias', () => {
     );
 
     await expect(
-      colaboradoraService.actualizarPreferencias(creada.id, { aceptaNotificacionesExternas: true })
+      colaboradoraService.actualizarColaboradora(creada.id, { aceptaNotificacionesExternas: true })
     ).rejects.toThrow(SinMediosDeContactoError);
 
     expect(
@@ -224,7 +225,67 @@ describe('actualizarPreferencias', () => {
 
   test('lanza NotFoundError si la colaboradora no existe', async () => {
     await expect(
-      colaboradoraService.actualizarPreferencias(ID_INEXISTENTE, { aceptaMensajesInternos: true })
+      colaboradoraService.actualizarColaboradora(ID_INEXISTENTE, { aceptaMensajesInternos: true })
     ).rejects.toThrow(NotFoundError);
+  });
+
+  test('persiste los datos del perfil y las listas reemplazadas', async () => {
+    const react = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Web React',
+      descripcion: 'React',
+    });
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ cuentaGithub: 'dev-gh' })
+    );
+
+    await colaboradoraService.actualizarColaboradora(creada.id, {
+      presentacion: 'Backend con Node',
+      cuentaGithub: null,
+      mediosDeContacto: [{ tipo: 'WHATSAPP', valor: '+5491100000000' }],
+      pronombres: [{ pronombre: 'OTRO', otroPronombre: 'elle' }],
+      habilidadIds: [react.id],
+    });
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.presentacion).toBe('Backend con Node');
+    expect(guardada.cuentaGithub).toBeNull();
+    expect(guardada.nickname).toBe('superDev123');
+    expect(guardada.mediosDeContacto).toEqual([
+      expect.objectContaining({ tipo: 'WHATSAPP', valor: '+5491100000000' }),
+    ]);
+    expect(guardada.pronombres).toEqual([
+      expect.objectContaining({ pronombre: 'OTRO', otroPronombre: 'elle' }),
+    ]);
+    expect(guardada.habilidades.map((h) => h.id)).toEqual([react.id]);
+  });
+
+  test('una lista vacía vacía la lista guardada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await colaboradoraService.actualizarColaboradora(creada.id, { mediosDeContacto: [] });
+
+    expect((await colaboradoraService.obtenerColaboradora(creada.id)).mediosDeContacto).toEqual([]);
+  });
+
+  test('borrar el nickname sin nombre completo falla y no cambia nada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await expect(
+      colaboradoraService.actualizarColaboradora(creada.id, { nickname: null, presentacion: 'x' })
+    ).rejects.toThrow(SinIdentificacionError);
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.nickname).toBe('superDev123');
+    expect(guardada.presentacion).toBeNull();
+  });
+
+  test('habilidades inexistentes fallan con DatosInvalidosError y no cambian nada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await expect(
+      colaboradoraService.actualizarColaboradora(creada.id, { habilidadIds: [ID_INEXISTENTE] })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    expect((await colaboradoraService.obtenerColaboradora(creada.id)).habilidades).toEqual([]);
   });
 });

@@ -119,11 +119,12 @@ const router = Router();
  *   patch:
  *     tags:
  *     - Colaboradoras
- *     summary: Actualiza los consentimientos de contacto y el medio preferido
- *     description: Requiere sesión de la colaboradora misma. Solo se cambian los campos enviados.
- *       Aceptar notificaciones externas exige aceptar
- *       mensajes internos y tener al menos un medio de contacto registrado. El medio preferido tiene
- *       que ser de un tipo registrado; con null se borra.
+ *     summary: Actualiza el perfil de la colaboradora
+ *     description: Requiere sesión de la colaboradora misma. Solo se cambian los campos enviados;
+ *       los textos con null se borran y las listas (medios, pronombres, habilidades) se reemplazan
+ *       enteras. Las reglas del alta se validan sobre el resultado - tiene que quedar un nickname o
+ *       nombre y apellido, aceptar notificaciones externas exige aceptar mensajes internos y tener
+ *       al menos un medio de contacto, y el medio preferido tiene que ser de un tipo registrado.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -131,11 +132,12 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/colaboradoras_preferencias_body'
+ *             $ref: '#/components/schemas/colaboradoras_actualizar_body'
  *           examples:
  *             ejemplo:
  *               summary: Ejemplo válido
  *               value:
+ *                 presentacion: Desarrolladora backend con ganas de ayudar
  *                 aceptaNotificacionesExternas: true
  *                 medioPreferido: WHATSAPP
  *     security:
@@ -148,7 +150,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/colaboradoras_respuesta'
  *       400:
- *         description: Body vacío, con campos desconocidos o con tipos inválidos, o id mal formado
+ *         description: Body vacío, con campos desconocidos o con tipos inválidos, id mal formado o
+ *           habilidades inexistentes
  *         content:
  *           application/json:
  *             schema:
@@ -160,8 +163,9 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       422:
- *         description: El estado resultante es inconsistente (notificaciones externas sin mensajes internos,
- *           sin medios de contacto, o medio preferido de un tipo no registrado)
+ *         description: El estado resultante es inconsistente (sin nickname ni nombre y apellido,
+ *           notificaciones externas sin mensajes internos o sin medios de contacto, o medio preferido
+ *           de un tipo no registrado)
  *         content:
  *           application/json:
  *             schema:

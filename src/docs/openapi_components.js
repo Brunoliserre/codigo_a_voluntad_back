@@ -550,10 +550,47 @@
  *         password:
  *           type: string
  *           example: unaClaveSegura
- *     colaboradoras_preferencias_body:
+ *     colaboradoras_actualizar_body:
  *       type: object
  *       minProperties: 1
+ *       description: >
+ *         Solo se cambian los campos enviados. Los textos con null se borran y las listas se
+ *         reemplazan enteras ([] las vacía). Las reglas del alta se validan sobre el resultado.
  *       properties:
+ *         nickname:
+ *           type: string
+ *           nullable: true
+ *           example: superDev123
+ *         nombre:
+ *           type: string
+ *           nullable: true
+ *           example: Ana
+ *         apellido:
+ *           type: string
+ *           nullable: true
+ *           example: Pérez
+ *         cuentaGithub:
+ *           type: string
+ *           nullable: true
+ *         cuentaGitlab:
+ *           type: string
+ *           nullable: true
+ *         presentacion:
+ *           type: string
+ *           nullable: true
+ *           example: Desarrolladora backend con ganas de ayudar
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *         pronombres:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_pronombres'
+ *         habilidadIds:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/id'
  *         aceptaMensajesInternos:
  *           type: boolean
  *           example: true

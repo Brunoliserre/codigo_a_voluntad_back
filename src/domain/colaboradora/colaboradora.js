@@ -8,6 +8,16 @@ const PRIORIDAD_DE_MEDIOS = [
   TipoMedioDeContacto.SMS,
 ];
 
+// Los datos del perfil que se reemplazan tal cual: no tienen reglas propias
+const DATOS_PERSONALES = [
+  'nombre',
+  'apellido',
+  'nickname',
+  'cuentaGithub',
+  'cuentaGitlab',
+  'presentacion',
+];
+
 export class Colaboradora {
   constructor({
     id = randomUUID(),
@@ -43,6 +53,30 @@ export class Colaboradora {
 
   get nombreVisible() {
     return this.nickname ?? `${this.nombre} ${this.apellido ?? ''}`.trim();
+  }
+
+  // Una colaboradora se identifica con un nickname o con nombre y apellido completos
+  tieneIdentificacion() {
+    return Boolean(this.nickname || (this.nombre && this.apellido));
+  }
+
+  // Solo cambia los campos presentes: undefined deja el valor como está y null lo borra
+  cambiarDatosPersonales(cambios) {
+    for (const campo of DATOS_PERSONALES) {
+      if (cambios[campo] !== undefined) this[campo] = cambios[campo];
+    }
+  }
+
+  reemplazarMediosDeContacto(medios) {
+    this.mediosDeContacto = medios;
+  }
+
+  reemplazarPronombres(pronombres) {
+    this.pronombres = pronombres;
+  }
+
+  reemplazarHabilidades(habilidades) {
+    this.habilidades = habilidades;
   }
 
   cargarColaboracion(colaboracion) {

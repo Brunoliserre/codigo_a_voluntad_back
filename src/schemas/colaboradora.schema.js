@@ -85,10 +85,22 @@ export const buscarColaboradorasQuerySchema = z.strictObject({
   ...paginacionQuery,
 });
 
-// Los medios guardados no se conocen acá: las reglas que dependen de ellos las valida el service
-// sobre el estado resultante. medioPreferido en null borra el medio preferido.
+// Los textos con null se borran y las listas se reemplazan enteras ([] las vacía). Las reglas que
+// dependen de lo guardado (identificación, consentimiento, medios) no se conocen acá: las valida el
+// service sobre el estado resultante. medioPreferido en null borra el medio preferido.
+const textoBorrable = () => textoRequerido().nullable().optional();
+
 export const actualizarColaboradoraSchema = z
   .strictObject({
+    nombre: textoBorrable(),
+    apellido: textoBorrable(),
+    nickname: textoBorrable(),
+    cuentaGithub: textoBorrable(),
+    cuentaGitlab: textoBorrable(),
+    presentacion: textoBorrable(),
+    mediosDeContacto: z.array(medioDeContactoSchema, 'Debe ser una lista').optional(),
+    pronombres: z.array(pronombreSchema, 'Debe ser una lista').optional(),
+    habilidadIds: listaDeIds().optional(),
     aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
     aceptaNotificacionesExternas: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
     medioPreferido: enumDe(TipoMedioDeContacto).nullable().optional(),
