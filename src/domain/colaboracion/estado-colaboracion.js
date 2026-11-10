@@ -9,6 +9,11 @@ export const EstadoColaboracion = Object.freeze({
   CANCELADA: 'CANCELADA',
 });
 
+export const ESTADOS_DE_PARTICIPACION = Object.freeze([
+  EstadoColaboracion.ACEPTADA,
+  EstadoColaboracion.FINALIZADA,
+]);
+
 // Quién dio la baja de una colaboración aceptada
 export const OrigenBaja = Object.freeze({
   COLECTIVO: 'COLECTIVO',

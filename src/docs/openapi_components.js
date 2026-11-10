@@ -461,20 +461,6 @@
  *           type: string
  *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
- *     colaboraciones_body:
- *       type: object
- *       required: [proyectoId, perfilId, colaboradoraId]
- *       properties:
- *         proyectoId:
- *           $ref: '#/components/schemas/id'
- *         perfilId:
- *           $ref: '#/components/schemas/id'
- *         colaboradoraId:
- *           $ref: '#/components/schemas/id'
- *         anonima:
- *           type: boolean
- *           default: false
- *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]
@@ -790,14 +776,22 @@
  *             $ref: '#/components/schemas/logros_respuesta'
  *         colaboraciones:
  *           type: array
+ *           description: Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA) del
+ *             proyecto. Las anónimas figuran, pero sin decir quién las hizo. Las postulaciones
+ *             pendientes, rechazadas o canceladas no son públicas.
  *           items:
  *             type: object
  *             properties:
  *               id:
  *                 $ref: '#/components/schemas/id'
+ *               estado:
+ *                 type: string
+ *                 enum: [ACEPTADA, FINALIZADA]
  *               perfilId:
  *                 type: string
  *                 nullable: true
+ *               anonima:
+ *                 type: boolean
  *               colaboradora:
  *                 type: object
  *                 nullable: true
@@ -810,6 +804,11 @@
  *               fechaInicio:
  *                 type: string
  *                 format: date-time
+ *                 nullable: true
+ *               fechaFin:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
  *     colaboradoras_respuesta:
  *       type: object
  *       description: >
@@ -859,11 +858,17 @@
  *             $ref: '#/components/schemas/habilidades_respuesta'
  *         colaboraciones:
  *           type: array
+ *           description: Su historial público, los proyectos en los que participa (ACEPTADA) o participó
+ *             (FINALIZADA). Las colaboraciones anónimas no figuran acá, porque dirían quién las hizo; la
+ *             colaboradora las ve en GET /colaboradoras/{id}/postulaciones.
  *           items:
  *             type: object
  *             properties:
  *               id:
  *                 $ref: '#/components/schemas/id'
+ *               estado:
+ *                 type: string
+ *                 enum: [ACEPTADA, FINALIZADA]
  *               proyectoId:
  *                 $ref: '#/components/schemas/id'
  *               proyectoTitulo:
@@ -871,11 +876,38 @@
  *               perfilDescripcion:
  *                 type: string
  *                 nullable: true
- *               anonima:
- *                 type: boolean
  *               fechaInicio:
  *                 type: string
  *                 format: date-time
+ *                 nullable: true
+ *               fechaFin:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
+ *     contacto_respuesta:
+ *       type: object
+ *       description: Los datos de contacto completos, con el valor de cada medio. Solo para quien tiene
+ *         acceso (ver GET /colaboradoras/{id}/contacto).
+ *       properties:
+ *         colaboradoraId:
+ *           $ref: '#/components/schemas/id'
+ *         nombreVisible:
+ *           type: string
+ *         medioPreferido:
+ *           type: string
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           nullable: true
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               tipo:
+ *                 type: string
+ *                 enum: [EMAIL, WHATSAPP, SMS]
+ *               valor:
+ *                 type: string
+ *                 example: ana@mail.com
  *     colaboraciones_respuesta:
  *       type: object
  *       properties:

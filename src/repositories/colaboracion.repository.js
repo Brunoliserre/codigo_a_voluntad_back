@@ -1,6 +1,9 @@
 import { ColaboracionModel } from './schemas/colaboracion.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
-import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
+import {
+  EstadoColaboracion,
+  ESTADOS_DE_PARTICIPACION,
+} from '../domain/colaboracion/estado-colaboracion.js';
 
 const CLAVE_DUPLICADA = 11000;
 const esClaveDuplicada = (error) => error?.code === CLAVE_DUPLICADA;
@@ -37,6 +40,22 @@ export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) =>
   const docs = await ColaboracionModel.find({ proyectoId, colaboradoraId }).populate(POBLAR);
   return docs.map(aEntidad);
 };
+
+const findParticipaciones = async (filtro) => {
+  const docs = await ColaboracionModel.find({
+    ...filtro,
+    estado: { $in: ESTADOS_DE_PARTICIPACION },
+  })
+    .sort({ fechaInicio: 1 })
+    .populate(POBLAR);
+  return docs.map(aEntidad);
+};
+
+export const findParticipacionesDeProyectos = (proyectoIds) =>
+  findParticipaciones({ proyectoId: { $in: proyectoIds } });
+
+export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
+  findParticipaciones({ colaboradoraId: { $in: colaboradoraIds } });
 
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });

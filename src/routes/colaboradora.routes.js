@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
 import * as colaboracionController from '../controllers/colaboracion.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
-import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
+import { esLaColaboradora, requiereRol, requiereSesion } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
@@ -184,6 +184,46 @@ router
   .route('/:id')
   .get(colaboradoraController.obtener)
   .patch(esLaColaboradora, colaboradoraController.actualizar)
+  .all(metodoNoPermitido);
+
+// Datos de contacto: un recurso aparte del perfil, porque el perfil es público y el contacto no
+/**
+ * @openapi
+ * /colaboradoras/{id}/contacto:
+ *   get:
+ *     tags:
+ *     - Colaboradoras
+ *     summary: Obtiene los datos de contacto de una colaboradora
+ *     description: El perfil (GET /colaboradoras/{id}) es público y solo muestra el tipo de cada
+ *       medio; acá viene también su valor. Lo puede ver la propia colaboradora o el colectivo dueño de
+ *       un proyecto en el que ella tiene una postulación ACEPTADA. Mientras está pendiente todavía
+ *       no, y después de una baja (FINALIZADA) ya no. Otra colaboradora, un colectivo sin acceso o un
+ *       admin reciben 403.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Datos de contacto de la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/contacto_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ */
+router
+  .route('/:id/contacto')
+  .get(requiereSesion, colaboradoraController.obtenerContacto)
   .all(metodoNoPermitido);
 
 // Rutas de postulaciones de la colaboradora

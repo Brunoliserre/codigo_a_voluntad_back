@@ -36,10 +36,21 @@ const enviar = (metodo, ruta, body) =>
 describe('referencias inexistentes en el body', () => {
   test.each([
     [
-      'POST /colaboraciones',
+      'POST /proyectos con referencias inexistentes',
       'POST',
-      '/colaboraciones',
-      { proyectoId: ID, perfilId: ID, colaboradoraId: ID },
+      '/proyectos',
+      {
+        titulo: 'Sitio web',
+        descripcion: 'Una web para la causa',
+        perfiles: [
+          {
+            descripcion: 'Frontend',
+            compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+            modalidades: ['GRATUITA'],
+            habilidadesRequeridasIds: [ID],
+          },
+        ],
+      },
     ],
   ])('%s responde 422', async (_nombre, metodo, ruta, body) => {
     const respuesta = await enviar(metodo, ruta, body);

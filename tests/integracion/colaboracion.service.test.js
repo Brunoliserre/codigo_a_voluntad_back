@@ -15,6 +15,7 @@ import { ColaboracionModificadaError } from '../../src/errors/ColaboracionModifi
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
 import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
 import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
+import { Colaboracion } from '../../src/domain/colaboracion/colaboracion.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -78,89 +79,16 @@ const crearPythonista = () =>
     habilidadIds: [python.id],
   });
 
-const anotarColaboradora = (extra = {}) =>
-  colaboracionService.crearColaboracion({
+// Una colaboración en curso: la colaboradora se postula y el colectivo la acepta
+const anotarColaboradora = async (extra = {}) => {
+  const postulacion = await colaboracionService.postular({
     proyectoId: proyecto.id,
     perfilId: perfil.id,
     colaboradoraId: colaboradora.id,
     ...extra,
   });
-
-describe('crearColaboracion', () => {
-  test('anota a la colaboradora cuando cubre el perfil', async () => {
-    const colaboracion = await anotarColaboradora();
-
-    expect(colaboracion.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-    );
-    expect(colaboracion.proyecto.id).toBe(proyecto.id);
-    expect(colaboracion.perfil.id).toBe(perfil.id);
-    expect(colaboracion.colaboradora.id).toBe(colaboradora.id);
-    expect(colaboracion.fechaInicio).toBeInstanceOf(Date);
-    expect(colaboracion.anonima).toBe(false);
-  });
-
-  test('registra la colaboración en el proyecto y en la colaboradora', async () => {
-    const colaboracion = await anotarColaboradora();
-
-    const delProyecto = await colaboracionService.listarPorProyecto(proyecto.id);
-    const deLaColaboradora = await colaboracionService.listarPorColaboradora(colaboradora.id);
-
-    expect(delProyecto.map((c) => c.id)).toEqual([colaboracion.id]);
-    expect(deLaColaboradora.map((c) => c.id)).toEqual([colaboracion.id]);
-  });
-
-  test('permite anotarse de forma anónima', async () => {
-    expect((await anotarColaboradora({ anonima: true })).anonima).toBe(true);
-  });
-
-  test('no permite anotarse si no cubre el perfil', async () => {
-    const otraColaboradora = await crearPythonista();
-
-    await expect(anotarColaboradora({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
-      HabilidadIncompatibleError
-    );
-  });
-
-  test('no permite anotarse a un proyecto finalizado', async () => {
-    await proyectoService.finalizarProyecto(proyecto.id);
-
-    await expect(anotarColaboradora()).rejects.toThrow(ProyectoFinalizadoError);
-  });
-
-  test('un proyecto finalizado se informa antes que una habilidad incompatible', async () => {
-    const otraColaboradora = await crearPythonista();
-    await proyectoService.finalizarProyecto(proyecto.id);
-
-    await expect(anotarColaboradora({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
-      ProyectoFinalizadoError
-    );
-  });
-
-  test('falla si el perfil no pertenece al proyecto', async () => {
-    await expect(anotarColaboradora({ perfilId: ID_INEXISTENTE })).rejects.toThrow(
-      ReferenciaInexistenteError
-    );
-  });
-
-  test('falla si el proyecto no existe', async () => {
-    await expect(anotarColaboradora({ proyectoId: ID_INEXISTENTE })).rejects.toThrow(
-      ReferenciaInexistenteError
-    );
-  });
-
-  test('falla si la colaboradora no existe', async () => {
-    await expect(anotarColaboradora({ colaboradoraId: ID_INEXISTENTE })).rejects.toThrow(
-      ReferenciaInexistenteError
-    );
-  });
-
-  test('si no existen ni el proyecto ni la colaboradora, informa primero el proyecto', async () => {
-    await expect(
-      anotarColaboradora({ proyectoId: ID_INEXISTENTE, colaboradoraId: ID_INEXISTENTE })
-    ).rejects.toThrow('No existe el proyecto');
-  });
-});
+  return colaboracionService.aceptar(postulacion.id);
+};
 
 describe('obtenerColaboracion', () => {
   test('devuelve la colaboración creada', async () => {
@@ -171,23 +99,6 @@ describe('obtenerColaboracion', () => {
 
   test('lanza NotFoundError si no existe', async () => {
     await expect(colaboracionService.obtenerColaboracion(ID_INEXISTENTE)).rejects.toThrow(
-      NotFoundError
-    );
-  });
-});
-
-describe('obtenerContacto', () => {
-  test('devuelve los medios de contacto de la colaboradora', async () => {
-    const colaboracion = await anotarColaboradora();
-
-    const medios = await colaboracionService.obtenerContacto(colaboracion.id);
-
-    expect(medios).toHaveLength(1);
-    expect(medios[0].valor).toBe('superdev@mail.com');
-  });
-
-  test('lanza NotFoundError si la colaboración no existe', async () => {
-    await expect(colaboracionService.obtenerContacto(ID_INEXISTENTE)).rejects.toThrow(
       NotFoundError
     );
   });
@@ -275,6 +186,33 @@ describe('postular', () => {
     await proyectoService.finalizarProyecto(proyecto.id);
 
     await expect(postularse()).rejects.toThrow(ProyectoFinalizadoError);
+  });
+
+  test('un proyecto finalizado se informa antes que una habilidad incompatible', async () => {
+    const otraColaboradora = await crearPythonista();
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(postularse({ colaboradoraId: otraColaboradora.id })).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+  });
+
+  test('falla si el perfil no pertenece al proyecto', async () => {
+    await expect(postularse({ perfilId: ID_INEXISTENTE })).rejects.toThrow(
+      ReferenciaInexistenteError
+    );
+  });
+
+  test('falla si la colaboradora no existe', async () => {
+    await expect(postularse({ colaboradoraId: ID_INEXISTENTE })).rejects.toThrow(
+      ReferenciaInexistenteError
+    );
+  });
+
+  test('si no existen ni el proyecto ni la colaboradora, informa primero el proyecto', async () => {
+    await expect(
+      postularse({ proyectoId: ID_INEXISTENTE, colaboradoraId: ID_INEXISTENTE })
+    ).rejects.toThrow('No existe el proyecto');
   });
 });
 
@@ -368,11 +306,16 @@ describe('aceptar, rechazar y cancelar', () => {
   test('una aceptada anterior a los lugares (sin número) también ocupa cupo', async () => {
     await conCupo(1);
     const otra = await nuevaColaboradora('otra');
-    await colaboracionService.crearColaboracion({
-      proyectoId: proyecto.id,
-      perfilId: perfil.id,
-      colaboradoraId: colaboradora.id,
-    });
+    // Una aceptada de antes de las postulaciones: se guardó directo y sin número de lugar
+    await colaboracionesRepo.save(
+      new Colaboracion({
+        proyecto,
+        perfil,
+        colaboradora,
+        estado: EstadoColaboracion.ACEPTADA,
+        fechaInicio: new Date(),
+      })
+    );
     const postulacion = await postular(otra);
 
     await expect(colaboracionService.aceptar(postulacion.id)).rejects.toThrow(CupoCompletoError);

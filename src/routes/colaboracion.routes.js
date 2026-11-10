@@ -23,51 +23,6 @@ const router = Router();
  *                 $ref: '#/components/schemas/colaboraciones_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
- *   post:
- *     tags:
- *     - Colaboraciones
- *     summary: Anota una colaboradora a un perfil de un proyecto
- *     description: Con anonima en true la contribución figura en la plataforma sin indicar quién la
- *       hizo.
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/colaboraciones_body'
- *           examples:
- *             ejemplo:
- *               summary: Ejemplo válido
- *               value:
- *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
- *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
- *                 colaboradoraId: 6ac69263-c572-4246-a614-386fc2000000
- *                 anonima: false
- *     responses:
- *       201:
- *         description: Colaboración establecida
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/colaboraciones_respuesta'
- *       400:
- *         $ref: '#/components/responses/ErrorValidacion'
- *       409:
- *         description: El proyecto está finalizado y ya no admite colaboradoras
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       422:
- *         description: Alguno de los ids del body no existe (proyecto, colaboradora o perfil dentro
- *           del proyecto), o la colaboradora no cuenta con ninguna de las habilidades requeridas por
- *           el perfil
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       405:
- *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboraciones/{id}:
  *   get:
  *     tags:
@@ -92,7 +47,8 @@ const router = Router();
 router
   .route('/')
   .get(colaboracionController.listar)
-  .post(colaboracionController.crear)
+  // Ya no hay alta directa: una colaboración nace como postulación (POST /proyectos/:id/postulaciones)
+  // y solo el colectivo la acepta. Un POST acá responde 405
   .all(metodoNoPermitido);
 router.route('/:id').get(colaboracionController.obtener).all(metodoNoPermitido);
 

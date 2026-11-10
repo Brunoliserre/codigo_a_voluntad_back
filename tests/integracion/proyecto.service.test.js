@@ -529,7 +529,7 @@ describe('quitarPerfil', () => {
       nickname: 'devReact',
       habilidadIds: [react.id],
     });
-    await colaboracionService.crearColaboracion({
+    await colaboracionService.postular({
       proyectoId: creado.id,
       perfilId,
       colaboradoraId: colaboradora.id,
@@ -550,7 +550,7 @@ describe('quitarPerfil', () => {
       nickname: 'devReact',
       habilidadIds: [react.id],
     });
-    await colaboracionService.crearColaboracion({
+    await colaboracionService.postular({
       proyectoId: creado.id,
       perfilId: conColaboracion.id,
       colaboradoraId: colaboradora.id,

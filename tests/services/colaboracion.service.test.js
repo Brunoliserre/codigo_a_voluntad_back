@@ -89,14 +89,6 @@ const dadoQueExisten = (proyecto, colaboradora) => {
   colaboradoraService.obtenerColaboradora.mockResolvedValue(colaboradora);
 };
 
-const crear = (extra = {}) =>
-  colaboracionService.crearColaboracion({
-    proyectoId: PROYECTO_ID,
-    perfilId: PERFIL_ID,
-    colaboradoraId: COLABORADORA_ID,
-    ...extra,
-  });
-
 beforeEach(() => {
   jest.clearAllMocks();
   colaboracionesRepo.save.mockImplementation((c) => Promise.resolve(c));
@@ -107,57 +99,6 @@ beforeEach(() => {
   colaboracionesRepo.findByProyectoYColaboradora.mockResolvedValue([]);
   proyectoService.guardar.mockResolvedValue(undefined);
   colaboradoraService.guardar.mockResolvedValue(undefined);
-});
-
-describe('crearColaboracion', () => {
-  test('crea la colaboración cuando la colaboradora cubre el perfil', async () => {
-    dadoQueExisten(crearProyecto(), crearColaboradora());
-
-    const colaboracion = await crear();
-
-    expect(colaboracionesRepo.save).toHaveBeenCalledTimes(1);
-    expect(colaboracion.perfil.id).toBe(PERFIL_ID);
-    expect(colaboracion.anonima).toBe(false);
-  });
-
-  test('crea la colaboración como anónima cuando se pide', async () => {
-    dadoQueExisten(crearProyecto(), crearColaboradora());
-
-    expect((await crear({ anonima: true })).anonima).toBe(true);
-  });
-
-  test('rechaza si el perfil no pertenece al proyecto y no guarda nada', async () => {
-    dadoQueExisten(crearProyecto(), crearColaboradora());
-
-    await expect(crear({ perfilId: OTRO_ID })).rejects.toThrow(ReferenciaInexistenteError);
-
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
-  });
-
-  test('rechaza si el proyecto está finalizado y no guarda nada', async () => {
-    dadoQueExisten(crearProyecto({ estado: Estado.FINALIZADO }), crearColaboradora());
-
-    await expect(crear()).rejects.toThrow(ProyectoFinalizadoError);
-
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
-  });
-
-  test('rechaza si la colaboradora no cubre el perfil y no guarda nada', async () => {
-    dadoQueExisten(crearProyecto(), crearColaboradora([python]));
-
-    await expect(crear()).rejects.toThrow(HabilidadIncompatibleError);
-
-    expect(colaboracionesRepo.save).not.toHaveBeenCalled();
-  });
-
-  test('informa primero el proyecto si no existen ni el proyecto ni la colaboradora', async () => {
-    proyectoService.obtenerProyecto.mockRejectedValue(new Error('No existe el proyecto'));
-    colaboradoraService.obtenerColaboradora.mockRejectedValue(
-      new Error('No existe la colaboradora')
-    );
-
-    await expect(crear()).rejects.toThrow('No existe el proyecto');
-  });
 });
 
 describe('postular', () => {
@@ -211,6 +152,15 @@ describe('postular', () => {
     await expect(postular({ perfilId: OTRO_ID })).rejects.toThrow(ReferenciaInexistenteError);
 
     expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
+  });
+
+  test('informa primero el proyecto si no existen ni el proyecto ni la colaboradora', async () => {
+    proyectoService.obtenerProyecto.mockRejectedValue(new Error('No existe el proyecto'));
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(
+      new Error('No existe la colaboradora')
+    );
+
+    await expect(postular()).rejects.toThrow('No existe el proyecto');
   });
 
   test('rechaza si el proyecto está finalizado', async () => {

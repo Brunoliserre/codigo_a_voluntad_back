@@ -22,12 +22,22 @@ export const desde = (colaboradora) => ({
   habilidades: habilidadDTO.desdeLista(colaboradora.habilidades),
   colaboraciones: colaboradora.colaboraciones.map((c) => ({
     id: c.id,
+    estado: c.estado,
     proyectoId: c.proyecto.id,
     proyectoTitulo: c.proyecto.titulo,
     perfilDescripcion: c.perfil?.descripcion ?? null,
-    anonima: c.anonima,
-    fechaInicio: c.fechaInicio.toISOString(),
+    fechaInicio: c.fechaInicio?.toISOString() ?? null,
+    fechaFin: c.fechaFin?.toISOString() ?? null,
   })),
 });
 
 export const desdeLista = (colaboradoras) => colaboradoras.map(desde);
+
+// El único lugar donde sale el valor de cada medio: solo llega a quien tiene acceso al contacto
+// (colaboradoraService.obtenerContacto)
+export const desdeContacto = (colaboradora) => ({
+  colaboradoraId: colaboradora.id,
+  nombreVisible: colaboradora.nombreVisible,
+  medioPreferido: colaboradora.medioPreferido,
+  mediosDeContacto: colaboradora.mediosDeContacto.map((m) => ({ tipo: m.tipo, valor: m.valor })),
+});

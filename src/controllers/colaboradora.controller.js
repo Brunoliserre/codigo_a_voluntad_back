@@ -16,8 +16,14 @@ export const listar = async (req, res) => {
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const colaboradora = await colaboradoraService.obtenerColaboradora(id);
+  const colaboradora = await colaboradoraService.obtenerColaboradoraConColaboraciones(id);
   res.status(200).json(colaboradoraDTO.desde(colaboradora));
+};
+
+export const obtenerContacto = async (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const colaboradora = await colaboradoraService.obtenerContacto(id, req.usuario);
+  res.status(200).json(colaboradoraDTO.desdeContacto(colaboradora));
 };
 
 export const crear = async (req, res) => {

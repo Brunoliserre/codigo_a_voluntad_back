@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EstadoColaboracion } from './estado-colaboracion.js';
+import { EstadoColaboracion, ESTADOS_DE_PARTICIPACION } from './estado-colaboracion.js';
 import { EstadoColaboracionInvalidoError } from '../../errors/EstadoColaboracionInvalidoError.js';
 
 const exigirPendiente = (colaboracion, accion) => {
@@ -57,6 +57,22 @@ export class Colaboracion {
   // Solo una colaboración aceptada comparte los datos de contacto con el colectivo
   daAccesoAlContacto() {
     return this.estaAceptada();
+  }
+
+  // ...y solo con el colectivo dueño del proyecto
+  daAccesoAlContactoA(colectivoId) {
+    return this.daAccesoAlContacto() && this.proyecto.colectivoId === colectivoId;
+  }
+
+  // La persona participa o participó del proyecto: la colaboración figura públicamente
+  esParticipacion() {
+    return ESTADOS_DE_PARTICIPACION.includes(this.estado);
+  }
+
+  // En el proyecto figura igual que cualquier otra (sin decir quién la hizo), pero en el perfil de la
+  // persona no: ahí mostraría justamente quién la hizo
+  figuraEnElPerfilDeLaColaboradora() {
+    return this.esParticipacion() && !this.anonima;
   }
 
   // Un rechazo o una baja son permanentes: la persona no puede volver a postularse a ningún perfil

@@ -10,7 +10,6 @@ import {
   actualizarColaboradoraSchema,
 } from '../../src/schemas/colaboradora.schema.js';
 import {
-  crearColaboracionSchema,
   postularseSchema,
   resolverPostulacionSchema,
   resolverPostulacionPropiaSchema,
@@ -37,7 +36,6 @@ const VALIDADORES = [
   ['/habilidades', 'post', crearHabilidadSchema],
   ['/colaboradoras', 'post', crearColaboradoraSchema],
   ['/colaboradoras/{id}', 'patch', actualizarColaboradoraSchema],
-  ['/colaboraciones', 'post', crearColaboracionSchema],
   ['/proyectos', 'post', crearProyectoSchema],
   ['/proyectos/{id}', 'patch', actualizarProyectoSchema],
   ['/proyectos/{id}/perfiles', 'post', crearPerfilSchema],
