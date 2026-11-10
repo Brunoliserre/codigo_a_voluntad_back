@@ -1,5 +1,10 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearColaboracionSchema } from '../../src/schemas/colaboracion.schema.js';
+import {
+  crearColaboracionSchema,
+  postularseSchema,
+  resolverPostulacionSchema,
+  resolverPostulacionPropiaSchema,
+} from '../../src/schemas/colaboracion.schema.js';
 
 const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
 const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
@@ -78,5 +83,50 @@ describe('crearColaboracionSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(Object.keys(extra));
+  });
+});
+
+describe('postularseSchema', () => {
+  test('acepta un perfil y por defecto no es anónima', () => {
+    expect(postularseSchema.parse({ perfilId: ID_B })).toEqual({ perfilId: ID_B, anonima: false });
+  });
+
+  test('rechaza un perfil que no es un id, y campos desconocidos', () => {
+    expect(postularseSchema.safeParse({ perfilId: 'x' }).success).toBe(false);
+    expect(postularseSchema.safeParse({ perfilId: ID_B, colaboradoraId: ID_C }).success).toBe(
+      false
+    );
+  });
+});
+
+describe('resolverPostulacionSchema (colectivo)', () => {
+  test.each(['ACEPTADA', 'RECHAZADA', 'FINALIZADA'])('acepta pasar a %s', (estado) => {
+    expect(resolverPostulacionSchema.parse({ estado }).estado).toBe(estado);
+  });
+
+  test.each(['CANCELADA', 'PENDIENTE', 'otra'])('rechaza pasar a %s', (estado) => {
+    expect(resolverPostulacionSchema.safeParse({ estado }).success).toBe(false);
+  });
+
+  test('el motivo solo se admite con FINALIZADA', () => {
+    expect(resolverPostulacionSchema.parse({ estado: 'FINALIZADA', motivo: 'Se fue' }).motivo).toBe(
+      'Se fue'
+    );
+    const resultado = resolverPostulacionSchema.safeParse({ estado: 'RECHAZADA', motivo: 'x' });
+    expect(resultado.error.issues.map((i) => i.path.join('.'))).toEqual(['motivo']);
+  });
+
+  test('el estado es obligatorio', () => {
+    expect(resolverPostulacionSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('resolverPostulacionPropiaSchema (colaboradora)', () => {
+  test.each(['CANCELADA', 'FINALIZADA'])('acepta pasar a %s', (estado) => {
+    expect(resolverPostulacionPropiaSchema.parse({ estado }).estado).toBe(estado);
+  });
+
+  test.each(['ACEPTADA', 'RECHAZADA'])('rechaza pasar a %s', (estado) => {
+    expect(resolverPostulacionPropiaSchema.safeParse({ estado }).success).toBe(false);
   });
 });

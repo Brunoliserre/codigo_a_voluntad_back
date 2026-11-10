@@ -13,6 +13,8 @@ export class Proyecto {
     logros = [],
     enlaceSistema = null,
     enlaceCodigoFuente = null,
+    busquedaAbierta = true,
+    busquedaHasta = null,
   }) {
     this.id = id;
     this.titulo = titulo;
@@ -24,6 +26,8 @@ export class Proyecto {
     this.logros = logros;
     this.enlaceSistema = enlaceSistema;
     this.enlaceCodigoFuente = enlaceCodigoFuente;
+    this.busquedaAbierta = busquedaAbierta;
+    this.busquedaHasta = busquedaHasta;
   }
 
   cargarColaboracion(colaboracion) {
@@ -66,5 +70,22 @@ export class Proyecto {
 
   estaFinalizado() {
     return this.estado === Estado.FINALIZADO;
+  }
+
+  // busquedaHasta es la fecha límite de la convocatoria; null significa sin fecha.
+  abrirBusqueda(hasta = null) {
+    this.busquedaAbierta = true;
+    this.busquedaHasta = hasta;
+  }
+
+  cerrarBusqueda() {
+    this.busquedaAbierta = false;
+  }
+
+  // Solo un proyecto activo con la búsqueda abierta y en fecha recibe postulaciones
+  aceptaPostulaciones(hoy = new Date()) {
+    if (this.estado !== Estado.ACTIVO) return false;
+    if (!this.busquedaAbierta) return false;
+    return this.busquedaHasta === null || hoy <= this.busquedaHasta;
   }
 }

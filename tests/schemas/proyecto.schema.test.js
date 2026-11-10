@@ -28,7 +28,45 @@ const erroresDe = (datos) =>
 
 describe('crearProyectoSchema', () => {
   test('acepta un proyecto con un perfil', () => {
-    expect(crearProyectoSchema.parse(datosProyecto())).toEqual(datosProyecto());
+    expect(crearProyectoSchema.parse(datosProyecto())).toEqual({
+      ...datosProyecto(),
+      busquedaAbierta: true,
+    });
+  });
+
+  describe('convocatoria', () => {
+    test('si no se indica, la búsqueda nace abierta y sin fecha de cierre', () => {
+      const proyecto = crearProyectoSchema.parse(datosProyecto());
+
+      expect(proyecto.busquedaAbierta).toBe(true);
+      expect(proyecto.busquedaHasta).toBeUndefined();
+    });
+
+    test('acepta la búsqueda cerrada', () => {
+      const proyecto = crearProyectoSchema.parse(datosProyecto({ busquedaAbierta: false }));
+
+      expect(proyecto.busquedaAbierta).toBe(false);
+    });
+
+    test('convierte la fecha de cierre ISO en una fecha', () => {
+      const proyecto = crearProyectoSchema.parse(
+        datosProyecto({ busquedaHasta: '2026-12-31T23:59:59Z' })
+      );
+
+      expect(proyecto.busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+    });
+
+    test('falla si busquedaAbierta no es un booleano', () => {
+      expect(erroresDe(datosProyecto({ busquedaAbierta: 'si' }))).toEqual([
+        ['busquedaAbierta', 'Debe ser verdadero o falso'],
+      ]);
+    });
+
+    test('falla si la fecha de cierre no es una fecha ISO', () => {
+      expect(erroresDe(datosProyecto({ busquedaHasta: 'mañana' }))).toEqual([
+        ['busquedaHasta', 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z'],
+      ]);
+    });
   });
 
   test('acepta un proyecto con varios perfiles', () => {
@@ -45,7 +83,7 @@ describe('crearProyectoSchema', () => {
       enlaceCodigoFuente: 'https://github.com/ejemplo/turnos',
     });
 
-    expect(crearProyectoSchema.parse(datos)).toEqual(datos);
+    expect(crearProyectoSchema.parse(datos)).toEqual({ ...datos, busquedaAbierta: true });
   });
 
   test('los enlaces son opcionales', () => {

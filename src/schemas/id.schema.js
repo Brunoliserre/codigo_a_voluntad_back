@@ -19,3 +19,8 @@ export const logroParamsSchema = z.object({
 export const provinciaParamsSchema = z.object({
   id: z.string().regex(/^\d{2}$/, 'Debe ser un id de provincia de 2 dígitos'),
 });
+
+export const postulacionParamsSchema = z.object({
+  id: idRequerido(),
+  postulacionId: idRequerido(),
+});

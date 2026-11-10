@@ -8,6 +8,7 @@ export class Perfil {
     modalidades = [],
     habilidadesRequeridas = [],
     habilidadesOpcionales = [],
+    cupo = null,
   }) {
     this.id = id;
     this.descripcion = descripcion;
@@ -15,6 +16,13 @@ export class Perfil {
     this.modalidades = modalidades;
     this.habilidadesRequeridas = habilidadesRequeridas;
     this.habilidadesOpcionales = habilidadesOpcionales;
+    this.cupo = cupo;
+  }
+
+  // cupo es el límite de colaboraciones del perfil; null significa sin límite.
+  // Cuentan solo las colaboraciones aceptadas, que le pasa quien las conoce.
+  tieneCupoDisponible(aceptadas) {
+    return this.cupo === null || aceptadas < this.cupo;
   }
 
   esCubiertoPor(colaboradora) {
@@ -40,5 +48,9 @@ export class Perfil {
 
   cambiarHabilidadesOpcionales(habilidades) {
     this.habilidadesOpcionales = habilidades;
+  }
+
+  cambiarCupo(cupo) {
+    this.cupo = cupo;
   }
 }

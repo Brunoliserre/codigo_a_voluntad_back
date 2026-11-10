@@ -6,7 +6,12 @@ import {
   crearColaboradoraSchema,
   actualizarColaboradoraSchema,
 } from '../../src/schemas/colaboradora.schema.js';
-import { crearColaboracionSchema } from '../../src/schemas/colaboracion.schema.js';
+import {
+  crearColaboracionSchema,
+  postularseSchema,
+  resolverPostulacionSchema,
+  resolverPostulacionPropiaSchema,
+} from '../../src/schemas/colaboracion.schema.js';
 import {
   crearProyectoSchema,
   actualizarProyectoSchema,
@@ -37,6 +42,9 @@ const VALIDADORES = [
   ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
   ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
+  ['/proyectos/{id}/postulaciones', 'post', postularseSchema],
+  ['/proyectos/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionSchema],
+  ['/colaboradoras/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionPropiaSchema],
   ['/auth/registro', 'post', registroSchema],
   ['/auth/login', 'post', loginSchema],
 ];

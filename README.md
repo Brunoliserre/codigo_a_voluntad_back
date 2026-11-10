@@ -187,6 +187,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
 | Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Postulaciones  | `GET` y `POST /proyectos/:id/postulaciones`, `PATCH /proyectos/:id/postulaciones/:postulacionId`, `GET /colaboradoras/:id/postulaciones`, `PATCH /colaboradoras/:id/postulaciones/:postulacionId` |
 | Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
@@ -210,6 +211,27 @@ validaciones que al crear; un body sin campos es un `400`.
 | `503`               | El snapshot de Geo todavía no se cargó (Geo estaba caído al arrancar)                                                                                          |
 
 Un id inexistente en la URL es un `404`; en el body, un `422`.
+
+### Postulaciones
+
+Una postulación es una `Colaboracion` con estado: nace `PENDIENTE` y termina en uno de los estados
+finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según quién los pida:
+
+| Quién         | Ruta                                              | `estado` admitido                |
+| ------------- | ------------------------------------------------- | -------------------------------- |
+| Colaboradora  | `POST /proyectos/:id/postulaciones`               | (crea la postulación `PENDIENTE`) |
+| Colectivo     | `PATCH /proyectos/:id/postulaciones/:postulacionId` | `ACEPTADA`, `RECHAZADA`, `FINALIZADA` |
+| Colaboradora  | `PATCH /colaboradoras/:id/postulaciones/:postulacionId` | `CANCELADA`, `FINALIZADA`    |
+
+- `ACEPTADA` respeta el cupo del perfil (si está completo, `409`). La verificación es segura ante
+  aceptaciones simultáneas: el cupo nunca se supera.
+- `RECHAZADA` y `FINALIZADA` son permanentes: la persona no puede volver a postularse al proyecto.
+  `CANCELADA` (retirar una pendiente) sí lo permite.
+- `FINALIZADA` es la desanotación y vale para los dos lados (`bajaPor` dice cuál). Sirve sobre una
+  aceptada, acepta un `motivo` opcional, libera el cupo, quita el acceso al contacto y cancela las
+  otras postulaciones pendientes de la persona en ese proyecto.
+- La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
+  proyecto o de la colaboradora de la URL responde `404`.
 
 Las búsquedas son filtros de la colección por habilidades, que se envían como una lista JSON de
 códigos:

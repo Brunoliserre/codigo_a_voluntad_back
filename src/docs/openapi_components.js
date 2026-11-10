@@ -51,6 +51,12 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/id'
+ *     postulacionId:
+ *       name: postulacionId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/id'
  *     mensajeId:
  *       name: mensajeId
  *       in: path
@@ -312,6 +318,11 @@
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           description: Límite de colaboraciones del perfil. Si se omite, no hay límite
+ *           example: 2
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -355,6 +366,12 @@
  *           description: Con una lista vacía se quitan todas las opcionales
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           nullable: true
+ *           description: Con null se quita el límite
+ *           example: 3
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -392,6 +409,14 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
+ *         busquedaAbierta:
+ *           type: boolean
+ *           default: true
+ *           description: Si el proyecto recibe postulaciones. Si se omite, la búsqueda nace abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
  *     proyectos_estado_body:
  *       type: object
  *       required: [estado]
@@ -414,6 +439,40 @@
  *           type: boolean
  *           default: false
  *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
+ *     postulaciones_body:
+ *       type: object
+ *       required: [perfilId]
+ *       properties:
+ *         perfilId:
+ *           $ref: '#/components/schemas/id'
+ *         anonima:
+ *           type: boolean
+ *           default: false
+ *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
+ *     postulaciones_cambio_colectivo_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [ACEPTADA, RECHAZADA, FINALIZADA]
+ *           description: ACEPTADA y RECHAZADA resuelven una postulación pendiente. FINALIZADA da de
+ *             baja a una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
+ *     postulaciones_cambio_colaboradora_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [CANCELADA, FINALIZADA]
+ *           description: CANCELADA retira una postulación pendiente. FINALIZADA es la desanotación
+ *             de una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
  *     mensajes_body:
  *       type: object
  *       required: [proyectoId, contenido]
@@ -591,6 +650,10 @@
  *           items:
  *             type: string
  *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *         cupo:
+ *           type: integer
+ *           nullable: true
+ *           description: Límite de colaboraciones del perfil, null si no tiene
  *         habilidadesRequeridas:
  *           type: array
  *           items:
@@ -631,6 +694,16 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           nullable: true
+ *         busquedaAbierta:
+ *           type: boolean
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha límite de la búsqueda, null si no tiene
+ *         aceptaPostulaciones:
+ *           type: boolean
+ *           description: true si el proyecto está activo, con la búsqueda abierta y dentro de la fecha
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto
@@ -735,9 +808,29 @@
  *       properties:
  *         id:
  *           $ref: '#/components/schemas/id'
+ *         estado:
+ *           type: string
+ *           enum: [PENDIENTE, ACEPTADA, RECHAZADA, FINALIZADA, CANCELADA]
+ *         fechaPostulacion:
+ *           type: string
+ *           format: date-time
  *         fechaInicio:
  *           type: string
  *           format: date-time
+ *           nullable: true
+ *           description: Cuándo fue aceptada, null mientras no lo esté
+ *         fechaFin:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Cuándo se rechazó, canceló o dio de baja, null si sigue en pie
+ *         motivoBaja:
+ *           type: string
+ *           nullable: true
+ *         bajaPor:
+ *           type: string
+ *           nullable: true
+ *           enum: [COLECTIVO, COLABORADORA]
  *         anonima:
  *           type: boolean
  *         proyecto:

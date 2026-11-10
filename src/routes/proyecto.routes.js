@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as proyectoController from '../controllers/proyecto.controller.js';
+import * as colaboracionController from '../controllers/colaboracion.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 import { esDuenoDelProyecto, requiereRol } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
@@ -78,8 +79,11 @@ const router = Router();
  *                   habilidadesRequeridasIds:
  *                   - 6ac69263-c572-4246-a614-386fd3000000
  *                   habilidadesOpcionalesIds: []
+ *                   cupo: 2
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: "2026-12-31T23:59:59Z"
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -560,6 +564,175 @@ router
   .get(proyectoController.obtenerLogro)
   .patch(esDuenoDelProyecto, proyectoController.actualizarLogro)
   .delete(esDuenoDelProyecto, proyectoController.eliminarLogro)
+  .all(metodoNoPermitido);
+
+// Rutas de postulaciones
+/**
+ * @openapi
+ * /proyectos/{id}/postulaciones:
+ *   get:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Lista las postulaciones de un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
+ *       estado. Las anónimas no muestran a la colaboradora.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulaciones del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   post:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Se postula a un perfil del proyecto
+ *     description: Requiere sesión de una colaboradora, que es quien se postula. La postulación
+ *       nace PENDIENTE hasta que el colectivo la resuelva. No se puede postular si el proyecto
+ *       no recibe postulaciones (finalizado, pausado, cancelado, búsqueda cerrada o vencida), si
+ *       no cubre las habilidades requeridas del perfil, si ya tiene una postulación en curso para
+ *       ese perfil o si fue rechazada o dada de baja en el proyecto.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/postulaciones_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
+ *                 anonima: false
+ *             invalidoSinPerfil:
+ *               summary: Falta el perfil (400)
+ *               value: {}
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       201:
+ *         description: Postulación creada, en estado PENDIENTE
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         description: El proyecto no recibe postulaciones, o la colaboradora ya tiene una en
+ *           curso para el perfil, o fue rechazada o dada de baja del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: La colaboradora no cubre las habilidades requeridas del perfil, o el
+ *           perfil no pertenece al proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /proyectos/{id}/postulaciones/{postulacionId}:
+ *   patch:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Cambia el estado de una postulación del proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. ACEPTADA respeta el cupo del
+ *       perfil. FINALIZADA da de baja a la persona de todo el proyecto, libera el cupo, le quita el
+ *       acceso al contacto, cancela sus otras postulaciones pendientes y le impide volver a
+ *       postularse. Rechazar y dar de baja también son permanentes.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/postulacionId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/postulaciones_cambio_colectivo_body'
+ *           examples:
+ *             aceptar:
+ *               summary: Aceptar una postulación pendiente
+ *               value:
+ *                 estado: ACEPTADA
+ *             rechazar:
+ *               summary: Rechazar una postulación pendiente
+ *               value:
+ *                 estado: RECHAZADA
+ *             baja:
+ *               summary: Dar de baja a una colaboradora aceptada
+ *               value:
+ *                 estado: FINALIZADA
+ *                 motivo: Dejó de responder los mensajes
+ *             invalidoCancelada:
+ *               summary: El colectivo no puede cancelar (400)
+ *               value:
+ *                 estado: CANCELADA
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulación actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         description: No existe el proyecto, o la postulación dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: El perfil ya completó su cupo, la postulación no está en un estado que
+ *           admita el cambio, o el proyecto está finalizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ */
+router
+  .route('/:id/postulaciones')
+  .get(esDuenoDelProyecto, colaboracionController.listarDelProyecto)
+  .post(requiereRol(Rol.COLABORADORA), colaboracionController.postular)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/postulaciones/:postulacionId')
+  .patch(esDuenoDelProyecto, colaboracionController.resolverDelProyecto)
   .all(metodoNoPermitido);
 
 export default router;

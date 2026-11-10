@@ -21,6 +21,39 @@ const crearColaboradora = (habilidades) =>
   new Colaboradora({ nombre: 'Ana', apellido: 'Pérez', habilidades });
 
 describe('Perfil', () => {
+  describe('cupo', () => {
+    it('sin cupo no tiene límite', () => {
+      const perfil = crearPerfil([react]);
+
+      expect(perfil.cupo).toBeNull();
+      expect(perfil.tieneCupoDisponible(1000)).toBe(true);
+    });
+
+    it('hay cupo mientras las aceptadas no lo alcancen', () => {
+      const perfil = new Perfil({ descripcion: 'Dev', cupo: 2 });
+
+      expect(perfil.tieneCupoDisponible(0)).toBe(true);
+      expect(perfil.tieneCupoDisponible(1)).toBe(true);
+    });
+
+    it('no hay cupo cuando las aceptadas lo alcanzan o lo superan', () => {
+      const perfil = new Perfil({ descripcion: 'Dev', cupo: 2 });
+
+      expect(perfil.tieneCupoDisponible(2)).toBe(false);
+      expect(perfil.tieneCupoDisponible(3)).toBe(false);
+    });
+
+    it('se puede cambiar y quitar', () => {
+      const perfil = new Perfil({ descripcion: 'Dev', cupo: 2 });
+
+      perfil.cambiarCupo(4);
+      expect(perfil.cupo).toBe(4);
+
+      perfil.cambiarCupo(null);
+      expect(perfil.cupo).toBeNull();
+    });
+  });
+
   describe('esCubiertoPor', () => {
     it('lo cubre una colaboradora que tiene la habilidad requerida', () => {
       const perfil = crearPerfil([react]);
