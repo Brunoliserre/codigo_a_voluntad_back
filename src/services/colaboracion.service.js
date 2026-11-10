@@ -259,45 +259,6 @@ export const resolverPostulacionPropia = async ({ colaboradoraId, id, estado, mo
   }
 };
 
-export const crearColaboracion = async ({
-  proyectoId,
-  perfilId,
-  colaboradoraId,
-  anonima = false,
-}) => {
-  const { proyecto, perfil, colaboradora } = await cargarReferencias({
-    proyectoId,
-    perfilId,
-    colaboradoraId,
-  });
-
-  if (proyecto.estaFinalizado()) {
-    throw new ProyectoFinalizadoError(proyecto.id);
-  }
-
-  if (!perfil.esCubiertoPor(colaboradora)) {
-    throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
-  }
-
-  // Este alta directa es previa a las postulaciones: la colaboración nace aceptada
-  const colaboracion = new Colaboracion({
-    proyecto,
-    perfil,
-    colaboradora,
-    anonima,
-    estado: EstadoColaboracion.ACEPTADA,
-    fechaInicio: new Date(),
-  });
-  await colaboracionesRepo.save(colaboracion);
-
-  return colaboracion;
-};
-
-export const obtenerContacto = async (id) => {
-  const colaboracion = await obtenerColaboracion(id);
-  return colaboracion.colaboradora.mediosDeContacto;
-};
-
 export const listarPorProyecto = async (proyectoId) => {
   await proyectoService.obtenerProyecto(proyectoId);
   return colaboracionesRepo.findByProyectoId(proyectoId);

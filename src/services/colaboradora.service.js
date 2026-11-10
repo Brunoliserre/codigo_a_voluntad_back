@@ -1,4 +1,5 @@
 import * as colaboradorasRepo from '../repositories/colaboradora.repository.js';
+import * as colaboracionesRepo from '../repositories/colaboracion.repository.js';
 import * as habilidadService from './habilidad.service.js';
 import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
 import { Pronombre } from '../domain/colaboradora/pronombre.js';
@@ -6,6 +7,24 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 import { ConsentimientoInconsistenteError } from '../errors/ConsentimientoInconsistenteError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
 import { MedioPreferidoNoRegistradoError } from '../errors/MedioPreferidoNoRegistradoError.js';
+import { SinPermisoError } from '../errors/SinPermisoError.js';
+import { Rol } from '../domain/usuario/rol.js';
+
+// El historial público de la persona: los proyectos en los que participa o participó. Las anónimas
+// quedan afuera, porque mostrarlas acá diría quién las hizo. Ella las ve en GET .../postulaciones
+const conColaboraciones = async (colaboradoras) => {
+  if (colaboradoras.length === 0) return colaboradoras;
+  const porId = new Map(colaboradoras.map((colaboradora) => [colaboradora.id, colaboradora]));
+  const participaciones = await colaboracionesRepo.findParticipacionesDeColaboradoras([
+    ...porId.keys(),
+  ]);
+  for (const colaboracion of participaciones) {
+    if (colaboracion.figuraEnElPerfilDeLaColaboradora()) {
+      porId.get(colaboracion.colaboradora.id).cargarColaboracion(colaboracion);
+    }
+  }
+  return colaboradoras;
+};
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarColaboradoras = async ({ habilidades, pagina = 1, limite = 10 } = {}) => {
@@ -19,12 +38,43 @@ export const listarColaboradoras = async ({ habilidades, pagina = 1, limite = 10
     colaboradorasRepo.findAll({ ...filtros, pagina, limite }),
     colaboradorasRepo.count(filtros),
   ]);
-  return { resultados, pagina, limite, total };
+  return { resultados: await conColaboraciones(resultados), pagina, limite, total };
 };
 
 export const obtenerColaboradora = async (id) => {
   const colaboradora = await colaboradorasRepo.findById(id);
   if (!colaboradora) throw new NotFoundError(`No existe la colaboradora con el id ${id}`);
+  return colaboradora;
+};
+
+// obtenerColaboradora lo usan también las operaciones internas (postular, mensajes), que no necesitan
+// el historial: se carga solo para mostrar el perfil
+export const obtenerColaboradoraConColaboraciones = async (id) => {
+  const [colaboradora] = await conColaboraciones([await obtenerColaboradora(id)]);
+  return colaboradora;
+};
+
+// --- Contacto ---
+
+// usuario es el de la sesión (req.usuario, un objeto plano). Ve el contacto la propia colaboradora,
+// o el colectivo dueño de un proyecto en el que ella tiene una colaboración ACEPTADA: con la
+// postulación pendiente todavía no, y después de la baja ya no (Colaboracion#daAccesoAlContactoA)
+const puedeVerElContacto = async (colaboradora, { rol, colaboradoraId, colectivoId }) => {
+  if (rol === Rol.COLABORADORA) return colaboradoraId === colaboradora.id;
+  if (rol === Rol.COLECTIVO) {
+    const colaboraciones = await colaboracionesRepo.findByColaboradora(colaboradora.id);
+    return colaboraciones.some((colaboracion) => colaboracion.daAccesoAlContactoA(colectivoId));
+  }
+  return false;
+};
+
+// Primero que exista (404: los perfiles son públicos, no hay nada que esconder) y después el acceso
+// (403). Otra colaboradora, un colectivo sin acceso o un admin reciben 403
+export const obtenerContacto = async (id, usuario) => {
+  const colaboradora = await obtenerColaboradora(id);
+  if (!(await puedeVerElContacto(colaboradora, usuario))) {
+    throw new SinPermisoError('No tenés acceso a los datos de contacto de esta colaboradora');
+  }
   return colaboradora;
 };
 
@@ -70,7 +120,9 @@ export const actualizarPreferencias = async (
     throw new MedioPreferidoNoRegistradoError(colaboradora.id, colaboradora.medioPreferido);
   }
 
-  return colaboradorasRepo.save(colaboradora);
+  await colaboradorasRepo.save(colaboradora);
+  const [actualizada] = await conColaboraciones([colaboradora]);
+  return actualizada;
 };
 
 export const guardar = async (colaboradora) => colaboradorasRepo.save(colaboradora);

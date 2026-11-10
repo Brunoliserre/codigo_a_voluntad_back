@@ -2,13 +2,6 @@ import { z } from 'zod';
 import { enumDe, idRequerido, textoOpcional } from './comunes.schema.js';
 import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
 
-// La fecha de inicio y el id los genera el sistema
-export const crearColaboracionSchema = z.strictObject({
-  proyectoId: idRequerido(),
-  perfilId: idRequerido(),
-  colaboradoraId: idRequerido(),
-  anonima: z.boolean('Debe ser verdadero o falso').default(false),
-});
 // Quién se postula sale de la sesión y el proyecto, de la URL: el body solo trae el perfil
 export const postularseSchema = z.strictObject({
   perfilId: idRequerido(),
