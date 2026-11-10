@@ -2830,6 +2830,100 @@
           "response": []
         },
         {
+          "name": "Actualizar título y enlace del creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('trae los datos nuevos', () => {",
+                  "  pm.expect(proyecto.titulo).to.eql('Sitio web del comedor');",
+                  "  pm.expect(proyecto.enlaceSistema).to.eql('https://comedoralegre.org');",
+                  "});",
+                  "pm.test('sigue activo', () => pm.expect(proyecto.estado).to.eql('ACTIVO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sitio web del comedor\",\n  \"enlaceSistema\": \"https://comedoralegre.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se cambian los campos enviados; con null se borra un enlace."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar con una URL inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enlaceSistema\": \"no-es-una-url\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Los enlaces tienen que ser URLs."
+          },
+          "response": []
+        },
+        {
           "name": "Finalizar el creado",
           "event": [
             {
@@ -2919,6 +3013,50 @@
                 "{{proyectoCreadoId}}"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Editar el título de un proyecto finalizado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Otro título\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Un proyecto finalizado ya no se puede modificar."
           },
           "response": []
         },

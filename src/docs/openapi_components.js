@@ -437,13 +437,29 @@
  *           type: string
  *           format: date-time
  *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
- *     proyectos_estado_body:
+ *     proyectos_actualizar_body:
  *       type: object
- *       required: [estado]
+ *       minProperties: 1
  *       properties:
+ *         titulo:
+ *           type: string
+ *           example: Sitio web del comedor
+ *         descripcion:
+ *           type: string
+ *           example: Necesitamos una web para difundir la causa
+ *         enlaceSistema:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
+ *         enlaceCodigoFuente:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
  *         estado:
  *           type: string
- *           description: Es la única transición admitida
+ *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
  *     colaboraciones_body:
  *       type: object

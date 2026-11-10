@@ -5,6 +5,7 @@ import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
 import { comoReferencia } from './referencia.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
+import { Estado } from '../domain/proyecto/estado.js';
 import { Perfil } from '../domain/perfil/perfil.js';
 import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { Logro } from '../domain/proyecto/logro.js';
@@ -127,6 +128,24 @@ export const finalizarProyecto = async (id) => {
   }
 
   proyecto.finalizar();
+  return proyectosRepo.save(proyecto);
+};
+
+// El PATCH del proyecto: edita los datos y, si viene estado FINALIZADO, lo finaliza. Un proyecto
+// finalizado no se edita más, ni siquiera para volver a finalizarlo (409)
+export const actualizarProyecto = async (id, { estado, ...datos }) => {
+  const proyecto = await obtenerProyecto(id);
+
+  if (proyecto.estaFinalizado()) {
+    throw new ProyectoFinalizadoError(
+      id,
+      `El proyecto con el id ${id} está finalizado y no se puede modificar`
+    );
+  }
+
+  proyecto.cambiarDatos(datos);
+  if (estado === Estado.FINALIZADO) proyecto.finalizar();
+
   return proyectosRepo.save(proyecto);
 };
 

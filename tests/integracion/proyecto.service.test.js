@@ -121,6 +121,81 @@ describe('finalizarProyecto', () => {
   });
 });
 
+describe('actualizarProyecto', () => {
+  test('persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceSistema: 'https://comedor.org' })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Sitio del comedor' });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.titulo).toBe('Sitio del comedor');
+    expect(proyecto.descripcion).toBe('Necesitamos una web para difundir la causa');
+    expect(proyecto.enlaceSistema).toBe('https://comedor.org');
+    expect(proyecto.estaFinalizado()).toBe(false);
+  });
+
+  test('un enlace en null se borra', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceCodigoFuente: 'https://github.com/comedor/web' })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, { enlaceCodigoFuente: null });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).enlaceCodigoFuente).toBeNull();
+  });
+
+  test('con estado FINALIZADO finaliza el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    const proyecto = await proyectoService.actualizarProyecto(creado.id, {
+      estado: Estado.FINALIZADO,
+    });
+
+    expect(proyecto.estaFinalizado()).toBe(true);
+    expect((await proyectoService.obtenerProyecto(creado.id)).estaFinalizado()).toBe(true);
+  });
+
+  test('puede editar y finalizar en el mismo pedido', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await proyectoService.actualizarProyecto(creado.id, {
+      descripcion: 'Quedó terminado',
+      estado: Estado.FINALIZADO,
+    });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.descripcion).toBe('Quedó terminado');
+    expect(proyecto.estaFinalizado()).toBe(true);
+  });
+
+  test.each([
+    ['editar el título', { titulo: 'Otro' }],
+    ['borrar un enlace', { enlaceSistema: null }],
+    ['volver a finalizarlo', { estado: Estado.FINALIZADO }],
+  ])('un proyecto finalizado no permite %s y no cambia nada', async (_caso, cambios) => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceSistema: 'https://comedor.org' })
+    );
+    await proyectoService.finalizarProyecto(creado.id);
+
+    await expect(proyectoService.actualizarProyecto(creado.id, cambios)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.titulo).toBe('Sitio web institucional');
+    expect(proyecto.enlaceSistema).toBe('https://comedor.org');
+  });
+
+  test('lanza NotFoundError si el proyecto no existe', async () => {
+    await expect(
+      proyectoService.actualizarProyecto(ID_INEXISTENTE, { titulo: 'Otro' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
 describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());

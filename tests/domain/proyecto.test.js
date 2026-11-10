@@ -262,3 +262,32 @@ describe('Proyecto', () => {
     });
   });
 });
+
+describe('cambiarDatos', () => {
+  test('cambia solo los campos presentes y null borra un enlace', () => {
+    const proyecto = new Proyecto(
+      datosProyecto({ enlaceSistema: 'https://a.org', enlaceCodigoFuente: 'https://git.org' })
+    );
+
+    proyecto.cambiarDatos({ titulo: 'Huerta', enlaceCodigoFuente: null });
+
+    expect(proyecto.titulo).toBe('Huerta');
+    expect(proyecto.enlaceCodigoFuente).toBeNull();
+    expect(proyecto.enlaceSistema).toBe('https://a.org');
+    expect(proyecto.descripcion).toBe('Necesitamos una web para difundir la causa');
+  });
+
+  test('ignora los campos que no son datos editables', () => {
+    const proyecto = new Proyecto(datosProyecto());
+
+    proyecto.cambiarDatos({
+      estado: Estado.FINALIZADO,
+      colectivoId: 'otro',
+      busquedaAbierta: false,
+    });
+
+    expect(proyecto.estado).toBe(Estado.ACTIVO);
+    expect(proyecto.colectivoId).toBeNull();
+    expect(proyecto.busquedaAbierta).toBe(true);
+  });
+});

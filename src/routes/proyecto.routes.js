@@ -126,10 +126,11 @@ const router = Router();
  *   patch:
  *     tags:
  *     - Proyectos
- *     summary: Finaliza un proyecto
- *     description: Requiere sesión del colectivo dueño del proyecto. Es la única actualización
- *       admitida. Una vez finalizado, no se pueden anotar nuevas
- *       personas colaboradoras.
+ *     summary: Actualiza los datos de un proyecto o lo finaliza
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados; los enlaces con null se borran. Con estado FINALIZADO el proyecto se finaliza, y
+ *       se puede hacer en el mismo pedido que una edición. Un proyecto finalizado ya no se puede
+ *       modificar ni recibe nuevas colaboraciones.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -137,17 +138,22 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/proyectos_estado_body'
+ *             $ref: '#/components/schemas/proyectos_actualizar_body'
  *           examples:
  *             ejemplo:
  *               summary: Ejemplo válido
  *               value:
  *                 estado: FINALIZADO
+ *             editar:
+ *               summary: Editar el título y borrar un enlace
+ *               value:
+ *                 titulo: Sitio web del comedor
+ *                 enlaceCodigoFuente: null
  *     security:
  *     - cookieSesion: []
  *     responses:
  *       200:
- *         description: Proyecto finalizado
+ *         description: Proyecto actualizado
  *         content:
  *           application/json:
  *             schema:
@@ -161,7 +167,7 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto ya estaba finalizado
+ *         description: El proyecto está finalizado y no se puede modificar
  *         content:
  *           application/json:
  *             schema:

@@ -22,10 +22,19 @@ export const crearProyectoSchema = z.strictObject({
   // colectivoId no se recibe: el dueño es el colectivo de la sesión
 });
 
-// Actualizar estado de proyecto, por ahora solo finalizar
-export const actualizarProyectoSchema = z.strictObject({
-  estado: z.literal(Estado.FINALIZADO),
-});
+// Solo se cambia lo que viene; los enlaces en null se borran. El único estado que se acepta es
+// FINALIZADO: un proyecto no vuelve a ACTIVO
+export const actualizarProyectoSchema = z
+  .strictObject({
+    titulo: textoRequerido().optional(),
+    descripcion: textoRequerido().optional(),
+    enlaceSistema: z.url('Debe ser una URL válida').nullable().optional(),
+    enlaceCodigoFuente: z.url('Debe ser una URL válida').nullable().optional(),
+    estado: z.literal(Estado.FINALIZADO).optional(),
+  })
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: 'Se debe indicar al menos un campo',
+  });
 
 // Filtra por los códigos de habilidad requeridos en algún perfil, y por estado
 export const buscarProyectosQuerySchema = z.strictObject({

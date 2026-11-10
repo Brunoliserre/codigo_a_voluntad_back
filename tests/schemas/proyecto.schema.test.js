@@ -1,5 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearProyectoSchema } from '../../src/schemas/proyecto.schema.js';
+import {
+  actualizarProyectoSchema,
+  crearProyectoSchema,
+} from '../../src/schemas/proyecto.schema.js';
 
 const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
 const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
@@ -150,4 +153,48 @@ describe('crearProyectoSchema', () => {
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['estado']);
   });
+});
+
+describe('actualizarProyectoSchema', () => {
+  test.each([
+    { titulo: 'Sitio web del comedor' },
+    { descripcion: 'Otra descripción' },
+    { enlaceSistema: 'https://comedor.org' },
+    { enlaceSistema: null },
+    { enlaceCodigoFuente: null },
+    { estado: 'FINALIZADO' },
+    { titulo: 'Último cambio', estado: 'FINALIZADO' },
+  ])('acepta %j', (cambios) => {
+    expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('recorta los espacios de los textos', () => {
+    expect(actualizarProyectoSchema.parse({ titulo: '  Huerta  ' }).titulo).toBe('Huerta');
+  });
+
+  test('rechaza un body vacío', () => {
+    const resultado = actualizarProyectoSchema.safeParse({});
+
+    expect(resultado.error.issues[0].message).toBe('Se debe indicar al menos un campo');
+  });
+
+  test.each([
+    { estado: 'ACTIVO' },
+    { titulo: '   ' },
+    { titulo: null },
+    { descripcion: 7 },
+    { enlaceSistema: 'no-es-una-url' },
+    { enlaceCodigoFuente: 3 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+
+  test.each([{ colectivoId: 'otro' }, { perfiles: [] }])(
+    'rechaza el campo %j, que este endpoint no modifica',
+    (cambios) => {
+      const resultado = actualizarProyectoSchema.safeParse({ titulo: 'Huerta', ...cambios });
+
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    }
+  );
 });

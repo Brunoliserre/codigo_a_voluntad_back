@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Estado } from './estado.js';
 
+// Los datos del proyecto que se reemplazan tal cual; el estado y la convocatoria tienen sus métodos
+const DATOS_EDITABLES = ['titulo', 'descripcion', 'enlaceSistema', 'enlaceCodigoFuente'];
+
 export class Proyecto {
   constructor({
     id = randomUUID(),
@@ -62,6 +65,13 @@ export class Proyecto {
     if (this.logros.length === 0) return 0;
 
     return this.logros.at(-1).porcentajeConcrecion;
+  }
+
+  // Solo cambia los campos presentes: undefined deja el valor como está y null borra un enlace
+  cambiarDatos(cambios) {
+    for (const campo of DATOS_EDITABLES) {
+      if (cambios[campo] !== undefined) this[campo] = cambios[campo];
+    }
   }
 
   finalizar() {
