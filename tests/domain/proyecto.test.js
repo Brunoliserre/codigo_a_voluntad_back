@@ -63,11 +63,13 @@ describe('Proyecto', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const proyecto = new Proyecto(datosProyecto());
 
-      expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(proyecto.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((new Proyecto(datosProyecto())).id).not.toBe((new Proyecto(datosProyecto())).id);
+      expect(new Proyecto(datosProyecto()).id).not.toBe(new Proyecto(datosProyecto()).id);
     });
   });
 
@@ -242,9 +244,7 @@ describe('Proyecto', () => {
     });
 
     test('abrir la búsqueda sin fecha quita la fecha de cierre anterior', () => {
-      const proyecto = new Proyecto(
-        datosProyecto({ busquedaAbierta: false, busquedaHasta: hoy })
-      );
+      const proyecto = new Proyecto(datosProyecto({ busquedaAbierta: false, busquedaHasta: hoy }));
 
       proyecto.abrirBusqueda();
 

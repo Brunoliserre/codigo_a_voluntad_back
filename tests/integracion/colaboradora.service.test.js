@@ -24,7 +24,9 @@ describe('crearColaboradora', () => {
   test('crea una colaboradora con los datos indicados', async () => {
     const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(colaboradora.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(colaboradora.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(colaboradora.nickname).toBe('superDev123');
     expect(colaboradora.habilidades).toEqual([]);
   });

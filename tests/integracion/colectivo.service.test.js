@@ -48,7 +48,9 @@ describe('crearColectivo', () => {
   test('crea un colectivo con los datos indicados', async () => {
     const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    expect(colectivo.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(colectivo.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(colectivo.nombre).toBe('Almas Caritativas');
   });
 

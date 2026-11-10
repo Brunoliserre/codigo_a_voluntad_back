@@ -32,7 +32,9 @@ describe('save', () => {
   test('guarda un mensaje nuevo con su id de dominio', async () => {
     const mensaje = await mensajesRepo.save(nuevoMensaje({ perfilId: PERFIL_ID }));
 
-    expect(mensaje.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(mensaje.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
 
     const guardado = await mensajesRepo.findById(mensaje.id);
     expect(guardado.colectivoId).toBe(COLECTIVO_ID);

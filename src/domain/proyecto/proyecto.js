@@ -50,11 +50,11 @@ export class Proyecto {
   }
 
   buscarLogro(logroId) {
-  return this.logros.find((l) => l.id === logroId) ?? null;
+    return this.logros.find((l) => l.id === logroId) ?? null;
   }
 
   quitarLogro(logroId) {
-  this.logros = this.logros.filter((l) => l.id !== logroId);
+    this.logros = this.logros.filter((l) => l.id !== logroId);
   }
 
   cargarLogro(logro) {
