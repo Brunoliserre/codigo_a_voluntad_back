@@ -13,12 +13,13 @@ const router = Router();
  *   get:
  *     tags:
  *     - Proyectos
- *     summary: Lista los proyectos, opcionalmente filtrados por habilidades y estado
+ *     summary: Lista los proyectos, opcionalmente filtrados por texto, habilidades, estado y convocatoria
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
  *       página de 10, ordenada por id), junto con el total de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
  *       devuelven los que requieren al menos una en algún perfil. Un código inexistente no es error,
  *       no coincide con nada.
  *     parameters:
+ *     - $ref: '#/components/parameters/q'
  *     - name: habilidades
  *       in: query
  *       description: Lista JSON de códigos de habilidad

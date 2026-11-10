@@ -72,6 +72,7 @@ const conColaboraciones = async (proyectos) => {
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({
+  q,
   habilidades,
   estado,
   colectivoId,
@@ -79,7 +80,7 @@ export const listarProyectos = async ({
   pagina = 1,
   limite = 10,
 } = {}) => {
-  const filtros = { estado, colectivoId, aceptaPostulaciones };
+  const filtros = { q, estado, colectivoId, aceptaPostulaciones };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);

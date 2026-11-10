@@ -925,6 +925,45 @@
           "response": []
         },
         {
+          "name": "Buscar por texto en el nombre (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colectivos = pm.response.json();",
+                  "const sinAcentos = (t) => (t ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();",
+                  "pm.test('encuentra el de la seed', () => pm.expect(colectivos.map((c) => c.nombre)).to.include('Comedor Alegre'));",
+                  "pm.test('todos tienen el texto en el nombre', () => colectivos.forEach((c) => pm.expect(sinAcentos(c.nombre)).to.include('comedor')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos?q=COMEDOR",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "COMEDOR"
+                }
+              ]
+            },
+            "description": "Busca en el nombre sin distinguir mayúsculas ni acentos. El listado de colectivos no pagina."
+          },
+          "response": []
+        },
+        {
           "name": "Obtener el creado",
           "event": [
             {
@@ -1645,6 +1684,43 @@
           "response": []
         },
         {
+          "name": "Buscar por texto (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('encuentra a Ana Pérez de la seed', () => pm.expect(pagina.resultados.map((c) => c.nombreVisible)).to.include('Ana Pérez'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras?q=perez",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "perez"
+                }
+              ]
+            },
+            "description": "Busca en el nickname, el nombre, el apellido y la presentación, sin distinguir mayúsculas ni acentos."
+          },
+          "response": []
+        },
+        {
           "name": "Obtener la creada",
           "event": [
             {
@@ -2326,6 +2402,80 @@
                 "proyectos"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar por texto sin acentos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "const sinAcentos = (t) => (t ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();",
+                  "pm.test('encuentra el de la seed', () => pm.expect(pagina.resultados.map((p) => p.titulo)).to.include('Sistema de gestión de donaciones'));",
+                  "pm.test('todos tienen el texto en el título o la descripción', () => pagina.resultados.forEach((p) => pm.expect(sinAcentos(p.titulo + ' ' + p.descripcion)).to.include('gestion')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?q=gestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "gestion"
+                }
+              ]
+            },
+            "description": "Busca en el título y la descripción, sin distinguir mayúsculas ni acentos: 'gestion' encuentra 'gestión'. Se combina con los demás filtros y la paginación."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar con texto vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "q tiene que tener entre 1 y 100 caracteres."
           },
           "response": []
         },

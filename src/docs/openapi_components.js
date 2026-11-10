@@ -22,6 +22,18 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/id'
+ *     q:
+ *       name: q
+ *       in: query
+ *       description: Texto a buscar, sin distinguir mayúsculas ni acentos y en cualquier parte del
+ *         campo. En proyectos busca en el título y la descripción; en colaboradoras, en el nickname,
+ *         el nombre, el apellido y la presentación; en colectivos, en el nombre. Entre 1 y 100
+ *         caracteres.
+ *       schema:
+ *         type: string
+ *         minLength: 1
+ *         maxLength: 100
+ *       example: comedor
  *     pagina:
  *       name: pagina
  *       in: query

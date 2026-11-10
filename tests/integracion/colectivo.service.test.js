@@ -249,3 +249,29 @@ describe('actualizarColectivo', () => {
     ).rejects.toThrow(NotFoundError);
   });
 });
+
+describe('listarColectivos con q', () => {
+  beforeEach(async () => {
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'Comedor Alegre' }));
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'Asociación Niños Felices' }));
+  });
+
+  const nombres = (colectivos) => colectivos.map((c) => c.nombre).sort();
+
+  test('busca en el nombre sin distinguir mayúsculas ni acentos', async () => {
+    expect(nombres(await colectivoService.listarColectivos({ q: 'comedor' }))).toEqual([
+      'Comedor Alegre',
+    ]);
+    expect(nombres(await colectivoService.listarColectivos({ q: 'NINOS' }))).toEqual([
+      'Asociación Niños Felices',
+    ]);
+  });
+
+  test('no busca en la descripción', async () => {
+    expect(await colectivoService.listarColectivos({ q: 'ayudar' })).toEqual([]);
+  });
+
+  test('sin q devuelve todos', async () => {
+    expect(await colectivoService.listarColectivos()).toHaveLength(2);
+  });
+});

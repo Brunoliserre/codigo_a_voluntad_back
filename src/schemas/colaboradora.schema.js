@@ -4,6 +4,7 @@ import {
   enumDe,
   listaDeIds,
   paginacionQuery,
+  textoDeBusqueda,
   textoOpcional,
   textoRequerido,
 } from './comunes.schema.js';
@@ -79,8 +80,10 @@ export const crearColaboradoraSchema = z
     }
   });
 
-// Filtra por los códigos de habilidad: devuelve las que tienen al menos uno
+// Filtra por los códigos de habilidad (las que tienen al menos uno) y por texto en el nickname, el
+// nombre, el apellido o la presentación
 export const buscarColaboradorasQuerySchema = z.strictObject({
+  q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
   ...paginacionQuery,
 });

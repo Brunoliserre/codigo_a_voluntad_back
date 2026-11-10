@@ -1,8 +1,10 @@
 import { ColectivoModel } from './schemas/colectivo.schema.js';
 import { aDocumento, aEntidad } from './mappers/colectivo.mapper.js';
+import { contieneTexto } from './texto.js';
 
-export const findAll = async () => {
-  const docs = await ColectivoModel.find();
+// Con q, solo los que tienen ese texto en el nombre
+export const findAll = async ({ q } = {}) => {
+  const docs = await ColectivoModel.find(q ? contieneTexto(['nombre'], q) : {});
   return docs.map(aEntidad);
 };
 

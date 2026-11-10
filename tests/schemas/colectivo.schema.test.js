@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   actualizarColectivoSchema,
+  buscarColectivosQuerySchema,
   crearColectivoSchema,
 } from '../../src/schemas/colectivo.schema.js';
 
@@ -140,5 +141,33 @@ describe('actualizarColectivoSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['ubicacion']);
+  });
+});
+
+describe('buscarColectivosQuerySchema: q', () => {
+  test('recorta el texto', () => {
+    expect(buscarColectivosQuerySchema.parse({ q: '  comedor  ' }).q).toBe('comedor');
+  });
+
+  test.each([
+    ['vacío', ''],
+    ['con solo espacios', '   '],
+    ['de más de 100 caracteres', 'a'.repeat(101)],
+  ])('rechaza un texto %s', (_caso, q) => {
+    expect(buscarColectivosQuerySchema.safeParse({ q }).success).toBe(false);
+  });
+
+  test('acepta 100 caracteres', () => {
+    expect(buscarColectivosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
+  });
+
+  test('sin parámetros no filtra', () => {
+    expect(buscarColectivosQuerySchema.parse({})).toEqual({});
+  });
+
+  test('rechaza un parámetro desconocido, como los otros listados', () => {
+    const resultado = buscarColectivosQuerySchema.safeParse({ pagina: '2' });
+
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
   });
 });

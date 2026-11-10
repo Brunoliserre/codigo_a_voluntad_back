@@ -1,6 +1,7 @@
 import { ProyectoModel } from './schemas/proyecto.schema.js';
 import { aDocumento, aEntidad } from './mappers/proyecto.mapper.js';
 import { Estado } from '../domain/proyecto/estado.js';
+import { contieneTexto } from './texto.js';
 
 const POBLAR = ['perfiles.habilidadesRequeridas', 'perfiles.habilidadesOpcionales'];
 
@@ -14,9 +15,11 @@ const aceptaPostulacionesEn = (hoy) => ({
 
 // Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
 // Con colectivoId, solo los de ese colectivo. Con aceptaPostulaciones, los que hoy reciben
-// postulaciones (true) o los que no (false). Las condiciones van en un $and para que estado y la
+// postulaciones (true) o los que no (false). Con q, los que tienen ese texto en el título o la
+// descripción. Las condiciones van en un $and para que estado y la
 // regla de la convocatoria no se pisen en la misma clave
 const filtroDe = ({
+  q,
   habilidadIds,
   estado,
   colectivoId,
@@ -24,6 +27,7 @@ const filtroDe = ({
   hoy = new Date(),
 } = {}) => {
   const condiciones = [];
+  if (q) condiciones.push(contieneTexto(['titulo', 'descripcion'], q));
   if (habilidadIds) {
     condiciones.push({ 'perfiles.habilidadesRequeridasIds': { $in: habilidadIds } });
   }

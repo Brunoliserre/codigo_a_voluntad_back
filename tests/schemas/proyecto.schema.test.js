@@ -252,3 +252,21 @@ describe('buscarProyectosQuerySchema: aceptaPostulaciones', () => {
     expect(resultado.error.issues[0].message).toBe('Debe ser true o false');
   });
 });
+
+describe('buscarProyectosQuerySchema: q', () => {
+  test('recorta el texto', () => {
+    expect(buscarProyectosQuerySchema.parse({ q: '  comedor  ' }).q).toBe('comedor');
+  });
+
+  test.each([
+    ['vacío', ''],
+    ['con solo espacios', '   '],
+    ['de más de 100 caracteres', 'a'.repeat(101)],
+  ])('rechaza un texto %s', (_caso, q) => {
+    expect(buscarProyectosQuerySchema.safeParse({ q }).success).toBe(false);
+  });
+
+  test('acepta 100 caracteres', () => {
+    expect(buscarProyectosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
+  });
+});

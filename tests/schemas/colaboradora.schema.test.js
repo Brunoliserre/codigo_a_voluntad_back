@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   actualizarColaboradoraSchema,
+  buscarColaboradorasQuerySchema,
   crearColaboradoraSchema,
 } from '../../src/schemas/colaboradora.schema.js';
 
@@ -325,5 +326,23 @@ describe('actualizarColaboradoraSchema', () => {
     },
   ])('rechaza el valor inválido %j', (cambios) => {
     expect(actualizarColaboradoraSchema.safeParse(cambios).success).toBe(false);
+  });
+});
+
+describe('buscarColaboradorasQuerySchema: q', () => {
+  test('recorta el texto', () => {
+    expect(buscarColaboradorasQuerySchema.parse({ q: '  comedor  ' }).q).toBe('comedor');
+  });
+
+  test.each([
+    ['vacío', ''],
+    ['con solo espacios', '   '],
+    ['de más de 100 caracteres', 'a'.repeat(101)],
+  ])('rechaza un texto %s', (_caso, q) => {
+    expect(buscarColaboradorasQuerySchema.safeParse({ q }).success).toBe(false);
+  });
+
+  test('acepta 100 caracteres', () => {
+    expect(buscarColaboradorasQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
   });
 });

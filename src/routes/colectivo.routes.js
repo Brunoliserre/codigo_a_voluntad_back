@@ -12,8 +12,10 @@ const router = Router();
  *   get:
  *     tags:
  *     - Colectivos
- *     summary: Lista todos los colectivos
+ *     summary: Lista los colectivos, opcionalmente filtrados por texto en el nombre
  *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
+ *     parameters:
+ *     - $ref: '#/components/parameters/q'
  *     responses:
  *       200:
  *         description: Listado de colectivos
@@ -141,6 +143,7 @@ const router = Router();
  *       vacía.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/q'
  *     - name: habilidades
  *       in: query
  *       description: Lista JSON de códigos de habilidad

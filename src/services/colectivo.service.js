@@ -11,8 +11,8 @@ const conUbicacionCompleta = (colectivo) => {
   return colectivo;
 };
 
-export const listarColectivos = async () =>
-  (await colectivosRepo.findAll()).map(conUbicacionCompleta);
+export const listarColectivos = async ({ q } = {}) =>
+  (await colectivosRepo.findAll({ q })).map(conUbicacionCompleta);
 
 // Sin nombres de ubicación: alcanza para verificar que el colectivo existe
 export const obtenerColectivo = async (id) => {

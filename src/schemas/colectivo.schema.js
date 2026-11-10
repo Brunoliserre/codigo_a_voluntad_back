@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TipoColectivo } from '../domain/colectivo/tipo-colectivo.js';
-import { enumDe, textoRequerido, geoId } from './comunes.schema.js';
+import { enumDe, textoRequerido, geoId, textoDeBusqueda } from './comunes.schema.js';
 
 // strictObject: rechaza con 400 cualquier campo que no esté declarado acá (ej: una clave mal escrita)
 export const crearColectivoSchema = z.strictObject({
@@ -22,3 +22,8 @@ export const actualizarColectivoSchema = z
   .refine((datos) => Object.keys(datos).length > 0, {
     message: 'Se debe indicar al menos un campo',
   });
+
+// GET /colectivos no pagina (devuelve la lista entera): solo filtra por texto en el nombre
+export const buscarColectivosQuerySchema = z.strictObject({
+  q: textoDeBusqueda().optional(),
+});

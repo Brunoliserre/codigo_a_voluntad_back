@@ -4,11 +4,16 @@ import * as colectivoDTO from '../dtos/colectivo.dto.js';
 import * as proyectoDTO from '../dtos/proyecto.dto.js';
 import { desdePagina } from '../dtos/pagina.dto.js';
 import { idParamsSchema } from '../schemas/id.schema.js';
-import { actualizarColectivoSchema, crearColectivoSchema } from '../schemas/colectivo.schema.js';
+import {
+  actualizarColectivoSchema,
+  buscarColectivosQuerySchema,
+  crearColectivoSchema,
+} from '../schemas/colectivo.schema.js';
 import { buscarProyectosQuerySchema } from '../schemas/proyecto.schema.js';
 
 export const listar = async (req, res) => {
-  const colectivos = await colectivoService.listarColectivos();
+  const filtros = buscarColectivosQuerySchema.parse(req.query);
+  const colectivos = await colectivoService.listarColectivos(filtros);
   res.status(200).json(colectivoDTO.desdeLista(colectivos));
 };
 

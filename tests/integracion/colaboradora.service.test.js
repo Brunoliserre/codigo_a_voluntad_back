@@ -89,6 +89,53 @@ describe('obtenerColaboradora', () => {
   });
 });
 
+describe('listarColaboradoras con q', () => {
+  beforeEach(async () => {
+    const react = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Web React',
+      descripcion: 'React',
+    });
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: 'devReact', habilidadIds: [react.id] })
+    );
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: undefined, nombre: 'Ana', apellido: 'Muñoz' })
+    );
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: 'tester', presentacion: 'Me gusta el diseño web' })
+    );
+  });
+
+  const nombres = (pagina) => pagina.resultados.map((c) => c.nombreVisible).sort();
+
+  test.each([
+    ['por nickname', 'REACT', ['devReact']],
+    ['por apellido, sin acentos', 'munoz', ['Ana Muñoz']],
+    ['por nombre', 'ana', ['Ana Muñoz']],
+    ['por presentación', 'diseno', ['tester']],
+    ['sin coincidencias', 'python', []],
+  ])('busca %s', async (_caso, q, esperadas) => {
+    const pagina = await colaboradoraService.listarColaboradoras({ q });
+
+    expect(nombres(pagina)).toEqual(esperadas);
+    expect(pagina.total).toBe(esperadas.length);
+  });
+
+  test('se combina con las habilidades', async () => {
+    const conReact = await colaboradoraService.listarColaboradoras({
+      q: 'dev',
+      habilidades: ['desarrollo_web_react'],
+    });
+    const otraHabilidad = await colaboradoraService.listarColaboradoras({
+      q: 'tester',
+      habilidades: ['desarrollo_web_react'],
+    });
+
+    expect(nombres(conReact)).toEqual(['devReact']);
+    expect(otraHabilidad.total).toBe(0);
+  });
+});
+
 describe('listarColaboradoras', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
     expect(await colaboradoraService.listarColaboradoras()).toEqual({

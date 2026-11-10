@@ -5,6 +5,7 @@ import {
   enumDe,
   fechaOpcional,
   paginacionQuery,
+  textoDeBusqueda,
   textoRequerido,
 } from './comunes.schema.js';
 import { Estado } from '../domain/proyecto/estado.js';
@@ -39,9 +40,11 @@ export const actualizarProyectoSchema = z
     message: 'Se debe indicar al menos un campo',
   });
 
-// Filtra por los códigos de habilidad requeridos en algún perfil, por estado y por si hoy reciben
-// postulaciones. La query llega como texto, igual que ?leido= de los mensajes
+// Filtra por los códigos de habilidad requeridos en algún perfil, por estado, por si hoy reciben
+// postulaciones y por texto en el título o la descripción. La query llega como texto, igual que
+// ?leido= de los mensajes
 export const buscarProyectosQuerySchema = z.strictObject({
+  q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
   estado: enumDe(Estado).optional(),
   aceptaPostulaciones: z

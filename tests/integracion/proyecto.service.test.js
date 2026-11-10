@@ -334,6 +334,54 @@ describe('listarProyectos con aceptaPostulaciones', () => {
   });
 });
 
+describe('listarProyectos con q', () => {
+  beforeEach(async () => {
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Sitio web institucional' }));
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Turnos', descripcion: 'Agenda para el comedor de Córdoba' })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Taller de C++', descripcion: 'Clases para chicos' })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({
+        titulo: 'Inventario',
+        descripcion: 'Planilla para el stock',
+        busquedaAbierta: false,
+      })
+    );
+  });
+
+  const titulos = (pagina) => pagina.resultados.map((p) => p.titulo).sort();
+
+  test.each([
+    ['en el título', 'web', ['Sitio web institucional']],
+    ['en la descripción', 'comedor', ['Turnos']],
+    ['sin distinguir mayúsculas', 'INVENTARIO', ['Inventario']],
+    ['sin distinguir acentos', 'cordoba', ['Turnos']],
+    ['con mayúsculas y acentos', 'CÓRDOBA', ['Turnos']],
+    ['con caracteres especiales, literal', 'c++', ['Taller de C++']],
+    ['sin coincidencias', 'huerta', []],
+  ])('busca %s', async (_caso, q, esperados) => {
+    expect(titulos(await proyectoService.listarProyectos({ q }))).toEqual(esperados);
+  });
+
+  // "para" está en las cuatro descripciones; Inventario tiene la convocatoria cerrada
+  test('se combina con los demás filtros y el total cuenta solo los que coinciden', async () => {
+    const pagina = await proyectoService.listarProyectos({ q: 'para', aceptaPostulaciones: true });
+
+    expect(titulos(pagina)).toEqual(['Sitio web institucional', 'Taller de C++', 'Turnos']);
+    expect(pagina.total).toBe(3);
+  });
+
+  test('pagina los resultados', async () => {
+    const pagina = await proyectoService.listarProyectos({ q: 'para', limite: 1 });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(4);
+  });
+});
+
 describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
