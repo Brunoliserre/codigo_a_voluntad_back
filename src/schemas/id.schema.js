@@ -14,3 +14,8 @@ export const logroParamsSchema = z.object({
   id: idRequerido(),
   logroId: idRequerido(),
 });
+
+export const postulacionParamsSchema = z.object({
+  id: idRequerido(),
+  postulacionId: idRequerido(),
+});

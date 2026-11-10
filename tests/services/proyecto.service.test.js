@@ -9,6 +9,7 @@ jest.unstable_mockModule('../../src/repositories/proyecto.repository.js', () => 
 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
   existsByPerfil: jest.fn(),
+  contarAceptadasPorPerfil: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
@@ -37,6 +38,9 @@ const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosErr
 const { ProyectoFinalizadoError } = await import('../../src/errors/ProyectoFinalizadoError.js');
 const { PerfilConColaboracionesError } =
   await import('../../src/errors/PerfilConColaboracionesError.js');
+
+const { CupoMenorQueAceptadasError } =
+  await import('../../src/errors/CupoMenorQueAceptadasError.js');
 
 const PROYECTO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
 const PERFIL_ID = '507f191e-810c-4197-a29d-e860ea000000';
@@ -83,9 +87,40 @@ beforeEach(() => {
   proyectosRepo.findById.mockResolvedValue(proyecto);
   proyectosRepo.save.mockImplementation(async (p) => p);
   colaboracionesRepo.existsByPerfil.mockResolvedValue(false);
+  colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
 });
 
 describe('actualizarPerfil', () => {
+  describe('cupo', () => {
+    test('no permite bajar el cupo por debajo de las aceptadas y no guarda nada', async () => {
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(3);
+
+      await expect(
+        proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, { cupo: 2, descripcion: 'Otra' })
+      ).rejects.toThrow(CupoMenorQueAceptadasError);
+
+      expect(proyectosRepo.save).not.toHaveBeenCalled();
+      expect(proyecto.perfiles[0].descripcion).toBe('Frontend');
+    });
+
+    test('permite un cupo igual a las aceptadas', async () => {
+      colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(3);
+
+      const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, { cupo: 3 });
+
+      expect(perfil.cupo).toBe(3);
+    });
+
+    test('quitar el cupo con null no consulta las aceptadas', async () => {
+      const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
+        cupo: null,
+      });
+
+      expect(perfil.cupo).toBeNull();
+      expect(colaboracionesRepo.contarAceptadasPorPerfil).not.toHaveBeenCalled();
+    });
+  });
+
   test('cambia solo los campos enviados y guarda el proyecto', async () => {
     const perfil = await proyectoService.actualizarPerfil(PROYECTO_ID, PERFIL_ID, {
       descripcion: 'Tester',

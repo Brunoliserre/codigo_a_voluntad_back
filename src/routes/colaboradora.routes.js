@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colaboradoraController from '../controllers/colaboradora.controller.js';
+import * as colaboracionController from '../controllers/colaboracion.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
@@ -179,6 +180,110 @@ router
   .route('/:id')
   .get(colaboradoraController.obtener)
   .patch(esLaColaboradora, colaboradoraController.actualizar)
+  .all(metodoNoPermitido);
+
+// Rutas de postulaciones de la colaboradora
+/**
+ * @openapi
+ * /colaboradoras/{id}/postulaciones:
+ *   get:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Lista las postulaciones de una colaboradora
+ *     description: Requiere sesión de la propia colaboradora. Incluye todas, en cualquier estado.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulaciones de la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colaboradoras/{id}/postulaciones/{postulacionId}:
+ *   patch:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Cambia el estado de una postulación propia
+ *     description: Requiere sesión de la propia colaboradora. CANCELADA retira una postulación
+ *       pendiente y permite volver a postularse. FINALIZADA es la desanotación de una aceptada,
+ *       desde su lado, y alcanza a todo el proyecto, con las mismas consecuencias que la baja
+ *       del colectivo.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/postulacionId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/postulaciones_cambio_colaboradora_body'
+ *           examples:
+ *             cancelar:
+ *               summary: Cancelar una postulación pendiente
+ *               value:
+ *                 estado: CANCELADA
+ *             desanotarse:
+ *               summary: Desanotarse de un proyecto donde fue aceptada
+ *               value:
+ *                 estado: FINALIZADA
+ *                 motivo: No me da el tiempo
+ *             invalidoAceptada:
+ *               summary: La colaboradora no puede aceptarse a sí misma (400)
+ *               value:
+ *                 estado: ACEPTADA
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulación actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         description: No existe la colaboradora, o la postulación entre las suyas
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: La postulación no está en un estado que admita el cambio, o el proyecto
+ *           está finalizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ */
+router
+  .route('/:id/postulaciones')
+  .get(esLaColaboradora, colaboracionController.listarDeLaColaboradora)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/postulaciones/:postulacionId')
+  .patch(esLaColaboradora, colaboracionController.resolverPropia)
   .all(metodoNoPermitido);
 
 export default router;
