@@ -89,8 +89,6 @@ export const listarProyectos = async ({
   return { resultados: await conColaboraciones(resultados), pagina, limite, total };
 };
 
-// Los proyectos de un colectivo, paginados. Primero se verifica que el colectivo exista: un id
-// inexistente es un 404, no una página vacía
 export const listarProyectosDeColectivo = async (colectivoId, { estado, pagina, limite } = {}) => {
   await colectivoService.obtenerColectivo(colectivoId);
   return listarProyectos({ estado, colectivoId, pagina, limite });

@@ -4,7 +4,6 @@ import { aDocumento, aEntidad } from './mappers/proyecto.mapper.js';
 const POBLAR = ['perfiles.habilidadesRequeridas', 'perfiles.habilidadesOpcionales'];
 
 // Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
-// Con colectivoId, solo los de ese colectivo.
 const filtroDe = ({ habilidadIds, estado, colectivoId } = {}) => {
   const filtro = {};
   if (habilidadIds) filtro['perfiles.habilidadesRequeridasIds'] = { $in: habilidadIds };
