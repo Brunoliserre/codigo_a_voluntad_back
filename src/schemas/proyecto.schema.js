@@ -33,3 +33,9 @@ export const buscarProyectosQuerySchema = z.strictObject({
   estado: enumDe(Estado).optional(),
   ...paginacionQuery,
 });
+
+// Proyectos de un colectivo (GET /colectivos/:id/proyectos): el colectivo ya viene en la URL
+export const proyectosDelColectivoQuerySchema = z.strictObject({
+  estado: enumDe(Estado).optional(),
+  ...paginacionQuery,
+});

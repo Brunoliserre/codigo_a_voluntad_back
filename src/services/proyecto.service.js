@@ -69,8 +69,14 @@ const conColaboraciones = async (proyectos) => {
 };
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
-export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite = 10 } = {}) => {
-  const filtros = { estado };
+export const listarProyectos = async ({
+  habilidades,
+  estado,
+  colectivoId,
+  pagina = 1,
+  limite = 10,
+} = {}) => {
+  const filtros = { estado, colectivoId };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
@@ -81,6 +87,13 @@ export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite 
     proyectosRepo.count(filtros),
   ]);
   return { resultados: await conColaboraciones(resultados), pagina, limite, total };
+};
+
+// Los proyectos de un colectivo, paginados. Primero se verifica que el colectivo exista: un id
+// inexistente es un 404, no una página vacía
+export const listarProyectosDeColectivo = async (colectivoId, { estado, pagina, limite } = {}) => {
+  await colectivoService.obtenerColectivo(colectivoId);
+  return listarProyectos({ estado, colectivoId, pagina, limite });
 };
 
 export const obtenerProyecto = async (id) => {

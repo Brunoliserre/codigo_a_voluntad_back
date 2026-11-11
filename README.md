@@ -179,7 +179,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 
 | Recurso        | Endpoints                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------- |
-| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                                   |
+| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`, `GET /colectivos/:id/proyectos`                  |
 | Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
 | Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
 | Contacto       | `GET /colaboradoras/:id/contacto`                                                                   |
@@ -271,7 +271,11 @@ códigos:
 
 Un código que no existe no es un error: simplemente no coincide con nada.
 
-Los dos listados se paginan con `pagina` y `limite`, por ejemplo
+Los proyectos de un colectivo (la pantalla "Mis proyectos") se piden con
+`GET /colectivos/:id/proyectos`, que admite `estado` y la misma paginación. Es pública como el resto
+de las lecturas; un colectivo inexistente es un `404` y uno sin proyectos, una página vacía.
+
+Los listados se paginan con `pagina` y `limite`, por ejemplo
 `GET /proyectos?habilidades=["desarrollo_web_react"]&pagina=2&limite=5`. Si no se envían, se
 devuelve la primera página de 10. El límite máximo es 50.
 
