@@ -4891,7 +4891,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"postula-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"postula {{$timestamp}}\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"postula@mail.com\" }],\n    \"habilidadIds\": [{{habReactIdJson}}]\n  }\n}",
+              "raw": "{\n  \"tipo\": \"COLABORADORA\",\n  \"email\": \"postula-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\",\n  \"colaboradora\": {\n    \"nickname\": \"postula {{$timestamp}}\",\n    \"presentacion\": \"Hago frontend con React hace tres años\",\n    \"mediosDeContacto\": [{ \"tipo\": \"EMAIL\", \"valor\": \"postula@mail.com\" }],\n    \"habilidadIds\": [{{habReactIdJson}}]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5203,6 +5203,46 @@
           "response": []
         },
         {
+          "name": "Ver las postulaciones pendientes a ciegas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const postulaciones = pm.response.json();",
+                  "const pendiente = postulaciones.find((p) => p.id === pm.collectionVariables.get('colaboracionCreadaId'));",
+                  "pm.test('no dice quién se postuló', () => {",
+                  "  pm.expect(pendiente.colaboradora).to.be.null;",
+                  "  pm.expect(JSON.stringify(postulaciones)).to.not.include(pm.collectionVariables.get('colabPostulaId'));",
+                  "});",
+                  "pm.test('muestra sus habilidades y su presentación', () => {",
+                  "  pm.expect(pendiente.postulante.habilidades.map((h) => h.id)).to.include(pm.collectionVariables.get('habReactId'));",
+                  "  pm.expect(pendiente.postulante.presentacion).to.eql('Hago frontend con React hace tres años');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Ver el contacto con la postulación pendiente (403)",
           "event": [
             {
@@ -5242,7 +5282,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('queda ACEPTADA', () => pm.expect(pm.response.json().estado).to.eql('ACEPTADA'));"
+                  "pm.test('queda ACEPTADA', () => pm.expect(pm.response.json().estado).to.eql('ACEPTADA'));",
+                  "pm.test('al aceptarla ve quién es', () => pm.expect(pm.response.json().colaboradora.id).to.eql(pm.collectionVariables.get('colabPostulaId')));"
                 ]
               }
             }
@@ -5320,6 +5361,39 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver las postulaciones aceptadas: ahora con identidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const porId = Object.fromEntries(pm.response.json().map((p) => [p.id, p]));",
+                  "pm.test('la aceptada muestra quién es', () => pm.expect(porId[pm.collectionVariables.get('colaboracionCreadaId')].colaboradora.id).to.eql(pm.collectionVariables.get('colabPostulaId')));",
+                  "pm.test('la anónima aceptada también: anonima es solo para lo público', () => pm.expect(porId[pm.collectionVariables.get('postulacionAnonimaId')].colaboradora.id).to.eql(pm.collectionVariables.get('colabAnonimaId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "postulaciones"
+              ]
             }
           },
           "response": []

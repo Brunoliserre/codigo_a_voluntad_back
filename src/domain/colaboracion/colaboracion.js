@@ -64,6 +64,13 @@ export class Colaboracion {
     return this.daAccesoAlContacto() && this.proyecto.colectivoId === colectivoId;
   }
 
+  // El colectivo evalúa las postulaciones a ciegas: sabe quién es la persona recién al aceptarla, y
+  // lo sigue sabiendo después de la baja (participa o participó). Es independiente de anonima, que
+  // solo oculta la identidad en lo público
+  revelaIdentidadAlColectivo() {
+    return this.esParticipacion();
+  }
+
   // La persona participa o participó del proyecto: la colaboración figura públicamente
   esParticipacion() {
     return ESTADOS_DE_PARTICIPACION.includes(this.estado);

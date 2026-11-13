@@ -35,7 +35,7 @@ export const postular = async (req, res) => {
 export const listarDelProyecto = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
   const postulaciones = await colaboracionService.listarPorProyecto(id);
-  res.status(200).json(colaboracionDTO.desdeLista(postulaciones));
+  res.status(200).json(colaboracionDTO.desdeListaParaElColectivo(postulaciones));
 };
 
 export const resolverDelProyecto = async (req, res) => {
@@ -46,7 +46,7 @@ export const resolverDelProyecto = async (req, res) => {
     id: postulacionId,
     ...cambio,
   });
-  res.status(200).json(colaboracionDTO.desde(postulacion));
+  res.status(200).json(colaboracionDTO.desdeParaElColectivo(postulacion));
 };
 
 export const listarDeLaColaboradora = async (req, res) => {

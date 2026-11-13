@@ -7,6 +7,7 @@ import { TipoMedioDeContacto } from '../../src/domain/colaboradora/tipo-medio-de
 import { Proyecto } from '../../src/domain/proyecto/proyecto.js';
 import { Perfil } from '../../src/domain/perfil/perfil.js';
 import { Compromiso } from '../../src/domain/compromiso/compromiso.js';
+import { Habilidad } from '../../src/domain/habilidad/habilidad.js';
 
 const crearColaboracion = (anonima) =>
   new Colaboracion({
@@ -76,5 +77,61 @@ describe('colaboracion.dto vista pública', () => {
       motivoBaja: 'No cumplió con lo acordado',
       bajaPor: 'COLECTIVO',
     });
+  });
+});
+
+describe('colaboracion.dto vista del colectivo', () => {
+  const react = new Habilidad({
+    id: '6ac69263-c572-4246-a614-386fd3000000',
+    titulo: 'Desarrollo Web React',
+    codigo: 'desarrollo_web_react',
+    descripcion: 'React',
+  });
+
+  const postulacion = (anonima = false) => {
+    const colaboracion = crearColaboracion(anonima);
+    colaboracion.colaboradora.habilidades = [react];
+    colaboracion.colaboradora.presentacion = 'Hago frontend hace tres años';
+    return colaboracion;
+  };
+
+  test('una pendiente no dice quién es, pero muestra habilidades y presentación', () => {
+    const vista = colaboracionDTO.desdeParaElColectivo(postulacion());
+
+    expect(vista.colaboradora).toBeNull();
+    expect(vista.postulante).toEqual({
+      habilidades: [
+        {
+          id: react.id,
+          titulo: 'Desarrollo Web React',
+          codigo: 'desarrollo_web_react',
+          descripcion: 'React',
+        },
+      ],
+      presentacion: 'Hago frontend hace tres años',
+    });
+    expect(JSON.stringify(vista)).not.toContain('superDev123');
+    expect(JSON.stringify(vista)).not.toContain('65f0a1b2-c3d4-4e5f-a607-182930000000');
+  });
+
+  test('una rechazada sigue sin decir quién es', () => {
+    const colaboracion = postulacion();
+    colaboracion.rechazar();
+
+    expect(colaboracionDTO.desdeParaElColectivo(colaboracion).colaboradora).toBeNull();
+  });
+
+  test('aceptada muestra quién es, aunque sea anónima', () => {
+    const colaboracion = postulacion(true);
+    colaboracion.aceptar();
+
+    expect(colaboracionDTO.desdeParaElColectivo(colaboracion).colaboradora).toEqual({
+      id: '65f0a1b2-c3d4-4e5f-a607-182930000000',
+      nombreVisible: 'superDev123',
+    });
+  });
+
+  test('la vista de la propia colaboradora no cambia: no trae postulante', () => {
+    expect(colaboracionDTO.desde(postulacion())).not.toHaveProperty('postulante');
   });
 });

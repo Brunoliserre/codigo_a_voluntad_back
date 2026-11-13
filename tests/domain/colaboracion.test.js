@@ -244,6 +244,35 @@ describe('Colaboracion', () => {
     });
   });
 
+  describe('identidad ante el colectivo', () => {
+    test.each([
+      ['pendiente', () => {}, false],
+      ['rechazada', (c) => c.rechazar(), false],
+      ['cancelada', (c) => c.cancelar(), false],
+      ['aceptada', (c) => c.aceptar(), true],
+      [
+        'finalizada',
+        (c) => {
+          c.aceptar();
+          c.finalizar({ origen: OrigenBaja.COLABORADORA });
+        },
+        true,
+      ],
+    ])('una %s revela la identidad: %s', (_estado, llevar, revela) => {
+      const colaboracion = nuevaColaboracion();
+      llevar(colaboracion);
+
+      expect(colaboracion.revelaIdentidadAlColectivo()).toBe(revela);
+    });
+
+    test('una anónima aceptada también la revela: anonima es solo para lo público', () => {
+      const colaboracion = nuevaColaboracion({ anonima: true });
+      colaboracion.aceptar();
+
+      expect(colaboracion.revelaIdentidadAlColectivo()).toBe(true);
+    });
+  });
+
   describe('acceso al contacto según el colectivo', () => {
     const delColectivo = (colectivoId) =>
       new Colaboracion({ proyecto: { ...proyecto, colectivoId }, perfil, colaboradora });

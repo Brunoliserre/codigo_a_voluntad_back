@@ -1,3 +1,5 @@
+import * as habilidadDTO from './habilidad.dto.js';
+
 export const desde = (colaboracion) => ({
   id: colaboracion.id,
   estado: colaboracion.estado,
@@ -39,3 +41,24 @@ export const desdePublica = (colaboracion) => {
 };
 
 export const desdeListaPublica = (colaboraciones) => colaboraciones.map(desdePublica);
+
+// Vista del colectivo dueño del proyecto (GET /proyectos/:id/postulaciones y sus cambios de estado).
+// Para evaluar la postulación ve las habilidades y la presentación de la persona, pero quién es
+// recién al aceptarla: hasta entonces colaboradora es null, sea anónima o no. Ya aceptada la ve
+// aunque sea anónima, porque anonima solo oculta la identidad en lo público
+export const desdeParaElColectivo = (colaboracion) => ({
+  ...desde(colaboracion),
+  colaboradora: colaboracion.revelaIdentidadAlColectivo()
+    ? {
+        id: colaboracion.colaboradora.id,
+        nombreVisible: colaboracion.colaboradora.nombreVisible,
+      }
+    : null,
+  postulante: {
+    habilidades: habilidadDTO.desdeLista(colaboracion.colaboradora.habilidades),
+    presentacion: colaboracion.colaboradora.presentacion,
+  },
+});
+
+export const desdeListaParaElColectivo = (colaboraciones) =>
+  colaboraciones.map(desdeParaElColectivo);

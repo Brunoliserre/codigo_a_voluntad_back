@@ -603,7 +603,8 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
- *       estado. Las anónimas no muestran a la colaboradora.
+ *       estado. El colectivo las evalúa a ciegas, con las habilidades y la presentación de la
+ *       persona (postulante), y recién al aceptar ve quién es (colaboradora), aunque sea anónima.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     security:
@@ -616,7 +617,7 @@ router
  *             schema:
  *               type: array
  *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *                 $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:
@@ -730,7 +731,7 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:

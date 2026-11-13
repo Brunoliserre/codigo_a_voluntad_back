@@ -231,6 +231,12 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
 - `FINALIZADA` es la desanotación y vale para los dos lados (`bajaPor` dice cuál). Sirve sobre una
   aceptada, acepta un `motivo` opcional, libera el cupo, quita el acceso al contacto y cancela las
   otras postulaciones pendientes de la persona en ese proyecto.
+- El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
+  la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
+  presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
+  o `FINALIZADA`. Ya aceptada la ve aunque sea anónima: `anonima` solo oculta la identidad en lo
+  público. Hasta aceptar, las postulaciones pendientes, rechazadas o canceladas muestran
+  `colaboradora: null`.
 - La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
   proyecto o de la colaboradora de la URL responde `404`.
 - Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier

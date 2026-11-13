@@ -187,6 +187,81 @@ describe('GET de postulaciones', () => {
   });
 });
 
+describe('el colectivo evalúa las postulaciones a ciegas', () => {
+  let carla;
+
+  beforeEach(async () => {
+    carla = await colaboradoraService.crearColaboradora({
+      nickname: 'carla',
+      presentacion: 'Hago frontend hace tres años',
+      habilidadIds: [habilidad.id],
+    });
+  });
+
+  const postulacionesDelProyecto = () =>
+    pedir(
+      { metodo: 'GET', ruta: `/proyectos/${proyecto.id}/postulaciones` },
+      delColectivo(colectivo)
+    );
+
+  test('una pendiente muestra habilidades y presentación, sin decir quién es', async () => {
+    await postularse(carla);
+
+    const { status, cuerpo } = await postulacionesDelProyecto();
+
+    expect(status).toBe(200);
+    const [postulacion] = cuerpo;
+    expect(postulacion.colaboradora).toBeNull();
+    expect(postulacion.postulante.presentacion).toBe('Hago frontend hace tres años');
+    expect(postulacion.postulante.habilidades.map((h) => h.codigo)).toEqual([habilidad.codigo]);
+    expect(JSON.stringify(cuerpo)).not.toContain(carla.id);
+    expect(JSON.stringify(cuerpo)).not.toContain('carla');
+  });
+
+  test('al aceptarla ve quién es, aunque sea anónima', async () => {
+    const { cuerpo: creada } = await postularse(carla, { anonima: true });
+
+    const { cuerpo: aceptada } = await resolverComoColectivo(creada.id, { estado: 'ACEPTADA' });
+    const { cuerpo: listado } = await postulacionesDelProyecto();
+
+    const identidad = { id: carla.id, nombreVisible: 'carla' };
+    expect(aceptada.colaboradora).toEqual(identidad);
+    expect(listado[0].colaboradora).toEqual(identidad);
+    expect(listado[0].postulante.presentacion).toBe('Hago frontend hace tres años');
+  });
+
+  test('una anónima aceptada sigue sin identidad en la página pública del proyecto', async () => {
+    const { cuerpo: creada } = await postularse(carla, { anonima: true });
+    await resolverComoColectivo(creada.id, { estado: 'ACEPTADA' });
+
+    const { cuerpo } = await pedir({ metodo: 'GET', ruta: `/proyectos/${proyecto.id}` });
+
+    expect(cuerpo.colaboraciones[0].colaboradora).toBeNull();
+  });
+
+  test('al rechazarla sigue sin saber quién es', async () => {
+    const { cuerpo: creada } = await postularse(carla);
+
+    const { status, cuerpo } = await resolverComoColectivo(creada.id, { estado: 'RECHAZADA' });
+
+    expect(status).toBe(200);
+    expect(cuerpo.colaboradora).toBeNull();
+    expect(cuerpo.postulante.habilidades).toHaveLength(1);
+  });
+
+  test('la colaboradora ve sus postulaciones como siempre', async () => {
+    await postularse(carla);
+
+    const { cuerpo } = await pedir(
+      { metodo: 'GET', ruta: `/colaboradoras/${carla.id}/postulaciones` },
+      deLaColaboradora(carla)
+    );
+
+    expect(cuerpo[0].colaboradora).toEqual({ id: carla.id, nombreVisible: 'carla' });
+    expect(cuerpo[0]).not.toHaveProperty('postulante');
+  });
+});
+
 describe('PATCH /proyectos/:id/postulaciones/:postulacionId (colectivo)', () => {
   test('acepta una postulación y completa la fecha de inicio', async () => {
     const { cuerpo: creada } = await postularse(ana);

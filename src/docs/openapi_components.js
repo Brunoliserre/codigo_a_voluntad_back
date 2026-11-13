@@ -993,6 +993,36 @@
  *               $ref: '#/components/schemas/id'
  *             nombreVisible:
  *               type: string
+ *     postulaciones_colectivo_respuesta:
+ *       description: Vista del colectivo dueño del proyecto. Evalúa la postulación a ciegas, con las
+ *         habilidades y la presentación de la persona (postulante), y recién al aceptarla ve quién
+ *         es (colaboradora). Ya aceptada la ve aunque la postulación sea anónima, porque anonima solo
+ *         oculta la identidad en lo público.
+ *       allOf:
+ *       - $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       - type: object
+ *         properties:
+ *           colaboradora:
+ *             type: object
+ *             nullable: true
+ *             description: null mientras la postulación no fue aceptada (PENDIENTE, RECHAZADA o
+ *               CANCELADA); con valor si es ACEPTADA o FINALIZADA
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/id'
+ *               nombreVisible:
+ *                 type: string
+ *           postulante:
+ *             type: object
+ *             description: Lo que el colectivo ve para evaluar, sin datos que identifiquen
+ *             properties:
+ *               habilidades:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/habilidades_respuesta'
+ *               presentacion:
+ *                 type: string
+ *                 nullable: true
  *     usuarios_respuesta:
  *       type: object
  *       description: Nunca incluye la contraseña. Solo uno de colectivoId y colaboradoraId tiene valor (ninguno si es ADMIN)
