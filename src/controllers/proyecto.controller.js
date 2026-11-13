@@ -8,19 +8,11 @@ import {
   crearProyectoSchema,
   actualizarProyectoSchema,
   buscarProyectosQuerySchema,
-  proyectosDelColectivoQuerySchema,
 } from '../schemas/proyecto.schema.js';
 
 export const listar = async (req, res) => {
   const filtros = buscarProyectosQuerySchema.parse(req.query);
   const pagina = await proyectoService.listarProyectos(filtros);
-  res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
-};
-
-export const listarDelColectivo = async (req, res) => {
-  const { id } = idParamsSchema.parse(req.params);
-  const filtros = proyectosDelColectivoQuerySchema.parse(req.query);
-  const pagina = await proyectoService.listarProyectosDeColectivo(id, filtros);
   res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
 };
 
@@ -42,10 +34,8 @@ export const crear = async (req, res) => {
 
 export const actualizar = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  // Por ahora la única actualización admitida es { estado: 'FINALIZADO' }
-  actualizarProyectoSchema.parse(req.body);
-
-  const proyecto = await proyectoService.finalizarProyecto(id);
+  const cambios = actualizarProyectoSchema.parse(req.body);
+  const proyecto = await proyectoService.actualizarProyecto(id, cambios);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 

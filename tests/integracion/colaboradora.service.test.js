@@ -5,6 +5,7 @@ import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { ConsentimientoInconsistenteError } from '../../src/errors/ConsentimientoInconsistenteError.js';
 import { SinMediosDeContactoError } from '../../src/errors/SinMediosDeContactoError.js';
+import { SinIdentificacionError } from '../../src/errors/SinIdentificacionError.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -23,7 +24,9 @@ describe('crearColaboradora', () => {
   test('crea una colaboradora con los datos indicados', async () => {
     const colaboradora = await colaboradoraService.crearColaboradora(datosColaboradora());
 
-    expect(colaboradora.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(colaboradora.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(colaboradora.nickname).toBe('superDev123');
     expect(colaboradora.habilidades).toEqual([]);
   });
@@ -85,6 +88,53 @@ describe('obtenerColaboradora', () => {
     await expect(colaboradoraService.obtenerColaboradora(ID_INEXISTENTE)).rejects.toThrow(
       NotFoundError
     );
+  });
+});
+
+describe('listarColaboradoras con q', () => {
+  beforeEach(async () => {
+    const react = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Web React',
+      descripcion: 'React',
+    });
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: 'devReact', habilidadIds: [react.id] })
+    );
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: undefined, nombre: 'Ana', apellido: 'Muñoz' })
+    );
+    await colaboradoraService.crearColaboradora(
+      datosColaboradora({ nickname: 'tester', presentacion: 'Me gusta el diseño web' })
+    );
+  });
+
+  const nombres = (pagina) => pagina.resultados.map((c) => c.nombreVisible).sort();
+
+  test.each([
+    ['por nickname', 'REACT', ['devReact']],
+    ['por apellido, sin acentos', 'munoz', ['Ana Muñoz']],
+    ['por nombre', 'ana', ['Ana Muñoz']],
+    ['por presentación', 'diseno', ['tester']],
+    ['sin coincidencias', 'python', []],
+  ])('busca %s', async (_caso, q, esperadas) => {
+    const pagina = await colaboradoraService.listarColaboradoras({ q });
+
+    expect(nombres(pagina)).toEqual(esperadas);
+    expect(pagina.total).toBe(esperadas.length);
+  });
+
+  test('se combina con las habilidades', async () => {
+    const conReact = await colaboradoraService.listarColaboradoras({
+      q: 'dev',
+      habilidades: ['desarrollo_web_react'],
+    });
+    const otraHabilidad = await colaboradoraService.listarColaboradoras({
+      q: 'tester',
+      habilidades: ['desarrollo_web_react'],
+    });
+
+    expect(nombres(conReact)).toEqual(['devReact']);
+    expect(otraHabilidad.total).toBe(0);
   });
 });
 
@@ -171,7 +221,7 @@ describe('listarColaboradoras', () => {
   });
 });
 
-describe('actualizarPreferencias', () => {
+describe('actualizarColaboradora', () => {
   test('persiste los cambios de consentimiento y de medio preferido', async () => {
     const creada = await colaboradoraService.crearColaboradora(
       datosColaboradora({
@@ -183,7 +233,7 @@ describe('actualizarPreferencias', () => {
       })
     );
 
-    await colaboradoraService.actualizarPreferencias(creada.id, {
+    await colaboradoraService.actualizarColaboradora(creada.id, {
       aceptaNotificacionesExternas: true,
       medioPreferido: 'SMS',
     });
@@ -200,7 +250,7 @@ describe('actualizarPreferencias', () => {
     );
 
     await expect(
-      colaboradoraService.actualizarPreferencias(creada.id, { aceptaMensajesInternos: false })
+      colaboradoraService.actualizarColaboradora(creada.id, { aceptaMensajesInternos: false })
     ).rejects.toThrow(ConsentimientoInconsistenteError);
 
     const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
@@ -214,7 +264,7 @@ describe('actualizarPreferencias', () => {
     );
 
     await expect(
-      colaboradoraService.actualizarPreferencias(creada.id, { aceptaNotificacionesExternas: true })
+      colaboradoraService.actualizarColaboradora(creada.id, { aceptaNotificacionesExternas: true })
     ).rejects.toThrow(SinMediosDeContactoError);
 
     expect(
@@ -224,7 +274,67 @@ describe('actualizarPreferencias', () => {
 
   test('lanza NotFoundError si la colaboradora no existe', async () => {
     await expect(
-      colaboradoraService.actualizarPreferencias(ID_INEXISTENTE, { aceptaMensajesInternos: true })
+      colaboradoraService.actualizarColaboradora(ID_INEXISTENTE, { aceptaMensajesInternos: true })
     ).rejects.toThrow(NotFoundError);
+  });
+
+  test('persiste los datos del perfil y las listas reemplazadas', async () => {
+    const react = await habilidadService.crearHabilidad({
+      titulo: 'Desarrollo Web React',
+      descripcion: 'React',
+    });
+    const creada = await colaboradoraService.crearColaboradora(
+      datosColaboradora({ cuentaGithub: 'dev-gh' })
+    );
+
+    await colaboradoraService.actualizarColaboradora(creada.id, {
+      presentacion: 'Backend con Node',
+      cuentaGithub: null,
+      mediosDeContacto: [{ tipo: 'WHATSAPP', valor: '+5491100000000' }],
+      pronombres: [{ pronombre: 'OTRO', otroPronombre: 'elle' }],
+      habilidadIds: [react.id],
+    });
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.presentacion).toBe('Backend con Node');
+    expect(guardada.cuentaGithub).toBeNull();
+    expect(guardada.nickname).toBe('superDev123');
+    expect(guardada.mediosDeContacto).toEqual([
+      expect.objectContaining({ tipo: 'WHATSAPP', valor: '+5491100000000' }),
+    ]);
+    expect(guardada.pronombres).toEqual([
+      expect.objectContaining({ pronombre: 'OTRO', otroPronombre: 'elle' }),
+    ]);
+    expect(guardada.habilidades.map((h) => h.id)).toEqual([react.id]);
+  });
+
+  test('una lista vacía vacía la lista guardada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await colaboradoraService.actualizarColaboradora(creada.id, { mediosDeContacto: [] });
+
+    expect((await colaboradoraService.obtenerColaboradora(creada.id)).mediosDeContacto).toEqual([]);
+  });
+
+  test('borrar el nickname sin nombre completo falla y no cambia nada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await expect(
+      colaboradoraService.actualizarColaboradora(creada.id, { nickname: null, presentacion: 'x' })
+    ).rejects.toThrow(SinIdentificacionError);
+
+    const guardada = await colaboradoraService.obtenerColaboradora(creada.id);
+    expect(guardada.nickname).toBe('superDev123');
+    expect(guardada.presentacion).toBeNull();
+  });
+
+  test('habilidades inexistentes fallan con DatosInvalidosError y no cambian nada', async () => {
+    const creada = await colaboradoraService.crearColaboradora(datosColaboradora());
+
+    await expect(
+      colaboradoraService.actualizarColaboradora(creada.id, { habilidadIds: [ID_INEXISTENTE] })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    expect((await colaboradoraService.obtenerColaboradora(creada.id)).habilidades).toEqual([]);
   });
 });

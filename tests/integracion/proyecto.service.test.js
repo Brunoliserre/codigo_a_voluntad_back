@@ -8,6 +8,7 @@ import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { ReferenciaInexistenteError } from '../../src/errors/ReferenciaInexistenteError.js';
 import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoError.js';
+import { FechaDeCierreVencidaError } from '../../src/errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../../src/errors/CupoMenorQueAceptadasError.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
@@ -121,6 +122,266 @@ describe('finalizarProyecto', () => {
   });
 });
 
+describe('actualizarProyecto', () => {
+  test('persiste solo los campos enviados', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceSistema: 'https://comedor.org' })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Sitio del comedor' });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.titulo).toBe('Sitio del comedor');
+    expect(proyecto.descripcion).toBe('Necesitamos una web para difundir la causa');
+    expect(proyecto.enlaceSistema).toBe('https://comedor.org');
+    expect(proyecto.estaFinalizado()).toBe(false);
+  });
+
+  test('un enlace en null se borra', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceCodigoFuente: 'https://github.com/comedor/web' })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, { enlaceCodigoFuente: null });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).enlaceCodigoFuente).toBeNull();
+  });
+
+  test('con estado FINALIZADO finaliza el proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    const proyecto = await proyectoService.actualizarProyecto(creado.id, {
+      estado: Estado.FINALIZADO,
+    });
+
+    expect(proyecto.estaFinalizado()).toBe(true);
+    expect((await proyectoService.obtenerProyecto(creado.id)).estaFinalizado()).toBe(true);
+  });
+
+  test('puede editar y finalizar en el mismo pedido', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await proyectoService.actualizarProyecto(creado.id, {
+      descripcion: 'Quedó terminado',
+      estado: Estado.FINALIZADO,
+    });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.descripcion).toBe('Quedó terminado');
+    expect(proyecto.estaFinalizado()).toBe(true);
+  });
+
+  test.each([
+    ['editar el título', { titulo: 'Otro' }],
+    ['borrar un enlace', { enlaceSistema: null }],
+    ['volver a finalizarlo', { estado: Estado.FINALIZADO }],
+  ])('un proyecto finalizado no permite %s y no cambia nada', async (_caso, cambios) => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ enlaceSistema: 'https://comedor.org' })
+    );
+    await proyectoService.finalizarProyecto(creado.id);
+
+    await expect(proyectoService.actualizarProyecto(creado.id, cambios)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.titulo).toBe('Sitio web institucional');
+    expect(proyecto.enlaceSistema).toBe('https://comedor.org');
+  });
+
+  test('lanza NotFoundError si el proyecto no existe', async () => {
+    await expect(
+      proyectoService.actualizarProyecto(ID_INEXISTENTE, { titulo: 'Otro' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('actualizarProyecto: convocatoria', () => {
+  const FUTURA = new Date('2099-12-31T23:59:59Z');
+  const PASADA = new Date('2020-01-01T00:00:00Z');
+
+  test('cerrar la convocatoria se persiste y deja de aceptar postulaciones', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await proyectoService.actualizarProyecto(creado.id, { busquedaAbierta: false });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.aceptaPostulaciones()).toBe(false);
+  });
+
+  test('reabrir conserva la fecha guardada', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ busquedaAbierta: false, busquedaHasta: FUTURA })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, { busquedaAbierta: true });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toEqual(FUTURA);
+  });
+
+  test('reabrir una vencida con busquedaHasta en null la deja sin fecha', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ busquedaAbierta: false, busquedaHasta: PASADA })
+    );
+
+    await proyectoService.actualizarProyecto(creado.id, {
+      busquedaAbierta: true,
+      busquedaHasta: null,
+    });
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.busquedaHasta).toBeNull();
+    expect(proyecto.aceptaPostulaciones()).toBe(true);
+  });
+
+  test.each([
+    ['mandar una fecha pasada', { busquedaAbierta: true }, { busquedaHasta: PASADA }],
+    [
+      'reabrir con la fecha guardada vencida',
+      { busquedaAbierta: false, busquedaHasta: PASADA },
+      { busquedaAbierta: true },
+    ],
+  ])('%s falla con FechaDeCierreVencidaError y no cambia nada', async (_caso, inicial, cambios) => {
+    const creado = await proyectoService.crearProyecto(datosProyecto(inicial));
+
+    await expect(
+      proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro', ...cambios })
+    ).rejects.toThrow(FechaDeCierreVencidaError);
+
+    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    expect(proyecto.titulo).toBe('Sitio web institucional');
+    expect(proyecto.busquedaAbierta).toBe(inicial.busquedaAbierta);
+  });
+
+  test('una fecha pasada con la convocatoria cerrada se acepta', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    await proyectoService.actualizarProyecto(creado.id, {
+      busquedaAbierta: false,
+      busquedaHasta: PASADA,
+    });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).busquedaHasta).toEqual(PASADA);
+  });
+
+  test('un proyecto con la convocatoria vencida igual puede cambiar el título', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto({ busquedaHasta: PASADA }));
+
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro título' });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).titulo).toBe('Otro título');
+  });
+});
+
+describe('listarProyectos con aceptaPostulaciones', () => {
+  const FUTURA = new Date('2099-12-31T23:59:59Z');
+  const PASADA = new Date('2020-01-01T00:00:00Z');
+
+  // Uno de cada caso: solo los dos primeros reciben postulaciones hoy
+  beforeEach(async () => {
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Abierto sin fecha' }));
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Abierto en fecha', busquedaHasta: FUTURA })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Vencido', busquedaHasta: PASADA })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Cerrado', busquedaAbierta: false })
+    );
+    const finalizado = await proyectoService.crearProyecto(datosProyecto({ titulo: 'Finalizado' }));
+    await proyectoService.finalizarProyecto(finalizado.id);
+  });
+
+  const titulos = (pagina) => pagina.resultados.map((p) => p.titulo).sort();
+
+  test('true devuelve los que hoy reciben postulaciones, con el total', async () => {
+    const pagina = await proyectoService.listarProyectos({ aceptaPostulaciones: true });
+
+    expect(titulos(pagina)).toEqual(['Abierto en fecha', 'Abierto sin fecha']);
+    expect(pagina.total).toBe(2);
+    pagina.resultados.forEach((p) => expect(p.aceptaPostulaciones()).toBe(true));
+  });
+
+  test('false devuelve el resto', async () => {
+    const pagina = await proyectoService.listarProyectos({ aceptaPostulaciones: false });
+
+    expect(titulos(pagina)).toEqual(['Cerrado', 'Finalizado', 'Vencido']);
+    expect(pagina.total).toBe(3);
+  });
+
+  test('se combina con el estado', async () => {
+    const pagina = await proyectoService.listarProyectos({
+      estado: Estado.FINALIZADO,
+      aceptaPostulaciones: true,
+    });
+
+    expect(pagina).toMatchObject({ resultados: [], total: 0 });
+  });
+
+  test('se combina con el colectivo y la paginación', async () => {
+    const pagina = await proyectoService.listarProyectosDeColectivo(colectivo.id, {
+      aceptaPostulaciones: true,
+      limite: 1,
+    });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(2);
+  });
+});
+
+describe('listarProyectos con q', () => {
+  beforeEach(async () => {
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Sitio web institucional' }));
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Turnos', descripcion: 'Agenda para el comedor de Córdoba' })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({ titulo: 'Taller de C++', descripcion: 'Clases para chicos' })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({
+        titulo: 'Inventario',
+        descripcion: 'Planilla para el stock',
+        busquedaAbierta: false,
+      })
+    );
+  });
+
+  const titulos = (pagina) => pagina.resultados.map((p) => p.titulo).sort();
+
+  test.each([
+    ['en el título', 'web', ['Sitio web institucional']],
+    ['en la descripción', 'comedor', ['Turnos']],
+    ['sin distinguir mayúsculas', 'INVENTARIO', ['Inventario']],
+    ['sin distinguir acentos', 'cordoba', ['Turnos']],
+    ['con mayúsculas y acentos', 'CÓRDOBA', ['Turnos']],
+    ['con caracteres especiales, literal', 'c++', ['Taller de C++']],
+    ['sin coincidencias', 'huerta', []],
+  ])('busca %s', async (_caso, q, esperados) => {
+    expect(titulos(await proyectoService.listarProyectos({ q }))).toEqual(esperados);
+  });
+
+  // "para" está en las cuatro descripciones; Inventario tiene la convocatoria cerrada
+  test('se combina con los demás filtros y el total cuenta solo los que coinciden', async () => {
+    const pagina = await proyectoService.listarProyectos({ q: 'para', aceptaPostulaciones: true });
+
+    expect(titulos(pagina)).toEqual(['Sitio web institucional', 'Taller de C++', 'Turnos']);
+    expect(pagina.total).toBe(3);
+  });
+
+  test('pagina los resultados', async () => {
+    const pagina = await proyectoService.listarProyectos({ q: 'para', limite: 1 });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(4);
+  });
+});
+
 describe('obtenerProyecto', () => {
   test('devuelve el proyecto creado', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
@@ -216,6 +477,56 @@ describe('listarProyectos', () => {
       expect(activos.resultados).toHaveLength(1);
       expect(activos.total).toBe(2);
     });
+  });
+});
+
+describe('listarProyectosDeColectivo', () => {
+  const otroColectivo = () =>
+    colectivoService.crearColectivo({
+      nombre: 'Comedor Alegre',
+      descripcion: 'Comidas para el barrio',
+      tipoColectivo: 'ONG',
+    });
+
+  test('devuelve y cuenta solo los proyectos del colectivo', async () => {
+    const otro = await otroColectivo();
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Propio 1' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Propio 2' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Ajeno', colectivoId: otro.id }));
+
+    const { resultados, total } = await proyectoService.listarProyectosDeColectivo(colectivo.id);
+
+    expect(resultados.map((p) => p.titulo).sort()).toEqual(['Propio 1', 'Propio 2']);
+    expect(total).toBe(2);
+  });
+
+  test('combina el colectivo con los demás filtros y la paginación', async () => {
+    const finalizado = await proyectoService.crearProyecto(datosProyecto({ titulo: 'Viejo' }));
+    await proyectoService.finalizarProyecto(finalizado.id);
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Activo 1' }));
+    await proyectoService.crearProyecto(datosProyecto({ titulo: 'Activo 2' }));
+
+    const pagina = await proyectoService.listarProyectosDeColectivo(colectivo.id, {
+      estado: Estado.ACTIVO,
+      limite: 1,
+    });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(2);
+  });
+
+  test('un colectivo sin proyectos devuelve la página vacía', async () => {
+    const otro = await otroColectivo();
+
+    const pagina = await proyectoService.listarProyectosDeColectivo(otro.id);
+
+    expect(pagina).toMatchObject({ resultados: [], total: 0 });
+  });
+
+  test('lanza NotFoundError si el colectivo no existe', async () => {
+    await expect(proyectoService.listarProyectosDeColectivo(ID_INEXISTENTE)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });
 

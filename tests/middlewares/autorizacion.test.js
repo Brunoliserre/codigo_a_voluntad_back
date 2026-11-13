@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@
 import { ZodError } from 'zod';
 import {
   esDuenoDelProyecto,
+  esElColectivo,
   esLaColaboradora,
   requiereRol,
   requiereSesion,
@@ -80,6 +81,29 @@ describe('esLaColaboradora', () => {
   test('la misma colaboradora deja pasar', () => {
     const next = jest.fn();
     esLaColaboradora({ params: { id: OTRO_ID }, usuario: usuarioColaboradora(OTRO_ID) }, {}, next);
+    expect(next).toHaveBeenCalledWith();
+  });
+});
+
+describe('esElColectivo', () => {
+  test('sin usuario responde 401', () => {
+    const req = { params: { id: OTRO_ID } };
+    expect(() => esElColectivo(req, {}, jest.fn())).toThrow(NoAutenticadoError);
+  });
+
+  test('otro colectivo responde 403', () => {
+    const req = { params: { id: OTRO_ID }, usuario: usuarioColectivo(ID_INEXISTENTE) };
+    expect(() => esElColectivo(req, {}, jest.fn())).toThrow(SinPermisoError);
+  });
+
+  test('una colaboradora responde 403', () => {
+    const req = { params: { id: OTRO_ID }, usuario: usuarioColaboradora(OTRO_ID) };
+    expect(() => esElColectivo(req, {}, jest.fn())).toThrow(SinPermisoError);
+  });
+
+  test('el mismo colectivo deja pasar', () => {
+    const next = jest.fn();
+    esElColectivo({ params: { id: OTRO_ID }, usuario: usuarioColectivo(OTRO_ID) }, {}, next);
     expect(next).toHaveBeenCalledWith();
   });
 });

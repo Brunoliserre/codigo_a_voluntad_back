@@ -26,11 +26,13 @@ describe('Logro', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const logro = nuevoLogro();
 
-      expect(logro.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(logro.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((nuevoLogro()).id).not.toBe((nuevoLogro()).id);
+      expect(nuevoLogro().id).not.toBe(nuevoLogro().id);
     });
   });
 

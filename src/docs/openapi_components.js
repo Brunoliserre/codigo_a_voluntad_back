@@ -22,6 +22,18 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/id'
+ *     q:
+ *       name: q
+ *       in: query
+ *       description: Texto a buscar, sin distinguir mayúsculas ni acentos y en cualquier parte del
+ *         campo. En proyectos busca en el título y la descripción; en colaboradoras, en el nickname,
+ *         el nombre, el apellido y la presentación; en colectivos, en el nombre. Entre 1 y 100
+ *         caracteres.
+ *       schema:
+ *         type: string
+ *         minLength: 1
+ *         maxLength: 100
+ *       example: comedor
  *     pagina:
  *       name: pagina
  *       in: query
@@ -90,6 +102,12 @@
  *             $ref: '#/components/schemas/error_respuesta'
  *     ReferenciaInexistente:
  *       description: El body referencia un recurso que no existe
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     ServicioNoDisponible:
+ *       description: El snapshot de Geo todavía no está cargado (la API lo reintenta sola)
  *       content:
  *         application/json:
  *           schema:
@@ -187,6 +205,26 @@
  *           description: >
  *             Id de localidad de la API de Geo Information. Es opcional: sin ella el colectivo
  *             es de alcance nacional. Si la localidad no existe responde 400.
+ *           example: '1401401002'
+ *         tipoColectivo:
+ *           type: string
+ *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
+ *           example: ASOCIACION_BARRIAL
+ *     colectivos_actualizar_body:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         nombre:
+ *           type: string
+ *           example: Comedor Alegre
+ *         descripcion:
+ *           type: string
+ *           example: Comedor infantil y merendero del barrio de Liniers
+ *         localidadId:
+ *           type: string
+ *           nullable: true
+ *           pattern: '^\d+$'
+ *           description: Id de localidad de Geo. Con null se borra la ubicación (alcance nacional).
  *           example: '1401401002'
  *         tipoColectivo:
  *           type: string
@@ -411,14 +449,40 @@
  *           type: string
  *           format: date-time
  *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
- *     proyectos_estado_body:
+ *     proyectos_actualizar_body:
  *       type: object
- *       required: [estado]
+ *       minProperties: 1
  *       properties:
+ *         titulo:
+ *           type: string
+ *           example: Sitio web del comedor
+ *         descripcion:
+ *           type: string
+ *           example: Necesitamos una web para difundir la causa
+ *         enlaceSistema:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
+ *         enlaceCodigoFuente:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
  *         estado:
  *           type: string
- *           description: Es la única transición admitida
+ *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Abre o cierra la convocatoria
+ *           example: false
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha de cierre de la convocatoria; con null queda sin fecha
+ *           example: '2026-12-31T23:59:59Z'
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]
@@ -510,10 +574,47 @@
  *         password:
  *           type: string
  *           example: unaClaveSegura
- *     colaboradoras_preferencias_body:
+ *     colaboradoras_actualizar_body:
  *       type: object
  *       minProperties: 1
+ *       description: >
+ *         Solo se cambian los campos enviados. Los textos con null se borran y las listas se
+ *         reemplazan enteras ([] las vacía). Las reglas del alta se validan sobre el resultado.
  *       properties:
+ *         nickname:
+ *           type: string
+ *           nullable: true
+ *           example: superDev123
+ *         nombre:
+ *           type: string
+ *           nullable: true
+ *           example: Ana
+ *         apellido:
+ *           type: string
+ *           nullable: true
+ *           example: Pérez
+ *         cuentaGithub:
+ *           type: string
+ *           nullable: true
+ *         cuentaGitlab:
+ *           type: string
+ *           nullable: true
+ *         presentacion:
+ *           type: string
+ *           nullable: true
+ *           example: Desarrolladora backend con ganas de ayudar
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *         pronombres:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_pronombres'
+ *         habilidadIds:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/id'
  *         aceptaMensajesInternos:
  *           type: boolean
  *           example: true
@@ -545,6 +646,36 @@
  *           example: desarrollo_web_react
  *         descripcion:
  *           type: string
+ *     provincias_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: '14'
+ *         nombre:
+ *           type: string
+ *           example: Córdoba
+ *     localidades_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: El localidadId que se manda al registrar un colectivo
+ *           example: '1401401002'
+ *         nombre:
+ *           type: string
+ *           example: La Floresta
+ *         municipio:
+ *           type: object
+ *           nullable: true
+ *           description: null si la localidad no pertenece a ningún municipio
+ *           properties:
+ *             id:
+ *               type: string
+ *               example: '140077'
+ *             nombre:
+ *               type: string
+ *               example: Córdoba
  *     colectivos_respuesta:
  *       type: object
  *       properties:
