@@ -128,10 +128,6 @@ export const crearProyecto = async ({
 
 const MAX_INTENTOS_DE_CIERRE = 5;
 
-// Cierra las colaboraciones que siguen en pie (Colaboracion#cerrarPorFinDelProyecto) con la misma
-// guarda que la desanotación: cada una se guarda solo si sigue en el estado en que se leyó. Si alguna
-// cambió en el medio (por ejemplo, una aceptación que ya estaba en curso), se vuelven a leer y se
-// reintenta: las que ya se cerraron dejan de estar activas, así que solo se procesan las que faltan
 const cerrarColaboraciones = async (proyectoId) => {
   for (let intento = 0; intento < MAX_INTENTOS_DE_CIERRE; intento += 1) {
     const activas = (await colaboracionesRepo.findByProyectoId(proyectoId)).filter((c) =>
@@ -148,11 +144,6 @@ const cerrarColaboraciones = async (proyectoId) => {
   throw new ColaboracionModificadaError();
 };
 
-// Primero se guarda el proyecto como FINALIZADO: desde ahí no entran postulaciones ni aceptaciones
-// nuevas. Después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las pendientes,
-// CANCELADAS, así ninguna queda en pie en un proyecto terminado.
-// Si ya estaba finalizado se responde 409, pero antes se cierra lo que haya quedado en pie: así un
-// reintento después de un cierre que no llegó a completarse termina el trabajo
 export const finalizarProyecto = async (id) => {
   const proyecto = await obtenerProyecto(id);
 
