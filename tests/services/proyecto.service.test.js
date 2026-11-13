@@ -10,6 +10,8 @@ jest.unstable_mockModule('../../src/repositories/proyecto.repository.js', () => 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
   existsByPerfil: jest.fn(),
   contarAceptadasPorPerfil: jest.fn(),
+  findByProyectoId: jest.fn(),
+  guardarTransiciones: jest.fn(),
   findParticipacionesDeProyectos: jest.fn(),
 }));
 
@@ -43,6 +45,11 @@ const { PerfilConColaboracionesError } =
 
 const { CupoMenorQueAceptadasError } =
   await import('../../src/errors/CupoMenorQueAceptadasError.js');
+const { ColaboracionModificadaError } =
+  await import('../../src/errors/ColaboracionModificadaError.js');
+const { Colaboracion } = await import('../../src/domain/colaboracion/colaboracion.js');
+const { EstadoColaboracion, OrigenBaja } =
+  await import('../../src/domain/colaboracion/estado-colaboracion.js');
 
 const PROYECTO_ID = '507f1f77-bcf8-46cd-a799-439011000000';
 const PERFIL_ID = '507f191e-810c-4197-a29d-e860ea000000';
@@ -280,6 +287,130 @@ describe('actualizarLogro', () => {
       proyectoService.actualizarLogro(PROYECTO_ID, OTRO_ID, { porcentajeConcrecion: 60 })
     ).rejects.toThrow(NotFoundError);
     expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('finalizarProyecto', () => {
+  const colaboracion = (llevar = () => {}) => {
+    const c = new Colaboracion({
+      proyecto,
+      perfil: proyecto.perfiles[0],
+      colaboradora: { id: 'c' },
+    });
+    llevar(c);
+    return c;
+  };
+  const aceptada = () => colaboracion((c) => c.aceptar());
+  const pendiente = () => colaboracion();
+  const rechazada = () => colaboracion((c) => c.rechazar());
+
+  beforeEach(() => {
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValue(true);
+    colaboracionesRepo.findParticipacionesDeProyectos.mockResolvedValue([]);
+  });
+
+  test('guarda el proyecto finalizado antes de cerrar sus colaboraciones', async () => {
+    await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(proyecto.estado).toBe(Estado.FINALIZADO);
+    const guardado = proyectosRepo.save.mock.invocationCallOrder[0];
+    const leidas = colaboracionesRepo.findByProyectoId.mock.invocationCallOrder[0];
+    expect(guardado).toBeLessThan(leidas);
+  });
+
+  test('finaliza las aceptadas y cancela las pendientes, con bajaPor CIERRE_DEL_PROYECTO', async () => {
+    const laAceptada = aceptada();
+    const laPendiente = pendiente();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([laAceptada, laPendiente]);
+
+    await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledWith([
+      { colaboracion: laAceptada, estadoAnterior: EstadoColaboracion.ACEPTADA },
+      { colaboracion: laPendiente, estadoAnterior: EstadoColaboracion.PENDIENTE },
+    ]);
+    expect(laAceptada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(laPendiente.estado).toBe(EstadoColaboracion.CANCELADA);
+    expect(laAceptada.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+    expect(laPendiente.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+  });
+
+  test('no toca las que ya estaban cerradas', async () => {
+    const laRechazada = rechazada();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([laRechazada]);
+
+    await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledWith([]);
+    expect(laRechazada.estado).toBe(EstadoColaboracion.RECHAZADA);
+  });
+
+  test('si una colaboración cambió en el medio, vuelve a leer y cierra las que faltan', async () => {
+    // Primera lectura: seguía pendiente, pero mientras tanto se aceptó
+    colaboracionesRepo.findByProyectoId
+      .mockResolvedValueOnce([pendiente()])
+      .mockResolvedValueOnce([aceptada()]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledTimes(2);
+    const [[segundoIntento]] = colaboracionesRepo.guardarTransiciones.mock.calls[1];
+    expect(segundoIntento.estadoAnterior).toBe(EstadoColaboracion.ACEPTADA);
+    expect(segundoIntento.colaboracion.estado).toBe(EstadoColaboracion.FINALIZADA);
+  });
+
+  test('si no logra cerrarlas después de varios intentos, falla con ColaboracionModificadaError', async () => {
+    colaboracionesRepo.findByProyectoId.mockImplementation(async () => [pendiente()]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValue(false);
+
+    await expect(proyectoService.finalizarProyecto(PROYECTO_ID)).rejects.toThrow(
+      ColaboracionModificadaError
+    );
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledTimes(5);
+  });
+
+  test('si ya estaba finalizado responde ProyectoFinalizadoError, pero cierra lo que quedó en pie', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+    const quedoEnPie = pendiente();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([quedoEnPie]);
+
+    await expect(proyectoService.finalizarProyecto(PROYECTO_ID)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+    expect(quedoEnPie.estado).toBe(EstadoColaboracion.CANCELADA);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('el PATCH que edita y finaliza a la vez también cierra las colaboraciones', async () => {
+    const laAceptada = aceptada();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([laAceptada]);
+
+    await proyectoService.actualizarProyecto(PROYECTO_ID, {
+      titulo: 'Sistema de turnos v2',
+      estado: Estado.FINALIZADO,
+    });
+
+    expect(proyecto.estado).toBe(Estado.FINALIZADO);
+    expect(laAceptada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(laAceptada.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+  });
+
+  test('una edición que no finaliza no toca las colaboraciones', async () => {
+    await proyectoService.actualizarProyecto(PROYECTO_ID, { titulo: 'Sistema de turnos v2' });
+
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
+  });
+
+  test('editar un proyecto finalizado responde 409 sin tocar las colaboraciones', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+
+    await expect(
+      proyectoService.actualizarProyecto(PROYECTO_ID, { titulo: 'Otro' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
   });
 });
 

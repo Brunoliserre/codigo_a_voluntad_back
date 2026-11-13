@@ -183,6 +183,19 @@ describe('GET /colaboradoras/:id/contacto', () => {
     expect((await verContacto(ana, delColectivo(colectivo))).status).toBe(403);
   });
 
+  test('el colectivo pierde el acceso cuando finaliza el proyecto', async () => {
+    await resolver(await postularse(ana), 'ACEPTADA');
+    expect((await verContacto(ana, delColectivo(colectivo))).status).toBe(200);
+
+    const { status } = await pedir('PATCH', `/proyectos/${proyecto.id}`, {
+      body: { estado: 'FINALIZADO' },
+      usuario: delColectivo(colectivo),
+    });
+
+    expect(status).toBe(200);
+    expect((await verContacto(ana, delColectivo(colectivo))).status).toBe(403);
+  });
+
   test('una postulación rechazada no da acceso', async () => {
     await resolver(await postularse(ana), 'RECHAZADA');
 
@@ -234,6 +247,40 @@ describe('colaboraciones en el proyecto y en la colaboradora', () => {
     });
     expect(porId[deAna.id].fechaInicio).toEqual(expect.any(String));
     expect(porId[deBeto.id]).toMatchObject({ anonima: true, colaboradora: null });
+  });
+
+  test('al finalizar el proyecto, quienes participaban figuran como participación finalizada', async () => {
+    const { deAna, deBeto } = await armarEscenario();
+
+    const { status, cuerpo } = await pedir('PATCH', `/proyectos/${proyecto.id}`, {
+      body: { estado: 'FINALIZADO' },
+      usuario: delColectivo(colectivo),
+    });
+
+    expect(status).toBe(200);
+    const porId = Object.fromEntries(cuerpo.colaboraciones.map((c) => [c.id, c]));
+    expect(Object.keys(porId).sort()).toEqual([deAna.id, deBeto.id].sort());
+    for (const colaboracion of cuerpo.colaboraciones) {
+      expect(colaboracion.estado).toBe('FINALIZADA');
+      expect(colaboracion.fechaFin).toEqual(expect.any(String));
+    }
+  });
+
+  test('al finalizar el proyecto, la pendiente queda cancelada por el cierre', async () => {
+    await armarEscenario();
+    await pedir('PATCH', `/proyectos/${proyecto.id}`, {
+      body: { estado: 'FINALIZADO' },
+      usuario: delColectivo(colectivo),
+    });
+
+    const { status, cuerpo } = await pedir('GET', `/colaboradoras/${carla.id}/postulaciones`, {
+      usuario: deLaColaboradora(carla),
+    });
+
+    expect(status).toBe(200);
+    expect(cuerpo).toEqual([
+      expect.objectContaining({ estado: 'CANCELADA', bajaPor: 'CIERRE_DEL_PROYECTO' }),
+    ]);
   });
 
   test('una postulación pendiente no figura en el proyecto', async () => {

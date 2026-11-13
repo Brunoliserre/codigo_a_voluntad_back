@@ -14,6 +14,7 @@ import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { FechaDeCierreVencidaError } from '../errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
+import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
 
 const perfilDe = (proyecto, perfilId) => {
   const perfil = proyecto.buscarPerfil(perfilId);
@@ -142,30 +143,41 @@ export const crearProyecto = async ({
   return proyectosRepo.save(proyecto);
 };
 
-export const finalizarProyecto = async (id) => {
-  const proyecto = await obtenerProyecto(id);
+const MAX_INTENTOS_DE_CIERRE = 5;
 
-  if (proyecto.estaFinalizado()) {
-    throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
+const cerrarColaboraciones = async (proyectoId) => {
+  for (let intento = 0; intento < MAX_INTENTOS_DE_CIERRE; intento += 1) {
+    const activas = (await colaboracionesRepo.findByProyectoId(proyectoId)).filter((c) =>
+      c.estaActiva()
+    );
+    const fecha = new Date();
+    const cambios = activas.map((colaboracion) => {
+      const estadoAnterior = colaboracion.estado;
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+      return { colaboracion, estadoAnterior };
+    });
+    if (await colaboracionesRepo.guardarTransiciones(cambios)) return;
   }
-
-  proyecto.finalizar();
-  await proyectosRepo.save(proyecto);
-  const [finalizado] = await conColaboraciones([proyecto]);
-  return finalizado;
+  throw new ColaboracionModificadaError();
 };
 
 // El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
 // finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
 // La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
-// venció con el tiempo igual puede cambiar su título
+// venció con el tiempo igual puede cambiar su título.
+// Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
+// nuevas) y después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las
+// pendientes, CANCELADAS. Si se pide finalizar un proyecto que ya lo estaba, antes del 409 se cierra
+// lo que haya quedado en pie: así un reintento termina un cierre que no llegó a completarse
 export const actualizarProyecto = async (
   id,
   { estado, busquedaAbierta, busquedaHasta, ...datos }
 ) => {
   const proyecto = await obtenerProyecto(id);
+  const finaliza = estado === Estado.FINALIZADO;
 
   if (proyecto.estaFinalizado()) {
+    if (finaliza) await cerrarColaboraciones(id);
     throw new ProyectoFinalizadoError(
       id,
       `El proyecto con el id ${id} está finalizado y no se puede modificar`
@@ -179,12 +191,16 @@ export const actualizarProyecto = async (
     if (proyecto.busquedaVencida()) throw new FechaDeCierreVencidaError(id);
   }
 
-  if (estado === Estado.FINALIZADO) proyecto.finalizar();
+  if (finaliza) proyecto.finalizar();
 
   await proyectosRepo.save(proyecto);
+  if (finaliza) await cerrarColaboraciones(id);
   const [actualizado] = await conColaboraciones([proyecto]);
   return actualizado;
 };
+
+// Finalizar sin otros cambios (lo usan la seed y los tests): es el mismo camino que el PATCH
+export const finalizarProyecto = (id) => actualizarProyecto(id, { estado: Estado.FINALIZADO });
 
 // --- Perfiles ---
 

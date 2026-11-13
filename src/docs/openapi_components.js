@@ -957,7 +957,9 @@
  *         bajaPor:
  *           type: string
  *           nullable: true
- *           enum: [COLECTIVO, COLABORADORA]
+ *           enum: [COLECTIVO, COLABORADORA, CIERRE_DEL_PROYECTO]
+ *           description: Quién cerró la colaboración. CIERRE_DEL_PROYECTO cuando se finalizó el
+ *             proyecto, que deja FINALIZADAS las aceptadas y CANCELADAS las pendientes
  *         anonima:
  *           type: boolean
  *         proyecto:

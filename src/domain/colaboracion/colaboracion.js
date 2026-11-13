@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EstadoColaboracion, ESTADOS_DE_PARTICIPACION } from './estado-colaboracion.js';
+import { EstadoColaboracion, ESTADOS_DE_PARTICIPACION, OrigenBaja } from './estado-colaboracion.js';
 import { EstadoColaboracionInvalidoError } from '../../errors/EstadoColaboracionInvalidoError.js';
 
 const exigirPendiente = (colaboracion, accion) => {
@@ -117,5 +117,14 @@ export class Colaboracion {
     this.fechaFin = fecha;
     this.bajaPor = origen;
     this.motivoBaja = motivo;
+  }
+
+  cerrarPorFinDelProyecto(fecha = new Date()) {
+    if (this.estaAceptada()) {
+      this.finalizar({ origen: OrigenBaja.CIERRE_DEL_PROYECTO, fecha });
+      return;
+    }
+    this.cancelar(fecha);
+    this.bajaPor = OrigenBaja.CIERRE_DEL_PROYECTO;
   }
 }

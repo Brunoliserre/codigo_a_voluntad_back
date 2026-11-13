@@ -140,7 +140,10 @@ const router = Router();
  *       y busquedaHasta cambia su fecha de cierre (null la deja sin fecha); cambiar solo la fecha no
  *       abre una convocatoria cerrada. Si la convocatoria queda abierta con una fecha que ya pasó
  *       responde 422. Con estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
- *       pedido que una edición. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
+ *       pedido que una edición. Al finalizarlo, lo que seguía en pie se cierra con bajaPor
+ *       CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan FINALIZADAS, figuran como
+ *       participación y el colectivo pierde el acceso al contacto. Las pendientes quedan
+ *       CANCELADAS. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
  *       colaboraciones.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -183,7 +186,9 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado y no se puede modificar
+ *         description: El proyecto está finalizado y no se puede modificar, o sus colaboraciones
+ *           cambiaron mientras se cerraban (al pedir de nuevo la finalización se cierran las que
+ *           faltan)
  *         content:
  *           application/json:
  *             schema:

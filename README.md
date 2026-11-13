@@ -231,6 +231,10 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
 - `FINALIZADA` es la desanotación y vale para los dos lados (`bajaPor` dice cuál). Sirve sobre una
   aceptada, acepta un `motivo` opcional, libera el cupo, quita el acceso al contacto y cancela las
   otras postulaciones pendientes de la persona en ese proyecto.
+- Finalizar el proyecto (`PATCH /proyectos/:id` con `FINALIZADO`) cierra lo que seguía en pie, con
+  `bajaPor: CIERRE_DEL_PROYECTO`: las aceptadas quedan `FINALIZADA` (siguen figurando como
+  participación y el colectivo pierde el acceso al contacto) y las pendientes, `CANCELADA` (no
+  `RECHAZADA`: nadie las evaluó).
 - El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
   la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
   presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
