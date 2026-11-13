@@ -371,16 +371,15 @@ describe('finalizarProyecto', () => {
     expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledTimes(5);
   });
 
-  test('si ya estaba finalizado responde ProyectoFinalizadoError, pero cierra lo que quedó en pie', async () => {
+  test('si ya estaba finalizado responde ProyectoFinalizadoError sin cambiar nada', async () => {
     proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
-    const quedoEnPie = pendiente();
-    colaboracionesRepo.findByProyectoId.mockResolvedValue([quedoEnPie]);
 
     await expect(proyectoService.finalizarProyecto(PROYECTO_ID)).rejects.toThrow(
       ProyectoFinalizadoError
     );
-    expect(quedoEnPie.estado).toBe(EstadoColaboracion.CANCELADA);
     expect(proyectosRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
   });
 
   test('el PATCH que edita y finaliza a la vez también cierra las colaboraciones', async () => {

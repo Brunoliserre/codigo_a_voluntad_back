@@ -187,8 +187,7 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
  *         description: El proyecto está finalizado y no se puede modificar, o sus colaboraciones
- *           cambiaron mientras se cerraban (al pedir de nuevo la finalización se cierran las que
- *           faltan)
+ *           cambiaron mientras se cerraban
  *         content:
  *           application/json:
  *             schema:

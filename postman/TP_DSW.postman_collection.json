@@ -1069,7 +1069,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
                 ]
               }
             }
@@ -2996,40 +3001,6 @@
           "response": []
         },
         {
-          "name": "Listar los del colectivo logueado",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.test('respuesta paginada', () => pm.expect(json).to.include.all.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));",
-                  "pm.test('todos son del colectivo', () => json.resultados.forEach((p) => pm.expect(p.colectivoId).to.eql(pm.collectionVariables.get('colectivoSesionId'))));",
-                  "pm.test('tiene los de la seed y los creados en esta corrida', () => pm.expect(json.total).to.be.at.least(4));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colectivos",
-                "{{colectivoSesionId}}",
-                "proyectos"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Listar los finalizados del colectivo",
           "event": [
             {
@@ -3110,41 +3081,6 @@
                   "key": "limite",
                   "value": "1"
                 }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Listar los de un colectivo inexistente (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/colectivos/{{idInexistente}}/proyectos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "colectivos",
-                "{{idInexistente}}",
-                "proyectos"
               ]
             }
           },

@@ -637,19 +637,18 @@ describe('al finalizar el proyecto', () => {
     });
   });
 
-  test('un reintento sobre un proyecto ya finalizado cierra lo que haya quedado en pie', async () => {
+  test('volver a finalizar responde 409 sin tocar las colaboraciones', async () => {
     await proyectoService.finalizarProyecto(proyecto.id);
-    // Una postulación que entró justo mientras se cerraba el proyecto
-    const quedoEnPie = new Colaboracion({ proyecto, perfil, colaboradora });
-    await colaboracionesRepo.save(quedoEnPie);
+    // Una que quedó en pie: el 409 es un error y no cambia el estado de nada
+    const enPie = new Colaboracion({ proyecto, perfil, colaboradora });
+    await colaboracionesRepo.save(enPie);
 
     await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
       ProyectoFinalizadoError
     );
 
-    expect(await colaboracionService.obtenerColaboracion(quedoEnPie.id)).toMatchObject({
-      estado: EstadoColaboracion.CANCELADA,
-      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
-    });
+    expect((await colaboracionService.obtenerColaboracion(enPie.id)).estado).toBe(
+      EstadoColaboracion.PENDIENTE
+    );
   });
 });

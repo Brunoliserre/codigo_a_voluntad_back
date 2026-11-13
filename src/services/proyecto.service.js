@@ -167,8 +167,7 @@ const cerrarColaboraciones = async (proyectoId) => {
 // venció con el tiempo igual puede cambiar su título.
 // Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
 // nuevas) y después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las
-// pendientes, CANCELADAS. Si se pide finalizar un proyecto que ya lo estaba, antes del 409 se cierra
-// lo que haya quedado en pie: así un reintento termina un cierre que no llegó a completarse
+// pendientes, CANCELADAS
 export const actualizarProyecto = async (
   id,
   { estado, busquedaAbierta, busquedaHasta, ...datos }
@@ -177,7 +176,6 @@ export const actualizarProyecto = async (
   const finaliza = estado === Estado.FINALIZADO;
 
   if (proyecto.estaFinalizado()) {
-    if (finaliza) await cerrarColaboraciones(id);
     throw new ProyectoFinalizadoError(
       id,
       `El proyecto con el id ${id} está finalizado y no se puede modificar`
