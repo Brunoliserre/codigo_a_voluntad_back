@@ -6088,6 +6088,51 @@
               "response": []
             },
             {
+              "name": "Volver a postularse al proyecto del que la dieron de baja (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 409', () => pm.response.to.have.status(409));",
+                      "pm.test('la baja es permanente para todo el proyecto', () => pm.expect(pm.response.json().message).to.include('fue dada de baja'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"perfilId\": {{perfilActivoIdJson}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/postulaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyActivoId}}",
+                    "postulaciones"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Postularse al proyecto que se va a finalizar",
               "event": [
                 {
