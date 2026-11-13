@@ -104,6 +104,23 @@ La seed crea una cuenta por cada perfil, todas con la contraseña `demo1234`:
 | COLABORADORA | `devanonima@mail.com`         | devAnonima: acepta mensajes y notificaciones |
 | COLABORADORA | `ana.perez@mail.com`          | Ana Pérez: no acepta mensajes                |
 | COLABORADORA | `solointerna@mail.com`        | devSoloInterna: solo mensajes internos       |
+| COLABORADORA | `lucia.gomez@mail.com`        | Lucía Gómez: React y Node                    |
+| COLABORADORA | `martin.ruiz@mail.com`        | Martín Ruiz: Python y React                  |
+
+También deja postulaciones y colaboraciones en todos los estados, creadas con las mismas reglas que
+la API:
+
+| Proyecto (colectivo)                           | Perfil              | Colaboradora     | Estado                         |
+| ---------------------------------------------- | ------------------- | ---------------- | ------------------------------ |
+| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | devAnonima       | ACEPTADA, anónima              |
+| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | Lucía Gómez      | PENDIENTE                      |
+| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | Martín Ruiz      | RECHAZADA                      |
+| Sistema de gestión de donaciones (Almas)       | Tester              | devSoloInterna   | ACEPTADA                       |
+| Sistema de gestión de donaciones (Almas)       | Tester              | Lucía Gómez      | FINALIZADA (se dio de baja)    |
+| Sistema de gestión de donaciones (Almas)       | Analista de datos   | Ana Pérez        | PENDIENTE                      |
+| Sistema de gestión de donaciones (Almas)       | Analista de datos   | Martín Ruiz      | CANCELADA                      |
+
+El proyecto finalizado (App de inscripciones) no tiene colaboraciones.
 
 Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
 con ellas.

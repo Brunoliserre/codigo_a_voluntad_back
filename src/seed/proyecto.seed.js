@@ -12,6 +12,9 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
         modalidades: ['GRATUITA'],
         habilidadesRequeridasIds: [react.id],
         habilidadesOpcionalesIds: [node.id],
+        // Con cupo, para que se vea un perfil con lugares limitados (la seed de colaboraciones
+        // ocupa uno y deja una postulación pendiente para el otro)
+        cupo: 2,
       },
     ],
   });
