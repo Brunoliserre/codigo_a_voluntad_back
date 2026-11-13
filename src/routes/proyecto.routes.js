@@ -128,8 +128,10 @@ const router = Router();
  *     - Proyectos
  *     summary: Finaliza un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Es la única actualización
- *       admitida. Una vez finalizado, no se pueden anotar nuevas
- *       personas colaboradoras.
+ *       admitida. Una vez finalizado, no se pueden anotar nuevas personas colaboradoras, y lo que
+ *       seguía en pie se cierra con bajaPor CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan
+ *       FINALIZADAS, figuran como participación y el colectivo pierde el acceso al contacto. Las
+ *       pendientes quedan CANCELADAS.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -161,7 +163,8 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto ya estaba finalizado
+ *         description: El proyecto ya estaba finalizado, o sus colaboraciones cambiaron mientras se
+ *           cerraban (al reintentar se cierran las que faltan)
  *         content:
  *           application/json:
  *             schema:

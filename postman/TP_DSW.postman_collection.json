@@ -3992,6 +3992,532 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Finalizar un proyecto con colaboraciones",
+          "item": [
+            {
+              "name": "Crear un proyecto para finalizar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 201', () => pm.response.to.have.status(201));",
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('proyParaFinalizarId', json.id);",
+                      "pm.collectionVariables.set('perfilParaFinalizarIdJson', JSON.stringify(json.perfiles[0].id));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"App de turnos del comedor\",\n  \"descripcion\": \"Para organizar los turnos de cocina\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n      \"modalidades\": [\"GRATUITA\"],\n      \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Login como la colaboradora que se postula",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"postula-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Postularse al proyecto que se va a finalizar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('postulacionAlCierreAceptadaId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}/postulaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}",
+                    "postulaciones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"perfilId\": {{perfilParaFinalizarIdJson}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Login como la colaboradora anónima",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"anonima-{{runId}}@demo.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Postularse y quedar pendiente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('postulacionAlCierrePendienteId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}/postulaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}",
+                    "postulaciones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"perfilId\": {{perfilParaFinalizarIdJson}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Login como colectivo (Comedor Alegre) para finalizar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Aceptar la primera postulación",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "pm.test('queda ACEPTADA', () => pm.expect(pm.response.json().estado).to.eql('ACEPTADA'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}/postulaciones/{{postulacionAlCierreAceptadaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}",
+                    "postulaciones",
+                    "{{postulacionAlCierreAceptadaId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estado\": \"ACEPTADA\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ver el contacto antes de finalizar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "colaboradoras",
+                    "{{colabPostulaId}}",
+                    "contacto"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Finalizar el proyecto con colaboraciones",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('queda finalizado', () => pm.expect(json.estado).to.eql('FINALIZADO'));",
+                      "pm.test('la aceptada figura como participación finalizada', () => {",
+                      "  const aceptada = json.colaboraciones.find((c) => c.id === pm.collectionVariables.get('postulacionAlCierreAceptadaId'));",
+                      "  pm.expect(aceptada, 'aceptada').to.exist;",
+                      "  pm.expect(aceptada.estado).to.eql('FINALIZADA');",
+                      "  pm.expect(aceptada.fechaFin).to.be.a('string');",
+                      "});",
+                      "pm.test('no queda ninguna aceptada en pie', () => json.colaboraciones.forEach((c) => pm.expect(c.estado).to.not.eql('ACEPTADA')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estado\": \"FINALIZADO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ver el contacto después de finalizar (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 403', () => pm.response.to.have.status(403));",
+                      "pm.test('formato de error', () => {",
+                      "  const json = pm.response.json();",
+                      "  pm.expect(json.status).to.eql('fail');",
+                      "  pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/colaboradoras/{{colabPostulaId}}/contacto",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "colaboradoras",
+                    "{{colabPostulaId}}",
+                    "contacto"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ver las postulaciones cerradas por el fin del proyecto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "const porId = Object.fromEntries(pm.response.json().map((p) => [p.id, p]));",
+                      "const aceptada = porId[pm.collectionVariables.get('postulacionAlCierreAceptadaId')];",
+                      "const pendiente = porId[pm.collectionVariables.get('postulacionAlCierrePendienteId')];",
+                      "pm.test('la aceptada queda FINALIZADA por el cierre', () => {",
+                      "  pm.expect(aceptada.estado).to.eql('FINALIZADA');",
+                      "  pm.expect(aceptada.bajaPor).to.eql('CIERRE_DEL_PROYECTO');",
+                      "});",
+                      "pm.test('la pendiente queda CANCELADA (no RECHAZADA) por el cierre', () => {",
+                      "  pm.expect(pendiente.estado).to.eql('CANCELADA');",
+                      "  pm.expect(pendiente.bajaPor).to.eql('CIERRE_DEL_PROYECTO');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}/postulaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}",
+                    "postulaciones"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Aceptar una postulación de un proyecto finalizado (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 409', () => pm.response.to.have.status(409));",
+                      "pm.test('formato de error', () => {",
+                      "  const json = pm.response.json();",
+                      "  pm.expect(json.status).to.eql('fail');",
+                      "  pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/proyectos/{{proyParaFinalizarId}}/postulaciones/{{postulacionAlCierrePendienteId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "proyectos",
+                    "{{proyParaFinalizarId}}",
+                    "postulaciones",
+                    "{{postulacionAlCierrePendienteId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estado\": \"ACEPTADA\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ],
       "description": "Una colaboración nace como postulación: la colaboradora se postula y el colectivo la acepta. Recién ahí el colectivo ve su contacto (GET /colaboradoras/:id/contacto), y lo pierde con la baja. POST /colaboraciones ya no existe."
@@ -6055,6 +6581,22 @@
     },
     {
       "key": "postulacionAnonimaId",
+      "value": ""
+    },
+    {
+      "key": "proyParaFinalizarId",
+      "value": ""
+    },
+    {
+      "key": "perfilParaFinalizarIdJson",
+      "value": ""
+    },
+    {
+      "key": "postulacionAlCierreAceptadaId",
+      "value": ""
+    },
+    {
+      "key": "postulacionAlCierrePendienteId",
       "value": ""
     }
   ]

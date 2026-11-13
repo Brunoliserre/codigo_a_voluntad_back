@@ -14,7 +14,11 @@ import { CupoCompletoError } from '../../src/errors/CupoCompletoError.js';
 import { ColaboracionModificadaError } from '../../src/errors/ColaboracionModificadaError.js';
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
 import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
-import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
+import { SinPermisoError } from '../../src/errors/SinPermisoError.js';
+import {
+  EstadoColaboracion,
+  OrigenBaja,
+} from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { Colaboracion } from '../../src/domain/colaboracion/colaboracion.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
@@ -519,5 +523,92 @@ describe('listarColaboraciones', () => {
     const colaboraciones = await colaboracionService.listarColaboraciones();
 
     expect(colaboraciones.map((c) => c.id)).toEqual([creada.id]);
+  });
+});
+
+describe('al finalizar el proyecto', () => {
+  const postularA = (colaboradoraId) =>
+    colaboracionService.postular({ proyectoId: proyecto.id, perfilId: perfil.id, colaboradoraId });
+
+  const otraConReact = () =>
+    colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+
+  const elColectivo = () => ({ rol: 'COLECTIVO', colectivoId: proyecto.colectivoId });
+
+  test('las aceptadas quedan FINALIZADAS y las pendientes CANCELADAS, por cierre del proyecto', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+    const pendiente = await postularA((await otraConReact()).id);
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    const cerradaAceptada = await colaboracionService.obtenerColaboracion(aceptada.id);
+    const cerradaPendiente = await colaboracionService.obtenerColaboracion(pendiente.id);
+    expect(cerradaAceptada).toMatchObject({
+      estado: EstadoColaboracion.FINALIZADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect(cerradaAceptada.fechaFin).toBeInstanceOf(Date);
+    expect(cerradaPendiente).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+  });
+
+  test('el colectivo pierde el acceso al contacto', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, elColectivo())
+    ).resolves.toBeDefined();
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, elColectivo())
+    ).rejects.toThrow(SinPermisoError);
+  });
+
+  test('la participación sigue figurando en el proyecto, ya finalizada', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+
+    const finalizado = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(finalizado.colaboraciones.map((c) => [c.id, c.estado])).toEqual([
+      [aceptada.id, EstadoColaboracion.FINALIZADA],
+    ]);
+  });
+
+  test('las que ya estaban cerradas no cambian', async () => {
+    const rechazada = await postularA(colaboradora.id);
+    await colaboracionService.rechazar(rechazada.id);
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(await colaboracionService.obtenerColaboracion(rechazada.id)).toMatchObject({
+      estado: EstadoColaboracion.RECHAZADA,
+      bajaPor: null,
+    });
+  });
+
+  test('un reintento sobre un proyecto ya finalizado cierra lo que haya quedado en pie', async () => {
+    await proyectoService.finalizarProyecto(proyecto.id);
+    // Una postulación que entró justo mientras se cerraba el proyecto
+    const quedoEnPie = new Colaboracion({ proyecto, perfil, colaboradora });
+    await colaboracionesRepo.save(quedoEnPie);
+
+    await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
+      ProyectoFinalizadoError
+    );
+
+    expect(await colaboracionService.obtenerColaboracion(quedoEnPie.id)).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
   });
 });

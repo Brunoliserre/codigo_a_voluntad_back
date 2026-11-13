@@ -244,6 +244,60 @@ describe('Colaboracion', () => {
     });
   });
 
+  describe('cierre por fin del proyecto', () => {
+    const fecha = new Date('2026-11-13T12:00:00.000Z');
+
+    test('una aceptada queda FINALIZADA, con la fecha y bajaPor CIERRE_DEL_PROYECTO', () => {
+      const colaboracion = nuevaColaboracion();
+      colaboracion.aceptar();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.FINALIZADA);
+      expect(colaboracion.fechaFin).toBe(fecha);
+      expect(colaboracion.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+      expect(colaboracion.motivoBaja).toBeNull();
+    });
+
+    test('la aceptada cerrada sigue figurando como participación', () => {
+      const colaboracion = nuevaColaboracion();
+      colaboracion.aceptar();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.esParticipacion()).toBe(true);
+    });
+
+    test('una pendiente queda CANCELADA (no RECHAZADA) y dice que la cerró el proyecto', () => {
+      const colaboracion = nuevaColaboracion();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.CANCELADA);
+      expect(colaboracion.fechaFin).toBe(fecha);
+      expect(colaboracion.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+    });
+
+    test.each([
+      ['rechazada', (c) => c.rechazar()],
+      ['cancelada', (c) => c.cancelar()],
+      [
+        'finalizada',
+        (c) => {
+          c.aceptar();
+          c.finalizar({ origen: OrigenBaja.COLABORADORA });
+        },
+      ],
+    ])('una %s ya cerrada no se puede volver a cerrar', (_estado, llevar) => {
+      const colaboracion = nuevaColaboracion();
+      llevar(colaboracion);
+
+      expect(() => colaboracion.cerrarPorFinDelProyecto(fecha)).toThrow(
+        EstadoColaboracionInvalidoError
+      );
+    });
+  });
+
   describe('acceso al contacto según el colectivo', () => {
     const delColectivo = (colectivoId) =>
       new Colaboracion({ proyecto: { ...proyecto, colectivoId }, perfil, colaboradora });
@@ -318,11 +372,13 @@ describe('Colaboracion', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const colaboracion = nuevaColaboracion();
 
-      expect(colaboracion.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(colaboracion.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((nuevaColaboracion()).id).not.toBe((nuevaColaboracion()).id);
+      expect(nuevaColaboracion().id).not.toBe(nuevaColaboracion().id);
     });
   });
 });

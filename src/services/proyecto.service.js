@@ -12,6 +12,7 @@ import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
+import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
 
 const perfilDe = (proyecto, perfilId) => {
   const perfil = proyecto.buscarPerfil(perfilId);
@@ -125,15 +126,44 @@ export const crearProyecto = async ({
   return proyectosRepo.save(proyecto);
 };
 
+const MAX_INTENTOS_DE_CIERRE = 5;
+
+// Cierra las colaboraciones que siguen en pie (Colaboracion#cerrarPorFinDelProyecto) con la misma
+// guarda que la desanotación: cada una se guarda solo si sigue en el estado en que se leyó. Si alguna
+// cambió en el medio (por ejemplo, una aceptación que ya estaba en curso), se vuelven a leer y se
+// reintenta: las que ya se cerraron dejan de estar activas, así que solo se procesan las que faltan
+const cerrarColaboraciones = async (proyectoId) => {
+  for (let intento = 0; intento < MAX_INTENTOS_DE_CIERRE; intento += 1) {
+    const activas = (await colaboracionesRepo.findByProyectoId(proyectoId)).filter((c) =>
+      c.estaActiva()
+    );
+    const fecha = new Date();
+    const cambios = activas.map((colaboracion) => {
+      const estadoAnterior = colaboracion.estado;
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+      return { colaboracion, estadoAnterior };
+    });
+    if (await colaboracionesRepo.guardarTransiciones(cambios)) return;
+  }
+  throw new ColaboracionModificadaError();
+};
+
+// Primero se guarda el proyecto como FINALIZADO: desde ahí no entran postulaciones ni aceptaciones
+// nuevas. Después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las pendientes,
+// CANCELADAS, así ninguna queda en pie en un proyecto terminado.
+// Si ya estaba finalizado se responde 409, pero antes se cierra lo que haya quedado en pie: así un
+// reintento después de un cierre que no llegó a completarse termina el trabajo
 export const finalizarProyecto = async (id) => {
   const proyecto = await obtenerProyecto(id);
 
   if (proyecto.estaFinalizado()) {
+    await cerrarColaboraciones(id);
     throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
   }
 
   proyecto.finalizar();
   await proyectosRepo.save(proyecto);
+  await cerrarColaboraciones(id);
   const [finalizado] = await conColaboraciones([proyecto]);
   return finalizado;
 };
