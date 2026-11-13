@@ -30,3 +30,12 @@ export const desde = (colaboracion) => ({
 });
 
 export const desdeLista = (colaboraciones) => colaboraciones.map(desde);
+
+export const desdePublica = (colaboracion) => {
+  const publica = desde(colaboracion);
+  delete publica.motivoBaja;
+  delete publica.bajaPor;
+  return publica;
+};
+
+export const desdeListaPublica = (colaboraciones) => colaboraciones.map(desdePublica);

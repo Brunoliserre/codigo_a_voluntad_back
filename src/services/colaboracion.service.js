@@ -15,7 +15,17 @@ import { CupoCompletoError } from '../errors/CupoCompletoError.js';
 import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
 import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
-export const listarColaboraciones = () => colaboracionesRepo.findAll();
+export const listarColaboraciones = () => colaboracionesRepo.findAllParticipaciones();
+
+// Una por id con el mismo criterio: si no es una participación responde 404, igual que si no
+// existiera, para no revelar que hubo una postulación
+export const obtenerColaboracionPublica = async (id) => {
+  const colaboracion = await colaboracionesRepo.findById(id);
+  if (!colaboracion?.esParticipacion()) {
+    throw new NotFoundError(`No existe la colaboración con el id ${id}`);
+  }
+  return colaboracion;
+};
 
 export const obtenerColaboracion = async (id) => {
   const colaboracion = await colaboracionesRepo.findById(id);

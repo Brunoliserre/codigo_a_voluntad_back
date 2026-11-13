@@ -9,13 +9,13 @@ import {
 
 export const listar = async (req, res) => {
   const colaboraciones = await colaboracionService.listarColaboraciones();
-  res.status(200).json(colaboracionDTO.desdeLista(colaboraciones));
+  res.status(200).json(colaboracionDTO.desdeListaPublica(colaboraciones));
 };
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const colaboracion = await colaboracionService.obtenerColaboracion(id);
-  res.status(200).json(colaboracionDTO.desde(colaboracion));
+  const colaboracion = await colaboracionService.obtenerColaboracionPublica(id);
+  res.status(200).json(colaboracionDTO.desdePublica(colaboracion));
 };
 
 // --- Postulaciones ---

@@ -1,7 +1,7 @@
 import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
-  findAll: jest.fn(),
+  findAllParticipaciones: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
   save: jest.fn(),
@@ -663,5 +663,62 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
 
       expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
     });
+  });
+});
+
+describe('colaboraciones públicas', () => {
+  const enEstado = (llevar) => {
+    const colaboracion = new Colaboracion({ proyecto: {}, perfil: {}, colaboradora: {} });
+    llevar(colaboracion);
+    return colaboracion;
+  };
+
+  test('el listado pide solo las participaciones', async () => {
+    const participaciones = [enEstado((c) => c.aceptar())];
+    colaboracionesRepo.findAllParticipaciones.mockResolvedValue(participaciones);
+
+    expect(await colaboracionService.listarColaboraciones()).toBe(participaciones);
+  });
+
+  test.each([
+    ['aceptada', (c) => c.aceptar()],
+    [
+      'finalizada',
+      (c) => {
+        c.aceptar();
+        c.finalizar({ origen: OrigenBaja.COLECTIVO });
+      },
+    ],
+  ])('por id devuelve una %s', async (_estado, llevar) => {
+    const colaboracion = enEstado(llevar);
+    colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+    expect(await colaboracionService.obtenerColaboracionPublica(colaboracion.id)).toBe(
+      colaboracion
+    );
+  });
+
+  test.each([
+    ['pendiente', () => {}],
+    ['rechazada', (c) => c.rechazar()],
+    ['cancelada', (c) => c.cancelar()],
+  ])(
+    'por id, una postulación %s responde NotFoundError, como si no existiera',
+    async (_e, llevar) => {
+      const colaboracion = enEstado(llevar);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(colaboracionService.obtenerColaboracionPublica(colaboracion.id)).rejects.toThrow(
+        NotFoundError
+      );
+    }
+  );
+
+  test('por id, una inexistente responde NotFoundError', async () => {
+    colaboracionesRepo.findById.mockResolvedValue(null);
+
+    await expect(colaboracionService.obtenerColaboracionPublica('x')).rejects.toThrow(
+      NotFoundError
+    );
   });
 });

@@ -245,6 +245,9 @@ rechazadas o canceladas quedan entre la persona y el colectivo.
 - En el **proyecto**, una colaboración anónima figura igual que las demás, con `colaboradora: null`.
 - En el **perfil de la colaboradora**, las anónimas no figuran: ahí dirían justamente quién la hizo.
   Ella las ve todas en `GET /colaboradoras/:id/postulaciones`.
+- `GET /colaboraciones` y `GET /colaboraciones/:id` siguen el mismo criterio: solo participaciones,
+  las anónimas con `colaboradora: null` y sin `motivoBaja` ni `bajaPor`. Una postulación por id
+  responde `404`, igual que una inexistente.
 
 El perfil es público y de los medios de contacto solo muestra el tipo. El valor está en
 `GET /colaboradoras/:id/contacto`, que pide sesión (`401`) y solo responde a:

@@ -47,3 +47,34 @@ describe('colaboracion.dto', () => {
     expect(dto.colaboradora).toBeNull();
   });
 });
+
+describe('colaboracion.dto vista pública', () => {
+  const finalizada = (anonima) => {
+    const colaboracion = crearColaboracion(anonima);
+    colaboracion.aceptar();
+    colaboracion.finalizar({ origen: 'COLECTIVO', motivo: 'No cumplió con lo acordado' });
+    return colaboracion;
+  };
+
+  test('no incluye el motivo ni el origen de la baja', () => {
+    const publica = colaboracionDTO.desdePublica(finalizada(false));
+
+    expect(publica).not.toHaveProperty('motivoBaja');
+    expect(publica).not.toHaveProperty('bajaPor');
+    expect(publica).toMatchObject({
+      estado: 'FINALIZADA',
+      colaboradora: { nombreVisible: 'superDev123' },
+    });
+  });
+
+  test('una anónima sigue sin decir quién la hizo', () => {
+    expect(colaboracionDTO.desdePublica(finalizada(true)).colaboradora).toBeNull();
+  });
+
+  test('la vista completa (la de las partes) sí trae el motivo y el origen', () => {
+    expect(colaboracionDTO.desde(finalizada(false))).toMatchObject({
+      motivoBaja: 'No cumplió con lo acordado',
+      bajaPor: 'COLECTIVO',
+    });
+  });
+});

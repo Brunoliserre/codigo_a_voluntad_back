@@ -513,11 +513,52 @@ describe('listarColaboraciones', () => {
     expect(await colaboracionService.listarColaboraciones()).toEqual([]);
   });
 
-  test('devuelve las colaboraciones creadas', async () => {
+  test('devuelve las colaboraciones aceptadas', async () => {
     const creada = await anotarColaboradora();
 
     const colaboraciones = await colaboracionService.listarColaboraciones();
 
     expect(colaboraciones.map((c) => c.id)).toEqual([creada.id]);
+  });
+
+  test('no incluye postulaciones pendientes ni rechazadas', async () => {
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.rechazar(pendiente.id);
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+
+    expect(await colaboracionService.listarColaboraciones()).toEqual([]);
+  });
+});
+
+describe('obtenerColaboracionPublica', () => {
+  test('devuelve una aceptada', async () => {
+    const creada = await anotarColaboradora();
+
+    expect((await colaboracionService.obtenerColaboracionPublica(creada.id)).id).toBe(creada.id);
+  });
+
+  test('una postulación pendiente responde NotFoundError', async () => {
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await expect(colaboracionService.obtenerColaboracionPublica(pendiente.id)).rejects.toThrow(
+      NotFoundError
+    );
   });
 });

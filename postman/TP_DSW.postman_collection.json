@@ -5676,7 +5676,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colaboraciones = pm.response.json();",
+                  "pm.test('solo participaciones: ni pendientes, ni rechazadas, ni canceladas', () => colaboraciones.forEach((c) => pm.expect(['ACEPTADA', 'FINALIZADA']).to.include(c.estado)));",
+                  "pm.test('no expone el motivo ni el origen de la baja', () => colaboraciones.forEach((c) => {",
+                  "  pm.expect(c).to.not.have.property('motivoBaja');",
+                  "  pm.expect(c).to.not.have.property('bajaPor');",
+                  "}));"
                 ]
               }
             }
@@ -5704,7 +5710,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no expone el motivo ni el origen de la baja', () => {",
+                  "  pm.expect(pm.response.json()).to.not.have.property('motivoBaja');",
+                  "  pm.expect(pm.response.json()).to.not.have.property('bajaPor');",
+                  "});"
                 ]
               }
             }
