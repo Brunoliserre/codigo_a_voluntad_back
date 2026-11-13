@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import * as colectivoController from '../controllers/colectivo.controller.js';
-import * as proyectoController from '../controllers/proyecto.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
-import { requiereRol } from '../middlewares/autorizacion.js';
+import { esElColectivo, requiereRol } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
@@ -13,8 +12,10 @@ const router = Router();
  *   get:
  *     tags:
  *     - Colectivos
- *     summary: Lista todos los colectivos
+ *     summary: Lista los colectivos, opcionalmente filtrados por texto en el nombre
  *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
+ *     parameters:
+ *     - $ref: '#/components/parameters/q'
  *     responses:
  *       200:
  *         description: Listado de colectivos
@@ -88,22 +89,79 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Colectivos
+ *     summary: Actualiza los datos del colectivo
+ *     description: Requiere sesión del colectivo mismo. Solo se cambian los campos enviados. Con
+ *       localidadId en null se borra la ubicación y el colectivo pasa a ser de alcance nacional; si
+ *       la localidad no existe responde 400. La respuesta trae la ubicación con los nombres.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/colectivos_actualizar_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 descripcion: Comedor infantil y merendero del barrio de Liniers
+ *                 localidadId: '1401401002'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Colectivo actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colectivos_respuesta'
+ *       400:
+ *         description: Body vacío, con campos desconocidos o tipos inválidos, o localidad inexistente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colectivos/{id}/proyectos:
  *   get:
  *     tags:
+ *     - Colectivos
  *     - Proyectos
  *     summary: Lista los proyectos de un colectivo
- *     description: Devuelve los proyectos del colectivo paginados con pagina y limite (por
- *       defecto, la primera página de 10, ordenada por id), con el mismo formato que GET
- *       /proyectos. Se pueden filtrar por estado. Es pública, como el resto de las lecturas. Un
- *       colectivo sin proyectos devuelve una página vacía; uno inexistente, 404.
+ *     description: Pública, con los mismos filtros y paginación que GET /proyectos. Es la pantalla
+ *       "mis proyectos" del colectivo logueado (su id sale de GET /auth/yo) y también la página
+ *       pública de un colectivo. Si el colectivo existe pero no tiene proyectos, la página viene
+ *       vacía.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/q'
+ *     - name: habilidades
+ *       in: query
+ *       description: Lista JSON de códigos de habilidad
+ *       schema:
+ *         type: string
+ *       example: '["desarrollo_web_react"]'
  *     - name: estado
  *       in: query
  *       schema:
  *         type: string
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - name: aceptaPostulaciones
+ *       in: query
+ *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
+ *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       schema:
+ *         type: string
+ *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
  *     responses:
@@ -135,9 +193,11 @@ router
   .post(requiereRol(Rol.ADMIN), colectivoController.crear)
   .all(metodoNoPermitido);
 
-router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
-
-// Los proyectos del colectivo: el recurso es el mismo que /proyectos, filtrado por su dueño
-router.route('/:id/proyectos').get(proyectoController.listarDelColectivo).all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(colectivoController.obtener)
+  .patch(esElColectivo, colectivoController.actualizar)
+  .all(metodoNoPermitido);
+router.route('/:id/proyectos').get(colectivoController.listarProyectos).all(metodoNoPermitido);
 
 export default router;

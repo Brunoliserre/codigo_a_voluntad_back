@@ -17,4 +17,7 @@ export const aEntidad = (doc) =>
 
 // El populate por id de dominio no garantiza el orden: se respeta el de los ids guardados
 export const aEntidadesEnOrden = (ids, docs) =>
-  ids.map((id) => docs.find((doc) => doc.id === id)).filter(Boolean).map(aEntidad);
+  ids
+    .map((id) => docs.find((doc) => doc.id === id))
+    .filter(Boolean)
+    .map(aEntidad);

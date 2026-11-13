@@ -11,7 +11,10 @@ import { Compromiso } from '../../src/domain/compromiso/compromiso.js';
 const crearColaboracion = (anonima) =>
   new Colaboracion({
     id: '6ac8368e-b9e0-4b81-a2ef-cc0002000000',
-    proyecto: new Proyecto({ id: '507f1f77-bcf8-46cd-a799-439011000000', titulo: 'Sistema de turnos' }),
+    proyecto: new Proyecto({
+      id: '507f1f77-bcf8-46cd-a799-439011000000',
+      titulo: 'Sistema de turnos',
+    }),
     perfil: new Perfil({
       id: '507f191e-810c-4197-a29d-e860ea000000',
       descripcion: 'Frontend',

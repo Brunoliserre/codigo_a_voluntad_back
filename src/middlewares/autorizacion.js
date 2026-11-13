@@ -47,6 +47,13 @@ export const esLaColaboradora = (req, res, next) => {
   next();
 };
 
+// El colectivo de la URL (/colectivos/:id) es el que tiene la sesión. Como en esLaColaboradora,
+// no se busca el colectivo: el de la sesión siempre existe, y cualquier otro id responde 403
+export const esElColectivo = (req, res, next) => {
+  if (usuarioDe(req).colectivoId !== req.params.id) throw new SinPermisoError();
+  next();
+};
+
 // Todos los parámetros de las rutas de proyecto (:id, :perfilId, :logroId) son ids. Se validan
 // todos acá para que un id mal formado dé 400 aunque el proyecto no exista
 const paramsDeProyectoSchema = z.record(z.string(), idRequerido());

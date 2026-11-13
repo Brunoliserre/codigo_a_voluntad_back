@@ -11,8 +11,8 @@ const conUbicacionCompleta = (colectivo) => {
   return colectivo;
 };
 
-export const listarColectivos = async () =>
-  (await colectivosRepo.findAll()).map(conUbicacionCompleta);
+export const listarColectivos = async ({ q } = {}) =>
+  (await colectivosRepo.findAll({ q })).map(conUbicacionCompleta);
 
 // Sin nombres de ubicación: alcanza para verificar que el colectivo existe
 export const obtenerColectivo = async (id) => {
@@ -29,6 +29,24 @@ export const crearColectivo = async ({ localidadId, nombre, descripcion, tipoCol
 
   const colectivo = new Colectivo({ nombre, descripcion, ubicacion, tipoColectivo });
   return colectivosRepo.save(colectivo);
+};
+
+// Solo cambia lo que viene. localidadId en undefined deja la ubicación como está y en null la
+// borra. Al final se completan los nombres: si la localidad no cambió, de la base vuelven solo ids
+export const actualizarColectivo = async (
+  id,
+  { nombre, descripcion, tipoColectivo, localidadId }
+) => {
+  const colectivo = await obtenerColectivo(id);
+
+  if (nombre !== undefined) colectivo.nombre = nombre;
+  if (descripcion !== undefined) colectivo.descripcion = descripcion;
+  if (tipoColectivo !== undefined) colectivo.tipoColectivo = tipoColectivo;
+  if (localidadId !== undefined) {
+    colectivo.ubicacion = localidadId ? ubicacionesService.resolverUbicacion(localidadId) : null;
+  }
+
+  return conUbicacionCompleta(await colectivosRepo.save(colectivo));
 };
 
 export const guardar = async (colectivo) => colectivosRepo.save(colectivo);

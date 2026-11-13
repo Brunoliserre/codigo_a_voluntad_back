@@ -189,6 +189,17 @@ const CASOS = [
     }),
   ],
   [
+    'PATCH /colectivos/:id',
+    () => ({
+      metodo: 'PATCH',
+      ruta: `/colectivos/${colectivo.id}`,
+      body: { descripcion: 'Merendero' },
+      sinPermiso: delColectivo(otroColectivo),
+      conPermiso: delColectivo(colectivo),
+      esperado: 200,
+    }),
+  ],
+  [
     'PATCH /colaboradoras/:id',
     () => ({
       metodo: 'PATCH',

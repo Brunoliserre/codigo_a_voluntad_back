@@ -48,7 +48,9 @@ describe('crearColectivo', () => {
   test('crea un colectivo con los datos indicados', async () => {
     const colectivo = await colectivoService.crearColectivo(datosColectivo());
 
-    expect(colectivo.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(colectivo.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(colectivo.nombre).toBe('Almas Caritativas');
   });
 
@@ -179,5 +181,99 @@ describe('listarColectivos', () => {
 
     expect(porNombre.Local.ubicacion.localidadNombre).toBe('La Floresta');
     expect(porNombre.Nacional.ubicacion).toBeNull();
+  });
+});
+
+describe('actualizarColectivo', () => {
+  test('cambia solo los campos indicados y los persiste', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+
+    await colectivoService.actualizarColectivo(creado.id, { descripcion: 'Merendero' });
+
+    const guardado = await colectivoService.obtenerColectivo(creado.id);
+    expect(guardado.descripcion).toBe('Merendero');
+    expect(guardado.nombre).toBe('Almas Caritativas');
+    expect(guardado.tipoColectivo).toBe('ONG');
+  });
+
+  test('una localidad nueva se resuelve y vuelve con los nombres', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+
+    const colectivo = await colectivoService.actualizarColectivo(creado.id, {
+      localidadId: LOCALIDAD_ID,
+    });
+
+    expect(ubicacionesService.resolverUbicacion).toHaveBeenCalledWith(LOCALIDAD_ID);
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+  });
+
+  test('sin cambiar la localidad, la respuesta igual trae los nombres', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+    ubicacionesService.resolverUbicacion.mockClear();
+
+    const colectivo = await colectivoService.actualizarColectivo(creado.id, { nombre: 'Otro' });
+
+    expect(ubicacionesService.resolverUbicacion).not.toHaveBeenCalled();
+    expect(colectivo.ubicacion.localidadNombre).toBe('La Floresta');
+  });
+
+  test('localidadId en null borra la ubicación', async () => {
+    const creado = await colectivoService.crearColectivo(
+      datosColectivo({ localidadId: LOCALIDAD_ID })
+    );
+
+    await colectivoService.actualizarColectivo(creado.id, { localidadId: null });
+
+    expect((await colectivoService.obtenerColectivo(creado.id)).ubicacion).toBeNull();
+  });
+
+  test('falla si la localidad no existe y no cambia nada', async () => {
+    const creado = await colectivoService.crearColectivo(datosColectivo());
+    ubicacionesService.resolverUbicacion.mockImplementation(() => {
+      throw new DatosInvalidosError('No existe la localidad');
+    });
+
+    await expect(
+      colectivoService.actualizarColectivo(creado.id, {
+        nombre: 'Otro',
+        localidadId: ID_INEXISTENTE,
+      })
+    ).rejects.toThrow(DatosInvalidosError);
+
+    expect((await colectivoService.obtenerColectivo(creado.id)).nombre).toBe('Almas Caritativas');
+  });
+
+  test('lanza NotFoundError si el colectivo no existe', async () => {
+    await expect(
+      colectivoService.actualizarColectivo(ID_INEXISTENTE, { nombre: 'Otro' })
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('listarColectivos con q', () => {
+  beforeEach(async () => {
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'Comedor Alegre' }));
+    await colectivoService.crearColectivo(datosColectivo({ nombre: 'Asociación Niños Felices' }));
+  });
+
+  const nombres = (colectivos) => colectivos.map((c) => c.nombre).sort();
+
+  test('busca en el nombre sin distinguir mayúsculas ni acentos', async () => {
+    expect(nombres(await colectivoService.listarColectivos({ q: 'comedor' }))).toEqual([
+      'Comedor Alegre',
+    ]);
+    expect(nombres(await colectivoService.listarColectivos({ q: 'NINOS' }))).toEqual([
+      'Asociación Niños Felices',
+    ]);
+  });
+
+  test('no busca en la descripción', async () => {
+    expect(await colectivoService.listarColectivos({ q: 'ayudar' })).toEqual([]);
+  });
+
+  test('sin q devuelve todos', async () => {
+    expect(await colectivoService.listarColectivos()).toHaveLength(2);
   });
 });

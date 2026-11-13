@@ -27,7 +27,9 @@ const modalidadesSchema = () =>
 
 const cupoSchema = () =>
   z
-    .number({ error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un número') })
+    .number({
+      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un número'),
+    })
     .int('Debe ser un número entero')
     .min(1, 'Debe ser 1 o más');
 

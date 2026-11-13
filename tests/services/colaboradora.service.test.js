@@ -16,6 +16,7 @@ jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
 }));
 
 const colaboradorasRepo = await import('../../src/repositories/colaboradora.repository.js');
+const habilidadService = await import('../../src/services/habilidad.service.js');
 const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
 const colaboradoraService = await import('../../src/services/colaboradora.service.js');
 
@@ -28,6 +29,8 @@ const { Colaboracion } = await import('../../src/domain/colaboracion/colaboracio
 const { OrigenBaja } = await import('../../src/domain/colaboracion/estado-colaboracion.js');
 
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
+const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
+const { SinIdentificacionError } = await import('../../src/errors/SinIdentificacionError.js');
 const { SinPermisoError } = await import('../../src/errors/SinPermisoError.js');
 const { ConsentimientoInconsistenteError } =
   await import('../../src/errors/ConsentimientoInconsistenteError.js');
@@ -53,7 +56,7 @@ const dadaLaColaboradora = (colaboradora) =>
   colaboradorasRepo.findById.mockResolvedValue(colaboradora);
 
 const actualizar = (cambios) =>
-  colaboradoraService.actualizarPreferencias(COLABORADORA_ID, cambios);
+  colaboradoraService.actualizarColaboradora(COLABORADORA_ID, cambios);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -62,7 +65,7 @@ beforeEach(() => {
   colaboracionesRepo.findByColaboradora.mockResolvedValue([]);
 });
 
-describe('actualizarPreferencias', () => {
+describe('actualizarColaboradora: preferencias', () => {
   test('activa los mensajes internos y guarda', async () => {
     dadaLaColaboradora(crearColaboradora());
 
@@ -187,6 +190,123 @@ describe('actualizarPreferencias', () => {
     colaboradorasRepo.findById.mockResolvedValue(null);
 
     await expect(actualizar({ aceptaMensajesInternos: true })).rejects.toThrow(NotFoundError);
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('actualizarColaboradora: datos del perfil', () => {
+  test('cambia solo los datos enviados y con null borra', async () => {
+    dadaLaColaboradora(crearColaboradora({ cuentaGithub: 'ana-gh', presentacion: 'Hola' }));
+
+    const colaboradora = await actualizar({ presentacion: 'Backend', cuentaGithub: null });
+
+    expect(colaboradora.presentacion).toBe('Backend');
+    expect(colaboradora.cuentaGithub).toBeNull();
+    expect(colaboradora.nickname).toBe('ana');
+    expect(colaboradorasRepo.save).toHaveBeenCalledWith(colaboradora);
+  });
+
+  test('puede borrar el nickname si queda con nombre y apellido', async () => {
+    dadaLaColaboradora(crearColaboradora({ nombre: 'Ana', apellido: 'Pérez' }));
+
+    const colaboradora = await actualizar({ nickname: null });
+
+    expect(colaboradora.nickname).toBeNull();
+    expect(colaboradora.nombreVisible).toBe('Ana Pérez');
+  });
+
+  test.each([
+    ['borrar el nickname sin nombre ni apellido', {}, { nickname: null }],
+    ['borrar el nickname con solo el nombre', { nombre: 'Ana' }, { nickname: null }],
+    [
+      'borrar el apellido cuando no hay nickname',
+      { nickname: null, nombre: 'Ana', apellido: 'Pérez' },
+      { apellido: null },
+    ],
+  ])('falla con SinIdentificacionError al %s y no guarda', async (_caso, guardada, cambios) => {
+    dadaLaColaboradora(crearColaboradora(guardada));
+
+    await expect(actualizar(cambios)).rejects.toThrow(SinIdentificacionError);
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('reemplaza los medios de contacto enteros', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({
+      mediosDeContacto: [{ tipo: SMS, valor: '+5491100000000' }],
+    });
+
+    expect(colaboradora.mediosDeContacto).toEqual([medio(SMS, '+5491100000000')]);
+    expect(colaboradora.mediosDeContacto[0]).toBeInstanceOf(MedioDeContacto);
+  });
+
+  test('vaciar los medios con notificaciones externas activas falla', async () => {
+    dadaLaColaboradora(
+      crearColaboradora({ aceptaMensajesInternos: true, aceptaNotificacionesExternas: true })
+    );
+
+    await expect(actualizar({ mediosDeContacto: [] })).rejects.toThrow(SinMediosDeContactoError);
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('sacar el medio del tipo preferido falla en vez de borrar el preferido', async () => {
+    dadaLaColaboradora(crearColaboradora({ medioPreferido: WHATSAPP }));
+
+    await expect(
+      actualizar({ mediosDeContacto: [{ tipo: EMAIL, valor: 'ana@mail.com' }] })
+    ).rejects.toThrow(MedioPreferidoNoRegistradoError);
+
+    expect(colaboradorasRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('cambiar los medios y el preferido juntos se valida sobre el resultado', async () => {
+    dadaLaColaboradora(crearColaboradora({ medioPreferido: WHATSAPP }));
+
+    const colaboradora = await actualizar({
+      mediosDeContacto: [{ tipo: EMAIL, valor: 'ana@mail.com' }],
+      medioPreferido: EMAIL,
+    });
+
+    expect(colaboradora.medioPreferido).toBe(EMAIL);
+  });
+
+  test('reemplaza los pronombres', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({ pronombres: [{ pronombre: 'ELLA' }] });
+
+    expect(colaboradora.pronombres.map((p) => p.pronombre)).toEqual(['ELLA']);
+    expect(colaboradora.pronombres[0].esOtroPronombre()).toBe(false);
+  });
+
+  test('reemplaza las habilidades con las que resuelve el service de habilidades', async () => {
+    const react = { id: 'h1', titulo: 'React' };
+    habilidadService.obtenerPorIds.mockResolvedValue([react]);
+    dadaLaColaboradora(crearColaboradora());
+
+    const colaboradora = await actualizar({ habilidadIds: ['h1'] });
+
+    expect(habilidadService.obtenerPorIds).toHaveBeenCalledWith(['h1']);
+    expect(colaboradora.habilidades).toEqual([react]);
+  });
+
+  test('sin habilidadIds no consulta las habilidades', async () => {
+    dadaLaColaboradora(crearColaboradora());
+
+    await actualizar({ presentacion: 'Hola' });
+
+    expect(habilidadService.obtenerPorIds).not.toHaveBeenCalled();
+  });
+
+  test('con habilidades inexistentes falla y no guarda', async () => {
+    habilidadService.obtenerPorIds.mockRejectedValue(new DatosInvalidosError('No existen'));
+    dadaLaColaboradora(crearColaboradora());
+
+    await expect(actualizar({ habilidadIds: ['h9'] })).rejects.toThrow(DatosInvalidosError);
 
     expect(colaboradorasRepo.save).not.toHaveBeenCalled();
   });
