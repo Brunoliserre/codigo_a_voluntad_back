@@ -15,7 +15,8 @@ const router = Router();
  *     - Proyectos
  *     summary: Lista los proyectos, opcionalmente filtrados por texto, habilidades, estado y convocatoria
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
- *       página de 10, ordenada por id), junto con el total de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el total
+ *       de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
  *       devuelven los que requieren al menos una en algún perfil. Un código inexistente no es error,
  *       no coincide con nada.
  *     parameters:
@@ -40,6 +41,7 @@ const router = Router();
  *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de proyectos
@@ -603,9 +605,14 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
- *       estado. Las anónimas no muestran a la colaboradora.
+ *       estado. Las anónimas no muestran a la colaboradora. Se pagina con pagina y limite (por
+ *       defecto, la primera página de 10, de la más nueva a la más vieja; con orden=antiguos, al
+ *       revés).
  *     parameters:
  *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -614,9 +621,14 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colaboraciones_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:

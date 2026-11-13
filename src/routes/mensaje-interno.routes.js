@@ -14,9 +14,9 @@ const router = Router({ mergeParams: true });
  *     tags:
  *     - Mensajes
  *     summary: Lista la bandeja de mensajes internos de una colaboradora
- *     description: 'Requiere sesión de la colaboradora misma. Del más nuevo al más viejo.
- *       Devuelve la colección completa: todavía no hay paginación
- *       (mejora pendiente).'
+ *     description: Requiere sesión de la colaboradora misma. Devuelve los resultados paginados con
+ *       pagina y limite (por defecto, la primera página de 10, del más nuevo al más viejo; con
+ *       orden=antiguos, al revés), junto con el total de mensajes y de páginas.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - name: leido
@@ -28,6 +28,9 @@ const router = Router({ mergeParams: true });
  *         enum:
  *         - 'true'
  *         - 'false'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -36,9 +39,14 @@ const router = Router({ mergeParams: true });
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/mensajes_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:

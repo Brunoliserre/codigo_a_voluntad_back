@@ -458,15 +458,25 @@ describe('listarProyectos', () => {
       expect(await titulos({ habilidades: ['no_existe'] })).toEqual([]);
     });
 
-    test('pagina los resultados en el orden en que se crearon', async () => {
+    test('pagina los resultados del más nuevo al más viejo por defecto', async () => {
       const pagina = async (numero) =>
         (await proyectoService.listarProyectos({ pagina: numero, limite: 2 })).resultados.map(
           (p) => p.titulo
         );
 
+      expect(await pagina(1)).toEqual(['Con React finalizado', 'Con Python']);
+      expect(await pagina(2)).toEqual(['Con React']);
+      expect(await pagina(3)).toEqual([]);
+    });
+
+    test('con orden antiguos pagina en el orden en que se crearon', async () => {
+      const pagina = async (numero) =>
+        (
+          await proyectoService.listarProyectos({ pagina: numero, limite: 2, orden: 'antiguos' })
+        ).resultados.map((p) => p.titulo);
+
       expect(await pagina(1)).toEqual(['Con React', 'Con Python']);
       expect(await pagina(2)).toEqual(['Con React finalizado']);
-      expect(await pagina(3)).toEqual([]);
     });
 
     test('el total cuenta todos los que cumplen el filtro, no solo los de la página', async () => {

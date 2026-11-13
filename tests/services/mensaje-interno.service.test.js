@@ -3,6 +3,7 @@ import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 jest.unstable_mockModule('../../src/repositories/mensaje-interno.repository.js', () => ({
   findById: jest.fn(),
   findByColaboradoraId: jest.fn(),
+  countByColaboradoraId: jest.fn(),
   save: jest.fn(),
 }));
 
@@ -215,16 +216,29 @@ describe('enviarMensaje', () => {
 });
 
 describe('listarMensajes', () => {
-  test('devuelve la bandeja de la colaboradora pasando los filtros al repositorio', async () => {
+  test('devuelve una página de la bandeja con el total de mensajes', async () => {
+    const mensaje = crearMensaje();
     colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
-    mensajesRepo.findByColaboradoraId.mockResolvedValue([crearMensaje()]);
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([mensaje]);
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(25);
 
-    const mensajes = await mensajeService.listarMensajes(COLABORADORA_ID, { leido: false });
-
-    expect(mensajes).toHaveLength(1);
-    expect(mensajesRepo.findByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
+    const pagina = await mensajeService.listarMensajes(COLABORADORA_ID, {
       leido: false,
+      pagina: 2,
+      limite: 1,
     });
+
+    expect(pagina).toEqual({ resultados: [mensaje], pagina: 2, limite: 1, total: 25 });
+  });
+
+  test('sin datos de paginación pide la primera página de 10', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([]);
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(0);
+
+    const pagina = await mensajeService.listarMensajes(COLABORADORA_ID);
+
+    expect(pagina).toEqual({ resultados: [], pagina: 1, limite: 10, total: 0 });
   });
 
   test('falla si la colaboradora no existe y no consulta mensajes', async () => {

@@ -29,7 +29,13 @@ const conColaboraciones = async (colaboradoras) => {
 };
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
-export const listarColaboradoras = async ({ q, habilidades, pagina = 1, limite = 10 } = {}) => {
+export const listarColaboradoras = async ({
+  q,
+  habilidades,
+  pagina = 1,
+  limite = 10,
+  orden,
+} = {}) => {
   const filtros = { q };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
@@ -37,7 +43,7 @@ export const listarColaboradoras = async ({ q, habilidades, pagina = 1, limite =
   }
 
   const [resultados, total] = await Promise.all([
-    colaboradorasRepo.findAll({ ...filtros, pagina, limite }),
+    colaboradorasRepo.findAll({ ...filtros, pagina, limite, orden }),
     colaboradorasRepo.count(filtros),
   ]);
   return { resultados: await conColaboraciones(resultados), pagina, limite, total };

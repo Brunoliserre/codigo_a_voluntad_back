@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { enumDe, idRequerido, textoOpcional } from './comunes.schema.js';
+import {
+  enumDe,
+  idRequerido,
+  ordenQuery,
+  paginacionQuery,
+  textoOpcional,
+} from './comunes.schema.js';
 import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.js';
 
 // Quién se postula sale de la sesión y el proyecto, de la URL: el body solo trae el perfil
@@ -28,3 +34,9 @@ export const resolverPostulacionSchema = cambioDeEstado('ACEPTADA', 'RECHAZADA',
 
 // Lo que puede pedir la colaboradora sobre una postulación propia
 export const resolverPostulacionPropiaSchema = cambioDeEstado('CANCELADA', 'FINALIZADA');
+
+// Las postulaciones de un proyecto o de una colaboradora: solo paginación y orden
+export const listarPostulacionesQuerySchema = z.strictObject({
+  ...paginacionQuery,
+  ...ordenQuery,
+});

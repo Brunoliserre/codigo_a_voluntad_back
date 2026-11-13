@@ -169,7 +169,8 @@ describe('GET de postulaciones', () => {
     const ajeno = await pedir({ metodo: 'GET', ruta }, delColectivo(otroColectivo));
 
     expect(dueno.status).toBe(200);
-    expect(dueno.cuerpo).toHaveLength(1);
+    expect(dueno.cuerpo.resultados).toHaveLength(1);
+    expect(dueno.cuerpo.total).toBe(1);
     expect(ajeno.status).toBe(403);
     expect((await pedir({ metodo: 'GET', ruta })).status).toBe(401);
   });
@@ -182,7 +183,8 @@ describe('GET de postulaciones', () => {
     const ajena = await pedir({ metodo: 'GET', ruta }, deLaColaboradora(beto));
 
     expect(propia.status).toBe(200);
-    expect(propia.cuerpo).toHaveLength(1);
+    expect(propia.cuerpo.resultados).toHaveLength(1);
+    expect(propia.cuerpo.total).toBe(1);
     expect(ajena.status).toBe(403);
   });
 });
@@ -358,7 +360,7 @@ describe('desanotación de todo el proyecto', () => {
       { metodo: 'GET', ruta: `/colaboradoras/${ana.id}/postulaciones` },
       deLaColaboradora(ana)
     );
-    const estados = Object.fromEntries(lista.map((p) => [p.id, p.estado]));
+    const estados = Object.fromEntries(lista.resultados.map((p) => [p.id, p.estado]));
     expect(estados[aceptada.id]).toBe('FINALIZADA');
     expect(estados[pendiente.id]).toBe('CANCELADA');
   });

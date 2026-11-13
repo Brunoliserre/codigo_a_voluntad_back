@@ -149,7 +149,7 @@ describe('postular', () => {
 
     await expect(postularse()).rejects.toThrow(PostulacionNoPermitidaError);
 
-    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(1);
+    expect((await colaboracionService.listarPorProyecto(proyecto.id)).total).toBe(1);
   });
 
   test('no permite volver a postularse después de un rechazo', async () => {
@@ -164,7 +164,43 @@ describe('postular', () => {
     const nueva = await postularse();
 
     expect(nueva.estado).toBe(EstadoColaboracion.PENDIENTE);
-    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(2);
+    expect((await colaboracionService.listarPorProyecto(proyecto.id)).total).toBe(2);
+  });
+
+  describe('listados paginados', () => {
+    let vieja;
+    let nueva;
+
+    beforeEach(async () => {
+      vieja = await postularse();
+      await resolver(vieja, 'cancelar');
+      nueva = await postularse();
+    });
+
+    const ids = ({ resultados }) => resultados.map((c) => c.id);
+
+    test('del proyecto: la más nueva primero, el total cuenta todas y orden antiguos invierte', async () => {
+      const primera = await colaboracionService.listarPorProyecto(proyecto.id, { limite: 1 });
+      const antiguas = await colaboracionService.listarPorProyecto(proyecto.id, {
+        limite: 1,
+        orden: 'antiguos',
+      });
+
+      expect(ids(primera)).toEqual([nueva.id]);
+      expect(primera.total).toBe(2);
+      expect(ids(antiguas)).toEqual([vieja.id]);
+    });
+
+    test('de la colaboradora: segunda página y total', async () => {
+      const segunda = await colaboracionService.listarPorColaboradora(colaboradora.id, {
+        pagina: 2,
+        limite: 1,
+      });
+
+      expect(ids(segunda)).toEqual([vieja.id]);
+      expect(segunda.total).toBe(2);
+      expect(segunda.pagina).toBe(2);
+    });
   });
 
   test('no permite postularse con la búsqueda cerrada', async () => {

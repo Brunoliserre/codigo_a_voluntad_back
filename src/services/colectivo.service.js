@@ -11,8 +11,14 @@ const conUbicacionCompleta = (colectivo) => {
   return colectivo;
 };
 
-export const listarColectivos = async ({ q } = {}) =>
-  (await colectivosRepo.findAll({ q })).map(conUbicacionCompleta);
+// Devuelve una página de resultados junto con el total, igual que el resto de los listados
+export const listarColectivos = async ({ q, pagina = 1, limite = 10, orden } = {}) => {
+  const [colectivos, total] = await Promise.all([
+    colectivosRepo.findAll({ q, pagina, limite, orden }),
+    colectivosRepo.count({ q }),
+  ]);
+  return { resultados: colectivos.map(conUbicacionCompleta), pagina, limite, total };
+};
 
 // Sin nombres de ubicación: alcanza para verificar que el colectivo existe
 export const obtenerColectivo = async (id) => {

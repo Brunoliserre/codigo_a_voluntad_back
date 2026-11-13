@@ -120,7 +120,7 @@ describe('crearColectivo con ubicación', () => {
       colectivoService.crearColectivo(datosColectivo({ localidadId: ID_INEXISTENTE }))
     ).rejects.toThrow(DatosInvalidosError);
 
-    expect(await colectivoService.listarColectivos()).toEqual([]);
+    expect((await colectivoService.listarColectivos()).total).toBe(0);
   });
 });
 
@@ -154,8 +154,13 @@ describe('obtenerColectivoConUbicacion', () => {
 });
 
 describe('listarColectivos', () => {
-  test('devuelve lista vacía cuando no hay ninguno', async () => {
-    expect(await colectivoService.listarColectivos()).toEqual([]);
+  test('devuelve una página vacía cuando no hay ninguno', async () => {
+    expect(await colectivoService.listarColectivos()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve todos los colectivos creados', async () => {
@@ -164,10 +169,33 @@ describe('listarColectivos', () => {
       datosColectivo({ nombre: 'B', tipoColectivo: 'ASAMBLEA' })
     );
 
-    const colectivos = await colectivoService.listarColectivos();
+    const { resultados, total } = await colectivoService.listarColectivos();
 
-    expect(colectivos).toHaveLength(2);
-    expect(colectivos.map((colectivo) => colectivo.nombre).sort()).toEqual(['A', 'B']);
+    expect(total).toBe(2);
+    expect(resultados.map((colectivo) => colectivo.nombre).sort()).toEqual(['A', 'B']);
+  });
+
+  test('pagina del más nuevo al más viejo, y con orden antiguos al revés', async () => {
+    for (const nombre of ['A', 'B', 'C']) {
+      await colectivoService.crearColectivo(datosColectivo({ nombre }));
+    }
+    const nombres = async (pedido) =>
+      (await colectivoService.listarColectivos(pedido)).resultados.map((c) => c.nombre);
+
+    expect(await nombres({ limite: 2, pagina: 1 })).toEqual(['C', 'B']);
+    expect(await nombres({ limite: 2, pagina: 2 })).toEqual(['A']);
+    expect(await nombres({ limite: 2, pagina: 1, orden: 'antiguos' })).toEqual(['A', 'B']);
+  });
+
+  test('el total cuenta todos los que cumplen el filtro, no solo los de la página', async () => {
+    for (const nombre of ['Comedor A', 'Comedor B', 'Otro']) {
+      await colectivoService.crearColectivo(datosColectivo({ nombre }));
+    }
+
+    const pagina = await colectivoService.listarColectivos({ q: 'comedor', limite: 1 });
+
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina.total).toBe(2);
   });
 
   test('completa los nombres de la ubicación de los que la tienen', async () => {
@@ -176,8 +204,8 @@ describe('listarColectivos', () => {
     );
     await colectivoService.crearColectivo(datosColectivo({ nombre: 'Nacional' }));
 
-    const colectivos = await colectivoService.listarColectivos();
-    const porNombre = Object.fromEntries(colectivos.map((c) => [c.nombre, c]));
+    const { resultados } = await colectivoService.listarColectivos();
+    const porNombre = Object.fromEntries(resultados.map((c) => [c.nombre, c]));
 
     expect(porNombre.Local.ubicacion.localidadNombre).toBe('La Floresta');
     expect(porNombre.Nacional.ubicacion).toBeNull();
@@ -258,7 +286,7 @@ describe('listarColectivos con q', () => {
     await colectivoService.crearColectivo(datosColectivo({ nombre: 'Asociación Niños Felices' }));
   });
 
-  const nombres = (colectivos) => colectivos.map((c) => c.nombre).sort();
+  const nombres = ({ resultados }) => resultados.map((c) => c.nombre).sort();
 
   test('busca en el nombre sin distinguir mayúsculas ni acentos', async () => {
     expect(nombres(await colectivoService.listarColectivos({ q: 'comedor' }))).toEqual([
@@ -270,10 +298,10 @@ describe('listarColectivos con q', () => {
   });
 
   test('no busca en la descripción', async () => {
-    expect(await colectivoService.listarColectivos({ q: 'ayudar' })).toEqual([]);
+    expect((await colectivoService.listarColectivos({ q: 'ayudar' })).total).toBe(0);
   });
 
   test('sin q devuelve todos', async () => {
-    expect(await colectivoService.listarColectivos()).toHaveLength(2);
+    expect((await colectivoService.listarColectivos()).total).toBe(2);
   });
 });

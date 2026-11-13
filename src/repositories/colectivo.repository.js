@@ -1,12 +1,21 @@
 import { ColectivoModel } from './schemas/colectivo.schema.js';
 import { aDocumento, aEntidad } from './mappers/colectivo.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
 import { contieneTexto } from './texto.js';
 
-// Con q, solo los que tienen ese texto en el nombre
-export const findAll = async ({ q } = {}) => {
-  const docs = await ColectivoModel.find(q ? contieneTexto(['nombre'], q) : {});
-  return docs.map(aEntidad);
+const filtroDe = ({ q } = {}) => (q ? contieneTexto(['nombre'], q) : {});
+
+// Con q, solo los que tienen ese texto en el nombre. Con limite devuelve solo esa página
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const consulta = paginar(ColectivoModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }), {
+    pagina,
+    limite,
+  });
+  return (await consulta).map(aEntidad);
 };
+
+// Cuántos colectivos cumplen el filtro en total, sin paginar
+export const count = async (filtros = {}) => ColectivoModel.countDocuments(filtroDe(filtros));
 
 export const findById = async (id) => {
   const doc = await ColectivoModel.findOne({ id });

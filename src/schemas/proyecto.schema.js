@@ -4,6 +4,7 @@ import {
   codigosEnQuery,
   enumDe,
   fechaOpcional,
+  ordenQuery,
   paginacionQuery,
   textoDeBusqueda,
   textoRequerido,
@@ -52,4 +53,5 @@ export const buscarProyectosQuerySchema = z.strictObject({
     .transform((valor) => valor === 'true')
     .optional(),
   ...paginacionQuery,
+  ...ordenQuery,
 });

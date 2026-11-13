@@ -51,6 +51,17 @@
  *         minimum: 1
  *         maximum: 50
  *         default: 10
+ *     orden:
+ *       name: orden
+ *       in: query
+ *       description: Orden de alta de los resultados. recientes (por defecto) devuelve primero lo
+ *         último que se dio de alta; antiguos, lo primero.
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - recientes
+ *         - antiguos
+ *         default: recientes
  *     perfilId:
  *       name: perfilId
  *       in: path

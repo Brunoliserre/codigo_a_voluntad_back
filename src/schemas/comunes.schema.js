@@ -89,6 +89,14 @@ export const paginacionQuery = {
   limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
 };
 
+// Orden de los listados: ?orden=recientes (por defecto, lo último que se dio de alta primero) o
+// ?orden=antiguos. Es el orden de alta, no un campo que elija quien consulta.
+export const ORDENES = { RECIENTES: 'recientes', ANTIGUOS: 'antiguos' };
+
+export const ordenQuery = {
+  orden: enumDe(ORDENES).default(ORDENES.RECIENTES),
+};
+
 export const geoId = () => {
   return z
     .string({ error: 'Debe ser un texto' })

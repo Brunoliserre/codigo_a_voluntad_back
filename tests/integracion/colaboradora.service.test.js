@@ -203,6 +203,20 @@ describe('listarColaboradoras', () => {
       const primera = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 1 });
       const segunda = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 2 });
 
+      expect(primera.resultados.map((c) => c.nickname)).toEqual(['conPython']);
+      expect(segunda.resultados.map((c) => c.nickname)).toEqual(['conReact']);
+    });
+
+    test('con orden antiguos pagina en el orden de alta', async () => {
+      const filtros = {
+        habilidades: ['desarrollo_web_react', 'desarrollo_python'],
+        limite: 1,
+        orden: 'antiguos',
+      };
+
+      const primera = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 1 });
+      const segunda = await colaboradoraService.listarColaboradoras({ ...filtros, pagina: 2 });
+
       expect(primera.resultados.map((c) => c.nickname)).toEqual(['conReact']);
       expect(segunda.resultados.map((c) => c.nickname)).toEqual(['conPython']);
     });

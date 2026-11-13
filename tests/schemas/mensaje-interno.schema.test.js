@@ -69,15 +69,29 @@ describe('enviarMensajeSchema', () => {
 
 describe('listarMensajesQuerySchema', () => {
   test('convierte "true" a booleano', () => {
-    expect(listarMensajesQuerySchema.parse({ leido: 'true' })).toEqual({ leido: true });
+    expect(listarMensajesQuerySchema.parse({ leido: 'true' }).leido).toBe(true);
   });
 
   test('convierte "false" a booleano', () => {
-    expect(listarMensajesQuerySchema.parse({ leido: 'false' })).toEqual({ leido: false });
+    expect(listarMensajesQuerySchema.parse({ leido: 'false' }).leido).toBe(false);
   });
 
-  test('sin leido, no filtra', () => {
-    expect(listarMensajesQuerySchema.parse({})).toEqual({});
+  test('sin parámetros no filtra y pide la primera página, la más reciente primero', () => {
+    expect(listarMensajesQuerySchema.parse({})).toEqual({
+      pagina: 1,
+      limite: 10,
+      orden: 'recientes',
+    });
+  });
+
+  test('acepta página, límite y orden', () => {
+    expect(
+      listarMensajesQuerySchema.parse({ pagina: '3', limite: '20', orden: 'antiguos' })
+    ).toEqual({ pagina: 3, limite: 20, orden: 'antiguos' });
+  });
+
+  test('rechaza un orden inventado', () => {
+    expect(() => listarMensajesQuerySchema.parse({ orden: 'alfabetico' })).toThrow();
   });
 
   test('rechaza valores que no son true ni false', () => {

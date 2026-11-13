@@ -15,7 +15,8 @@ const router = Router();
  *     - Colaboradoras
  *     summary: Lista las colaboradoras, opcionalmente filtradas por habilidades y texto
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
- *       página de 10, ordenada por id), junto con el total de resultados y de páginas.
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el total
+ *       de resultados y de páginas.
  *       Para buscar candidatas para un perfil se envían los códigos de sus habilidades requeridas,
  *       y se devuelven las que tienen al menos una. Un código inexistente no es error, no coincide
  *       con nada.
@@ -29,6 +30,7 @@ const router = Router();
  *       example: '["desarrollo_web_react","desarrollo_backend_node"]'
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de colaboradoras
@@ -236,8 +238,13 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de una colaboradora
  *     description: Requiere sesión de la propia colaboradora. Incluye todas, en cualquier estado.
+ *       Se pagina con pagina y limite (por defecto, la primera página de 10, de la más nueva a la
+ *       más vieja; con orden=antiguos, al revés).
  *     parameters:
  *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -246,9 +253,14 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colaboraciones_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:
