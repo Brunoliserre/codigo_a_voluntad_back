@@ -16,6 +16,14 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
+// Texto libre de búsqueda (?q=). Se recorta; el escape y los acentos los resuelve el repository
+export const textoDeBusqueda = () =>
+  z
+    .string({ error: 'Debe ser un texto' })
+    .trim()
+    .min(1, 'No puede estar vacío')
+    .max(100, 'Debe tener como máximo 100 caracteres');
+
 // Fecha opcional en formato ISO 8601 con hora (ej: 2026-10-01T12:00:00Z), como la documenta Swagger.
 // No se usa z.coerce.date() porque convierte null, true o 0 en 1970-01-01 sin dar error.
 const MENSAJE_FECHA = 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z';

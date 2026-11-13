@@ -925,6 +925,45 @@
           "response": []
         },
         {
+          "name": "Buscar por texto en el nombre (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colectivos = pm.response.json();",
+                  "const sinAcentos = (t) => (t ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();",
+                  "pm.test('encuentra el de la seed', () => pm.expect(colectivos.map((c) => c.nombre)).to.include('Comedor Alegre'));",
+                  "pm.test('todos tienen el texto en el nombre', () => colectivos.forEach((c) => pm.expect(sinAcentos(c.nombre)).to.include('comedor')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos?q=COMEDOR",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "COMEDOR"
+                }
+              ]
+            },
+            "description": "Busca en el nombre sin distinguir mayúsculas ni acentos. El listado de colectivos no pagina."
+          },
+          "response": []
+        },
+        {
           "name": "Obtener el creado",
           "event": [
             {
@@ -985,6 +1024,296 @@
                 "{{idInexistente}}"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos del colectivo de la sesión (mis proyectos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('viene paginado', () => pm.expect(pagina).to.include.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));",
+                  "pm.test('todos son del colectivo', () => pagina.resultados.forEach((p) => pm.expect(p.colectivoId).to.eql(pm.collectionVariables.get('colectivoSesionId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ]
+            },
+            "description": "La pantalla \"mis proyectos\": el front toma el id del colectivo de GET /auth/yo. Es pública y admite los mismos filtros que GET /proyectos."
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos de un colectivo inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{idInexistente}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{idInexistente}}",
+                "proyectos"
+              ]
+            },
+            "description": "El colectivo de la URL no existe."
+          },
+          "response": []
+        },
+        {
+          "name": "Login como colectivo de la seed para editar su perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laura@comedoralegre.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cambia la sesión al colectivo Comedor Alegre: solo él puede editar su perfil."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar el colectivo de la sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colectivo = pm.response.json();",
+                  "pm.test('es el colectivo de la sesión', () => pm.expect(colectivo.id).to.eql(pm.collectionVariables.get('colectivoSesionId')));",
+                  "pm.test('trae la descripción nueva', () => pm.expect(colectivo.descripcion).to.eql('Comedor infantil en Córdoba'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Comedor infantil en Córdoba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se cambian los campos enviados. Se manda la descripción de la seed para que la colección se pueda correr varias veces sin cambiar los datos."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar otro colectivo (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"No es mío\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "El colectivo creado al principio de la carpeta no es el de la sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar con body vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Hay que indicar al menos un campo."
+          },
+          "response": []
+        },
+        {
+          "name": "Login como admin para seguir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@codigoavoluntad.org\",\n  \"password\": \"{{passwordDemo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Vuelve a la sesión de admin: la carpeta Colaboradoras da de alta perfiles con POST /colaboradoras, que es solo para ADMIN."
           },
           "response": []
         }
@@ -1355,6 +1684,43 @@
           "response": []
         },
         {
+          "name": "Buscar por texto (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('encuentra a Ana Pérez de la seed', () => pm.expect(pagina.resultados.map((c) => c.nombreVisible)).to.include('Ana Pérez'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras?q=perez",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "perez"
+                }
+              ]
+            },
+            "description": "Busca en el nickname, el nombre, el apellido y la presentación, sin distinguir mayúsculas ni acentos."
+          },
+          "response": []
+        },
+        {
           "name": "Obtener la creada",
           "event": [
             {
@@ -1561,6 +1927,153 @@
           ]
         },
         {
+          "name": "Agregar logro con porcentaje negativo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/logros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "logros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Retrocedimos\",\n  \"porcentajeConcrecion\": -10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar logro sin descripción (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/logros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "logros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"porcentajeConcrecion\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar logro a un proyecto inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{idInexistente}}/logros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{idInexistente}}",
+                "logros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Primer prototipo\",\n  \"porcentajeConcrecion\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Agregar perfil",
           "request": {
             "method": "POST",
@@ -1599,6 +2112,185 @@
               }
             }
           ]
+        },
+        {
+          "name": "Obtener el perfil agregado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es el perfil agregado', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('perfilAgregadoId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles/{{perfilAgregadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles",
+                "{{perfilAgregadoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar perfil sin compromiso (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Tester\",\n  \"modalidades\": [\"GRATUITA\"],\n  \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar perfil a un proyecto inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{idInexistente}}/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{idInexistente}}",
+                "perfiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Desarrollo frontend\",\n  \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n  \"modalidades\": [\"GRATUITA\"],\n  \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar perfil a un proyecto finalizado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyCerradoId}}/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyCerradoId}}",
+                "perfiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Desarrollo frontend\",\n  \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n  \"modalidades\": [\"GRATUITA\"],\n  \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         },
         {
           "name": "Crear con un perfil",
@@ -1696,6 +2388,196 @@
               "path": [
                 "proyectos"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear con la convocatoria cerrada y cupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('proyConvocatoriaCerradaId', json.id);",
+                  "pm.collectionVariables.set('perfilConvocatoriaCerradaIdJson', JSON.stringify(json.perfiles[0].id));",
+                  "pm.test('la búsqueda queda cerrada y no acepta postulaciones', () => {",
+                  "  pm.expect(json.busquedaAbierta).to.be.false;",
+                  "  pm.expect(json.aceptaPostulaciones).to.be.false;",
+                  "});",
+                  "pm.test('el perfil tiene cupo', () => pm.expect(json.perfiles[0].cupo).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Turnos para la huerta\",\n  \"descripcion\": \"Sistema para organizar los turnos de riego\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n      \"modalidades\": [\"GRATUITA\"],\n      \"habilidadesRequeridasIds\": [{{habReactIdJson}}],\n      \"cupo\": 1\n    }\n  ],\n  \"busquedaAbierta\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear con la convocatoria abierta hasta una fecha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('guarda la fecha de cierre', () => pm.expect(json.busquedaHasta).to.eql('2099-12-31T23:59:59.000Z'));",
+                  "pm.test('acepta postulaciones', () => pm.expect(json.aceptaPostulaciones).to.be.true);",
+                  "pm.test('sin cupo no hay límite', () => pm.expect(json.perfiles[0].cupo ?? null).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Turnos para la huerta\",\n  \"descripcion\": \"Sistema para organizar los turnos de riego\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n      \"modalidades\": [\"GRATUITA\"],\n      \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n    }\n  ],\n  \"busquedaAbierta\": true,\n  \"busquedaHasta\": \"2099-12-31T23:59:59Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear con una fecha de cierre inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Turnos para la huerta\",\n  \"descripcion\": \"Sistema para organizar los turnos de riego\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n      \"modalidades\": [\"GRATUITA\"],\n      \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n    }\n  ],\n  \"busquedaHasta\": \"31/12/2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear con cupo 0 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Turnos para la huerta\",\n  \"descripcion\": \"Sistema para organizar los turnos de riego\",\n  \"perfiles\": [\n    {\n      \"descripcion\": \"Desarrollo frontend\",\n      \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n      \"modalidades\": [\"GRATUITA\"],\n      \"habilidadesRequeridasIds\": [{{habReactIdJson}}],\n      \"cupo\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -2040,6 +2922,402 @@
           "response": []
         },
         {
+          "name": "Buscar por texto sin acentos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "const sinAcentos = (t) => (t ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();",
+                  "pm.test('encuentra el de la seed', () => pm.expect(pagina.resultados.map((p) => p.titulo)).to.include('Sistema de gestión de donaciones'));",
+                  "pm.test('todos tienen el texto en el título o la descripción', () => pagina.resultados.forEach((p) => pm.expect(sinAcentos(p.titulo + ' ' + p.descripcion)).to.include('gestion')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?q=gestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "gestion"
+                }
+              ]
+            },
+            "description": "Busca en el título y la descripción, sin distinguir mayúsculas ni acentos: 'gestion' encuentra 'gestión'. Se combina con los demás filtros y la paginación."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar con texto vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "q tiene que tener entre 1 y 100 caracteres."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los del colectivo logueado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('respuesta paginada', () => pm.expect(json).to.include.all.keys('resultados', 'pagina', 'limite', 'total', 'totalPaginas'));",
+                  "pm.test('todos son del colectivo', () => json.resultados.forEach((p) => pm.expect(p.colectivoId).to.eql(pm.collectionVariables.get('colectivoSesionId'))));",
+                  "pm.test('tiene los de la seed y los creados en esta corrida', () => pm.expect(json.total).to.be.at.least(4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los finalizados del colectivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('hay al menos uno (el de la seed)', () => pm.expect(json.total).to.be.above(0));",
+                  "pm.test('todos están finalizados', () => json.resultados.forEach((p) => pm.expect(p.estado).to.eql('FINALIZADO')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos?estado=FINALIZADO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "FINALIZADO"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los del colectivo de a uno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('devuelve la página pedida', () => {",
+                  "  pm.expect(json.pagina).to.eql(2);",
+                  "  pm.expect(json.limite).to.eql(1);",
+                  "  pm.expect(json.resultados).to.have.lengthOf(1);",
+                  "  pm.expect(json.totalPaginas).to.eql(json.total);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos?pagina=2&limite=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "2"
+                },
+                {
+                  "key": "limite",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los de un colectivo inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{idInexistente}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{idInexistente}}",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los de un colectivo con id mal formado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/pepito/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "pepito",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los del colectivo con un estado inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos?estado=INVENTADO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "INVENTADO"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los del colectivo con un filtro que no admite (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos?colectivoId={{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "colectivoId",
+                  "value": "{{idInexistente}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear proyectos desde el colectivo no está permitido (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 405', () => pm.response.to.have.status(405));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});",
+                  "pm.test('informa los métodos válidos', () => pm.expect(pm.response.headers.get('Allow')).to.eql('GET, HEAD, OPTIONS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoSesionId}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoSesionId}}",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Listar logros",
           "request": {
             "method": "GET",
@@ -2056,7 +3334,19 @@
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es una lista con el logro agregado', () => pm.expect(pm.response.json().map((l) => l.id)).to.include(pm.collectionVariables.get('logroId')));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Listar perfiles",
@@ -2075,7 +3365,19 @@
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es una lista con el perfil agregado', () => pm.expect(pm.response.json().map((p) => p.id)).to.include(pm.collectionVariables.get('perfilAgregadoId')));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Obtener el de la seed",
@@ -2256,6 +3558,98 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"descripcion\": \"Desarrollador Backend Ssr.\",\n  \"compromiso\": {\n    \"unidad\": \"HORAS_MENSUALES\",\n    \"cantidad\": 20\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ponerle cupo al perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda con cupo 3', () => pm.expect(pm.response.json().cupo).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles/{{perfilAgregadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles",
+                "{{perfilAgregadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cupo\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quitarle el límite de cupo al perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda sin cupo', () => pm.expect(pm.response.json().cupo ?? null).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles/{{perfilAgregadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles",
+                "{{perfilAgregadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cupo\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2540,6 +3934,351 @@
           "response": []
         },
         {
+          "name": "Actualizar título y enlace del creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('trae los datos nuevos', () => {",
+                  "  pm.expect(proyecto.titulo).to.eql('Sitio web del comedor');",
+                  "  pm.expect(proyecto.enlaceSistema).to.eql('https://comedoralegre.org');",
+                  "});",
+                  "pm.test('sigue activo', () => pm.expect(proyecto.estado).to.eql('ACTIVO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sitio web del comedor\",\n  \"enlaceSistema\": \"https://comedoralegre.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se cambian los campos enviados; con null se borra un enlace."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar con una URL inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enlaceSistema\": \"no-es-una-url\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Los enlaces tienen que ser URLs."
+          },
+          "response": []
+        },
+        {
+          "name": "Cerrar la convocatoria del creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('queda cerrada y no acepta postulaciones', () => {",
+                  "  pm.expect(proyecto.busquedaAbierta).to.eql(false);",
+                  "  pm.expect(proyecto.aceptaPostulaciones).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cerrar conserva la fecha de cierre que tuviera."
+          },
+          "response": []
+        },
+        {
+          "name": "Reabrir con una fecha de cierre vencida (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": true,\n  \"busquedaHasta\": \"2020-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "La convocatoria quedaría abierta con una fecha que ya pasó."
+          },
+          "response": []
+        },
+        {
+          "name": "Reabrir la convocatoria sin fecha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const proyecto = pm.response.json();",
+                  "pm.test('acepta postulaciones y no tiene fecha de cierre', () => {",
+                  "  pm.expect(proyecto.aceptaPostulaciones).to.eql(true);",
+                  "  pm.expect(proyecto.busquedaHasta).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busquedaAbierta\": true,\n  \"busquedaHasta\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "busquedaHasta en null deja la convocatoria sin fecha de cierre."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar los que aceptan postulaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('hay al menos uno', () => pm.expect(pagina.total).to.be.above(0));",
+                  "pm.test('todos aceptan postulaciones', () => pagina.resultados.forEach((p) => pm.expect(p.aceptaPostulaciones).to.eql(true)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?aceptaPostulaciones=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "aceptaPostulaciones",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Activos, con la convocatoria abierta y en fecha a hoy. Con false devuelve el resto. También sirve en /colectivos/{id}/proyectos."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar con aceptaPostulaciones inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos?aceptaPostulaciones=si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos"
+              ],
+              "query": [
+                {
+                  "key": "aceptaPostulaciones",
+                  "value": "si"
+                }
+              ]
+            },
+            "description": "Solo acepta true o false."
+          },
+          "response": []
+        },
+        {
+          "name": "Quitar el perfil ya quitado (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles/{{perfilAgregadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles",
+                "{{perfilAgregadoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Finalizar el creado",
           "event": [
             {
@@ -2629,6 +4368,50 @@
                 "{{proyectoCreadoId}}"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Editar el título de un proyecto finalizado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyectoCreadoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyectoCreadoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Otro título\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Un proyecto finalizado ya no se puede modificar."
           },
           "response": []
         },
@@ -3030,6 +4813,42 @@
               }
             }
           ]
+        },
+        {
+          "name": "Eliminar el logro ya eliminado (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/logros/{{logroId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "logros",
+                "{{logroId}}"
+              ]
+            }
+          },
+          "response": []
         }
       ],
       "description": "Corre con la sesión de Comedor Alegre, dueño de los proyectos de la seed que usa. Los requests de finalizar usan el proyecto creado en esta misma corrida, para no tocar los datos de la seed."
@@ -3255,6 +5074,55 @@
           "response": []
         },
         {
+          "name": "Postularse con la convocatoria cerrada (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyConvocatoriaCerradaId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyConvocatoriaCerradaId}}",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfilId\": {{perfilConvocatoriaCerradaIdJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Ver el contacto de otra colaboradora (403)",
           "event": [
             {
@@ -3447,6 +5315,56 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"estado\": \"ACEPTADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bajar el cupo por debajo de las aceptadas (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles/{{perfilActivoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles",
+                "{{perfilActivoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cupo\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5663,6 +7581,141 @@
           "response": []
         },
         {
+          "name": "Actualizar presentación y pronombres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const colaboradora = pm.response.json();",
+                  "pm.test('trae la presentación nueva', () => pm.expect(colaboradora.presentacion).to.eql('Desarrolladora backend con ganas de ayudar'));",
+                  "pm.test('conserva el medio preferido', () => pm.expect(colaboradora.medioPreferido).to.eql('EMAIL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"presentacion\": \"Desarrolladora backend con ganas de ayudar\",\n  \"pronombres\": [{ \"pronombre\": \"ELLA\" }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se cambian los campos enviados; las listas, como pronombres, se reemplazan enteras."
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar el nickname sin nombre y apellido (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tiene que quedar un nickname o un nombre y apellido: la regla se valida sobre el resultado."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar con una habilidad inexistente (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilidadIds\": [\"{{idInexistente}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Igual que en el alta, las habilidades tienen que existir."
+          },
+          "response": []
+        },
+        {
           "name": "Login como la colaboradora que acepta solo mensajes internos",
           "event": [
             {
@@ -5937,6 +7990,138 @@
       ]
     },
     {
+      "name": "Ubicaciones",
+      "description": "Provincias y localidades del snapshot de Geo. Son públicas: el formulario de registro las usa antes de que haya sesión. Si el snapshot todavía no cargó responden 503.",
+      "item": [
+        {
+          "name": "Listar provincias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const provincias = pm.response.json();",
+                  "pm.test('incluye Córdoba (14)', () => pm.expect(provincias.map((p) => p.id)).to.include('14'));",
+                  "pm.test('sin provincias repetidas', () => pm.expect(new Set(provincias.map((p) => p.id)).size).to.eql(provincias.length));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/provincias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "provincias"
+              ]
+            },
+            "description": "Ordenadas por nombre."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar localidades de Córdoba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('incluye la localidad que usa el seed', () => pm.expect(pm.response.json().map((l) => l.id)).to.include('1401401002'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/provincias/14/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "provincias",
+                "14",
+                "localidades"
+              ]
+            },
+            "description": "El id de cada localidad es el localidadId que se manda al registrar un colectivo."
+          },
+          "response": []
+        },
+        {
+          "name": "Localidades de una provincia inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/provincias/99/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "provincias",
+                "99",
+                "localidades"
+              ]
+            },
+            "description": "No hay provincia con código 99."
+          },
+          "response": []
+        },
+        {
+          "name": "Localidades con id de provincia mal formado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/provincias/abc/localidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "provincias",
+                "abc",
+                "localidades"
+              ]
+            },
+            "description": "El id de provincia es un código de 2 dígitos."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Errores generales",
       "item": [
         {
@@ -6042,7 +8227,8 @@
                   "  pm.expect(usuario.colectivoId).to.be.a('string');",
                   "  pm.expect(usuario).to.not.have.property('passwordHash');",
                   "});",
-                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                  "pm.test('deja la cookie de sesión', () => pm.expect(pm.cookies.has('token')).to.be.true);",
+                  "pm.collectionVariables.set('colectivoNuevoId', usuario.colectivoId);"
                 ]
               }
             }
@@ -6146,6 +8332,135 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar un perfil a un proyecto de otro colectivo (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "perfiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Desarrollo frontend\",\n  \"compromiso\": { \"unidad\": \"HORAS_SEMANALES\", \"cantidad\": 4 },\n  \"modalidades\": [\"GRATUITA\"],\n  \"habilidadesRequeridasIds\": [{{habReactIdJson}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar un logro a un proyecto de otro colectivo (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/logros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "logros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Logro ajeno\",\n  \"porcentajeConcrecion\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar los proyectos del colectivo nuevo: página vacía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('todavía no tiene proyectos', () => pm.expect(pm.response.json()).to.include({ total: 0, totalPaginas: 0 }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colectivos/{{colectivoNuevoId}}/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colectivos",
+                "{{colectivoNuevoId}}",
+                "proyectos"
+              ]
             }
           },
           "response": []
@@ -6377,6 +8692,55 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Agregar un logro sin sesión (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/proyectos/{{proyActivoId}}/logros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proyectos",
+                "{{proyActivoId}}",
+                "logros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Sin sesión\",\n  \"porcentajeConcrecion\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -6597,6 +8961,18 @@
     },
     {
       "key": "postulacionAlCierrePendienteId",
+      "value": ""
+    },
+    {
+      "key": "proyConvocatoriaCerradaId",
+      "value": ""
+    },
+    {
+      "key": "perfilConvocatoriaCerradaIdJson",
+      "value": ""
+    },
+    {
+      "key": "colectivoNuevoId",
       "value": ""
     }
   ]

@@ -26,6 +26,7 @@ jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
 
 const proyectosRepo = await import('../../src/repositories/proyecto.repository.js');
 const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
+const colectivoService = await import('../../src/services/colectivo.service.js');
 const habilidadService = await import('../../src/services/habilidad.service.js');
 const proyectoService = await import('../../src/services/proyecto.service.js');
 
@@ -380,5 +381,84 @@ describe('finalizarProyecto', () => {
     );
     expect(quedoEnPie.estado).toBe(EstadoColaboracion.CANCELADA);
     expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+
+  test('el PATCH que edita y finaliza a la vez también cierra las colaboraciones', async () => {
+    const laAceptada = aceptada();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([laAceptada]);
+
+    await proyectoService.actualizarProyecto(PROYECTO_ID, {
+      titulo: 'Sistema de turnos v2',
+      estado: Estado.FINALIZADO,
+    });
+
+    expect(proyecto.estado).toBe(Estado.FINALIZADO);
+    expect(laAceptada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(laAceptada.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+  });
+
+  test('una edición que no finaliza no toca las colaboraciones', async () => {
+    await proyectoService.actualizarProyecto(PROYECTO_ID, { titulo: 'Sistema de turnos v2' });
+
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
+  });
+
+  test('editar un proyecto finalizado responde 409 sin tocar las colaboraciones', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+
+    await expect(
+      proyectoService.actualizarProyecto(PROYECTO_ID, { titulo: 'Otro' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
+  });
+});
+
+describe('listarProyectosDeColectivo', () => {
+  const COLECTIVO_ID = '6acabe06-9094-416c-a1ca-bc7c41000000';
+
+  beforeEach(() => {
+    colectivoService.obtenerColectivo.mockResolvedValue({ id: COLECTIVO_ID });
+    proyectosRepo.findAll.mockResolvedValue([proyecto]);
+    proyectosRepo.count.mockResolvedValue(1);
+    colaboracionesRepo.findParticipacionesDeProyectos.mockResolvedValue([]);
+  });
+
+  test('filtra por el colectivo y pagina con los valores por defecto', async () => {
+    const pagina = await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID);
+
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ colectivoId: COLECTIVO_ID, pagina: 1, limite: 10 })
+    );
+    expect(proyectosRepo.count).toHaveBeenCalledWith(
+      expect.objectContaining({ colectivoId: COLECTIVO_ID })
+    );
+    expect(pagina).toEqual({ resultados: [proyecto], pagina: 1, limite: 10, total: 1 });
+  });
+
+  test('combina el colectivo con el filtro de estado y la página pedida', async () => {
+    await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID, {
+      estado: Estado.FINALIZADO,
+      pagina: 2,
+      limite: 5,
+    });
+
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        colectivoId: COLECTIVO_ID,
+        estado: Estado.FINALIZADO,
+        pagina: 2,
+        limite: 5,
+      })
+    );
+  });
+
+  test('falla con NotFoundError si el colectivo no existe, sin consultar proyectos', async () => {
+    colectivoService.obtenerColectivo.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(proyectoService.listarProyectosDeColectivo(OTRO_ID)).rejects.toThrow(
+      NotFoundError
+    );
+    expect(proyectosRepo.findAll).not.toHaveBeenCalled();
   });
 });

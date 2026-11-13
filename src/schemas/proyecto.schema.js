@@ -5,6 +5,7 @@ import {
   enumDe,
   fechaOpcional,
   paginacionQuery,
+  textoDeBusqueda,
   textoRequerido,
 } from './comunes.schema.js';
 import { Estado } from '../domain/proyecto/estado.js';
@@ -22,14 +23,33 @@ export const crearProyectoSchema = z.strictObject({
   // colectivoId no se recibe: el dueño es el colectivo de la sesión
 });
 
-// Actualizar estado de proyecto, por ahora solo finalizar
-export const actualizarProyectoSchema = z.strictObject({
-  estado: z.literal(Estado.FINALIZADO),
-});
+// Solo se cambia lo que viene; los enlaces en null se borran. El único estado que se acepta es
+// FINALIZADO: un proyecto no vuelve a ACTIVO. busquedaHasta en null deja la convocatoria sin fecha;
+// si la fecha ya pasó lo decide el service, porque depende también de lo guardado
+export const actualizarProyectoSchema = z
+  .strictObject({
+    titulo: textoRequerido().optional(),
+    descripcion: textoRequerido().optional(),
+    enlaceSistema: z.url('Debe ser una URL válida').nullable().optional(),
+    enlaceCodigoFuente: z.url('Debe ser una URL válida').nullable().optional(),
+    estado: z.literal(Estado.FINALIZADO).optional(),
+    busquedaAbierta: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    busquedaHasta: fechaOpcional().nullable(),
+  })
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: 'Se debe indicar al menos un campo',
+  });
 
-// Filtra por los códigos de habilidad requeridos en algún perfil, y por estado
+// Filtra por los códigos de habilidad requeridos en algún perfil, por estado, por si hoy reciben
+// postulaciones y por texto en el título o la descripción. La query llega como texto, igual que
+// ?leido= de los mensajes
 export const buscarProyectosQuerySchema = z.strictObject({
+  q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
   estado: enumDe(Estado).optional(),
+  aceptaPostulaciones: z
+    .enum(['true', 'false'], { error: 'Debe ser true o false' })
+    .transform((valor) => valor === 'true')
+    .optional(),
   ...paginacionQuery,
 });

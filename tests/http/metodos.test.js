@@ -28,7 +28,8 @@ const pedir = (metodo, ruta) => fetch(`${baseUrl}${ruta}`, { method: metodo });
 describe('método no permitido', () => {
   test.each([
     ['DELETE', '/colectivos', 'GET, HEAD, OPTIONS, POST'],
-    ['PUT', `/colectivos/${ID}`, 'GET, HEAD, OPTIONS'],
+    ['PUT', `/colectivos/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
+    ['POST', `/colectivos/${ID}/proyectos`, 'GET, HEAD, OPTIONS'],
     ['POST', `/proyectos/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
     ['PATCH', `/proyectos/${ID}/perfiles`, 'GET, HEAD, OPTIONS, POST'],
     ['PUT', `/proyectos/${ID}/perfiles/${ID}`, 'DELETE, GET, HEAD, OPTIONS, PATCH'],

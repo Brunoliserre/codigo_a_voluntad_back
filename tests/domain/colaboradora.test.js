@@ -44,11 +44,13 @@ describe('Colaboradora', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const colaboradora = nuevaColaboradora();
 
-      expect(colaboradora.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(colaboradora.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((nuevaColaboradora()).id).not.toBe((nuevaColaboradora()).id);
+      expect(nuevaColaboradora().id).not.toBe(nuevaColaboradora().id);
     });
   });
 
@@ -221,5 +223,37 @@ describe('Colaboradora', () => {
         expect(colaboradora.mediosEnOrdenDeEnvio()).toEqual([medio]);
       });
     });
+  });
+});
+
+describe('tieneIdentificacion', () => {
+  test.each([
+    ['con nickname', { nickname: 'ana' }, true],
+    ['con nombre y apellido', { nickname: null, nombre: 'Ana', apellido: 'Pérez' }, true],
+    ['con solo el nombre', { nickname: null, nombre: 'Ana' }, false],
+    ['sin nada', { nickname: null }, false],
+  ])('%s: %s', (_caso, datos, esperado) => {
+    expect(nuevaColaboradora(datos).tieneIdentificacion()).toBe(esperado);
+  });
+});
+
+describe('cambiarDatosPersonales', () => {
+  test('cambia solo los campos presentes y null borra', () => {
+    const colaboradora = nuevaColaboradora({ cuentaGithub: 'ana-gh', presentacion: 'Hola' });
+
+    colaboradora.cambiarDatosPersonales({ presentacion: 'Backend', cuentaGithub: null });
+
+    expect(colaboradora.presentacion).toBe('Backend');
+    expect(colaboradora.cuentaGithub).toBeNull();
+    expect(colaboradora.nickname).toBe('superDev123');
+  });
+
+  test('ignora los campos que no son datos personales', () => {
+    const colaboradora = nuevaColaboradora();
+
+    colaboradora.cambiarDatosPersonales({ id: 'otro', aceptaMensajesInternos: true });
+
+    expect(colaboradora.id).not.toBe('otro');
+    expect(colaboradora.aceptaMensajesInternos).toBe(false);
   });
 });

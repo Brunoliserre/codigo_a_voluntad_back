@@ -13,7 +13,9 @@ describe('Habilidad', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const habilidad = nuevaHabilidad();
 
-      expect(habilidad.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(habilidad.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {

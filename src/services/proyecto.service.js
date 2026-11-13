@@ -5,11 +5,13 @@ import * as colectivoService from './colectivo.service.js';
 import * as habilidadService from './habilidad.service.js';
 import { comoReferencia } from './referencia.js';
 import { Proyecto } from '../domain/proyecto/proyecto.js';
+import { Estado } from '../domain/proyecto/estado.js';
 import { Perfil } from '../domain/perfil/perfil.js';
 import { Compromiso } from '../domain/compromiso/compromiso.js';
 import { Logro } from '../domain/proyecto/logro.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
+import { FechaDeCierreVencidaError } from '../errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
 import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
@@ -70,8 +72,16 @@ const conColaboraciones = async (proyectos) => {
 };
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
-export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite = 10 } = {}) => {
-  const filtros = { estado };
+export const listarProyectos = async ({
+  q,
+  habilidades,
+  estado,
+  colectivoId,
+  aceptaPostulaciones,
+  pagina = 1,
+  limite = 10,
+} = {}) => {
+  const filtros = { q, estado, colectivoId, aceptaPostulaciones };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
@@ -82,6 +92,13 @@ export const listarProyectos = async ({ habilidades, estado, pagina = 1, limite 
     proyectosRepo.count(filtros),
   ]);
   return { resultados: await conColaboraciones(resultados), pagina, limite, total };
+};
+
+// Los proyectos de un colectivo, con los mismos filtros y paginación que el listado general.
+// 404 si el colectivo no existe; si existe y no tiene proyectos, la página viene vacía.
+export const listarProyectosDeColectivo = async (colectivoId, filtros = {}) => {
+  await colectivoService.obtenerColectivo(colectivoId);
+  return listarProyectos({ ...filtros, colectivoId });
 };
 
 export const obtenerProyecto = async (id) => {
@@ -144,20 +161,46 @@ const cerrarColaboraciones = async (proyectoId) => {
   throw new ColaboracionModificadaError();
 };
 
-export const finalizarProyecto = async (id) => {
+// El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
+// finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
+// La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
+// venció con el tiempo igual puede cambiar su título.
+// Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
+// nuevas) y después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las
+// pendientes, CANCELADAS. Si se pide finalizar un proyecto que ya lo estaba, antes del 409 se cierra
+// lo que haya quedado en pie: así un reintento termina un cierre que no llegó a completarse
+export const actualizarProyecto = async (
+  id,
+  { estado, busquedaAbierta, busquedaHasta, ...datos }
+) => {
   const proyecto = await obtenerProyecto(id);
+  const finaliza = estado === Estado.FINALIZADO;
 
   if (proyecto.estaFinalizado()) {
-    await cerrarColaboraciones(id);
-    throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
+    if (finaliza) await cerrarColaboraciones(id);
+    throw new ProyectoFinalizadoError(
+      id,
+      `El proyecto con el id ${id} está finalizado y no se puede modificar`
+    );
   }
 
-  proyecto.finalizar();
+  proyecto.cambiarDatos(datos);
+
+  if (busquedaAbierta !== undefined || busquedaHasta !== undefined) {
+    proyecto.cambiarBusqueda({ abierta: busquedaAbierta, hasta: busquedaHasta });
+    if (proyecto.busquedaVencida()) throw new FechaDeCierreVencidaError(id);
+  }
+
+  if (finaliza) proyecto.finalizar();
+
   await proyectosRepo.save(proyecto);
-  await cerrarColaboraciones(id);
-  const [finalizado] = await conColaboraciones([proyecto]);
-  return finalizado;
+  if (finaliza) await cerrarColaboraciones(id);
+  const [actualizado] = await conColaboraciones([proyecto]);
+  return actualizado;
 };
+
+// Finalizar sin otros cambios (lo usan la seed y los tests): es el mismo camino que el PATCH
+export const finalizarProyecto = (id) => actualizarProyecto(id, { estado: Estado.FINALIZADO });
 
 // --- Perfiles ---
 

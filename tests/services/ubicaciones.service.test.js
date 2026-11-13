@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/clients/geo.snapshot.js', () => ({
   obtenerLocalidad: jest.fn(),
+  listarLocalidades: jest.fn(),
 }));
 
 const geoSnapshot = await import('../../src/clients/geo.snapshot.js');
@@ -9,6 +10,7 @@ const { Ubicacion } = await import('../../src/domain/colectivo/ubicacion.js');
 const ubicacionesService = await import('../../src/services/ubicaciones.service.js');
 const { DatosInvalidosError } = await import('../../src/errors/DatosInvalidosError.js');
 const { SnapshotNoDisponibleError } = await import('../../src/errors/SnapshotNoDisponibleError.js');
+const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
 
 const LOCALIDAD_ID = '1401401002';
 
@@ -93,5 +95,62 @@ describe('completarUbicacion', () => {
     expect(() => ubicacionesService.completarUbicacion(soloIds())).toThrow(
       SnapshotNoDisponibleError
     );
+  });
+});
+
+describe('listados del snapshot', () => {
+  const cordoba = { id: '14', nombre: 'Córdoba' };
+  const mendoza = { id: '50', nombre: 'Mendoza' };
+  const buenosAires = { id: '06', nombre: 'Buenos Aires' };
+
+  beforeEach(() => {
+    geoSnapshot.listarLocalidades.mockReturnValue([
+      localidad(),
+      localidad({ id: '1401401001', nombre: 'Alta Córdoba' }),
+      localidad({ id: '5000701001', nombre: 'Godoy Cruz', provincia: mendoza, municipio: null }),
+      localidad({ id: '0602101001', nombre: 'Azul', provincia: buenosAires }),
+    ]);
+  });
+
+  describe('listarProvincias', () => {
+    test('devuelve cada provincia una sola vez, ordenadas por nombre', () => {
+      expect(ubicacionesService.listarProvincias()).toEqual([buenosAires, cordoba, mendoza]);
+    });
+
+    test('deja pasar el error si el snapshot no está disponible', () => {
+      geoSnapshot.listarLocalidades.mockImplementation(() => {
+        throw new SnapshotNoDisponibleError();
+      });
+
+      expect(() => ubicacionesService.listarProvincias()).toThrow(SnapshotNoDisponibleError);
+    });
+  });
+
+  describe('listarLocalidades', () => {
+    test('devuelve solo las de la provincia, ordenadas por nombre', () => {
+      const localidades = ubicacionesService.listarLocalidades('14');
+
+      expect(localidades.map((l) => l.nombre)).toEqual(['Alta Córdoba', 'La Floresta']);
+    });
+
+    test('compara el id de provincia aunque Geo lo mande como número', () => {
+      geoSnapshot.listarLocalidades.mockReturnValue([
+        localidad({ provincia: { id: 14, nombre: 'Córdoba' } }),
+      ]);
+
+      expect(ubicacionesService.listarLocalidades('14')).toHaveLength(1);
+    });
+
+    test('lanza NotFoundError si la provincia no existe', () => {
+      expect(() => ubicacionesService.listarLocalidades('99')).toThrow(NotFoundError);
+    });
+
+    test('deja pasar el error si el snapshot no está disponible', () => {
+      geoSnapshot.listarLocalidades.mockImplementation(() => {
+        throw new SnapshotNoDisponibleError();
+      });
+
+      expect(() => ubicacionesService.listarLocalidades('14')).toThrow(SnapshotNoDisponibleError);
+    });
   });
 });

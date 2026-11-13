@@ -3,10 +3,12 @@ import * as colaboracionesRepo from '../repositories/colaboracion.repository.js'
 import * as habilidadService from './habilidad.service.js';
 import { Colaboradora } from '../domain/colaboradora/colaboradora.js';
 import { Pronombre } from '../domain/colaboradora/pronombre.js';
+import { MedioDeContacto } from '../domain/colaboradora/medio-de-contacto.js';
 import { NotFoundError } from '../errors/NotFoundError.js';
 import { ConsentimientoInconsistenteError } from '../errors/ConsentimientoInconsistenteError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
 import { MedioPreferidoNoRegistradoError } from '../errors/MedioPreferidoNoRegistradoError.js';
+import { SinIdentificacionError } from '../errors/SinIdentificacionError.js';
 import { SinPermisoError } from '../errors/SinPermisoError.js';
 import { Rol } from '../domain/usuario/rol.js';
 
@@ -27,8 +29,8 @@ const conColaboraciones = async (colaboradoras) => {
 };
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
-export const listarColaboradoras = async ({ habilidades, pagina = 1, limite = 10 } = {}) => {
-  const filtros = {};
+export const listarColaboradoras = async ({ q, habilidades, pagina = 1, limite = 10 } = {}) => {
+  const filtros = { q };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
@@ -92,11 +94,30 @@ export const crearColaboradora = async ({ habilidadIds = [], pronombres = [], ..
 
 // Aplica los cambios en memoria y valida el estado resultante, no el body suelto. Si algo falla,
 // se lanza antes del save y la colaboradora guardada no cambia.
-export const actualizarPreferencias = async (
+export const actualizarColaboradora = async (
   id,
-  { aceptaMensajesInternos, aceptaNotificacionesExternas, medioPreferido }
+  {
+    mediosDeContacto,
+    pronombres,
+    habilidadIds,
+    aceptaMensajesInternos,
+    aceptaNotificacionesExternas,
+    medioPreferido,
+    ...datosPersonales
+  }
 ) => {
   const colaboradora = await obtenerColaboradora(id);
+
+  colaboradora.cambiarDatosPersonales(datosPersonales);
+  if (mediosDeContacto !== undefined) {
+    colaboradora.reemplazarMediosDeContacto(mediosDeContacto.map((m) => new MedioDeContacto(m)));
+  }
+  if (pronombres !== undefined) {
+    colaboradora.reemplazarPronombres(pronombres.map((p) => new Pronombre(p)));
+  }
+  if (habilidadIds !== undefined) {
+    colaboradora.reemplazarHabilidades(await habilidadService.obtenerPorIds(habilidadIds));
+  }
 
   if (aceptaMensajesInternos !== undefined) {
     colaboradora.cambiarPreferenciaDeMensajes(aceptaMensajesInternos);
@@ -106,6 +127,10 @@ export const actualizarPreferencias = async (
   }
   if (medioPreferido !== undefined) {
     colaboradora.cambiarMedioPreferido(medioPreferido);
+  }
+
+  if (!colaboradora.tieneIdentificacion()) {
+    throw new SinIdentificacionError(colaboradora.id);
   }
 
   if (!colaboradora.consentimientoExternoCoherente()) {

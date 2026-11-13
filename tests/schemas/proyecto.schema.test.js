@@ -1,5 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearProyectoSchema } from '../../src/schemas/proyecto.schema.js';
+import {
+  actualizarProyectoSchema,
+  buscarProyectosQuerySchema,
+  crearProyectoSchema,
+} from '../../src/schemas/proyecto.schema.js';
 
 const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
 const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
@@ -149,5 +153,120 @@ describe('crearProyectoSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['estado']);
+  });
+});
+
+describe('actualizarProyectoSchema', () => {
+  test.each([
+    { titulo: 'Sitio web del comedor' },
+    { descripcion: 'Otra descripción' },
+    { enlaceSistema: 'https://comedor.org' },
+    { enlaceSistema: null },
+    { enlaceCodigoFuente: null },
+    { estado: 'FINALIZADO' },
+    { titulo: 'Último cambio', estado: 'FINALIZADO' },
+  ])('acepta %j', (cambios) => {
+    expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('recorta los espacios de los textos', () => {
+    expect(actualizarProyectoSchema.parse({ titulo: '  Huerta  ' }).titulo).toBe('Huerta');
+  });
+
+  test('rechaza un body vacío', () => {
+    const resultado = actualizarProyectoSchema.safeParse({});
+
+    expect(resultado.error.issues[0].message).toBe('Se debe indicar al menos un campo');
+  });
+
+  test.each([
+    { estado: 'ACTIVO' },
+    { titulo: '   ' },
+    { titulo: null },
+    { descripcion: 7 },
+    { enlaceSistema: 'no-es-una-url' },
+    { enlaceCodigoFuente: 3 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+
+  test.each([{ colectivoId: 'otro' }, { perfiles: [] }])(
+    'rechaza el campo %j, que este endpoint no modifica',
+    (cambios) => {
+      const resultado = actualizarProyectoSchema.safeParse({ titulo: 'Huerta', ...cambios });
+
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    }
+  );
+});
+
+describe('actualizarProyectoSchema: convocatoria', () => {
+  test.each([{ busquedaAbierta: true }, { busquedaAbierta: false }, { busquedaHasta: null }])(
+    'acepta %j',
+    (cambios) => {
+      expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+    }
+  );
+
+  test('convierte busquedaHasta en fecha', () => {
+    const { busquedaHasta } = actualizarProyectoSchema.parse({
+      busquedaHasta: '2026-12-31T23:59:59Z',
+    });
+
+    expect(busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+  });
+
+  test('una fecha pasada pasa el schema: la rechaza el service según lo guardado', () => {
+    expect(
+      actualizarProyectoSchema.safeParse({ busquedaHasta: '2020-01-01T00:00:00Z' }).success
+    ).toBe(true);
+  });
+
+  test.each([
+    { busquedaAbierta: 'si' },
+    { busquedaHasta: '31/12/2026' },
+    { busquedaHasta: '2026-12-31' },
+    { busquedaHasta: 0 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+});
+
+describe('buscarProyectosQuerySchema: aceptaPostulaciones', () => {
+  test.each([
+    ['true', true],
+    ['false', false],
+  ])('convierte %s en %s', (texto, valor) => {
+    expect(buscarProyectosQuerySchema.parse({ aceptaPostulaciones: texto })).toMatchObject({
+      aceptaPostulaciones: valor,
+    });
+  });
+
+  test('sin el parámetro no filtra', () => {
+    expect(buscarProyectosQuerySchema.parse({}).aceptaPostulaciones).toBeUndefined();
+  });
+
+  test.each(['si', 'TRUE', '1'])('rechaza %s', (texto) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ aceptaPostulaciones: texto });
+
+    expect(resultado.error.issues[0].message).toBe('Debe ser true o false');
+  });
+});
+
+describe('buscarProyectosQuerySchema: q', () => {
+  test('recorta el texto', () => {
+    expect(buscarProyectosQuerySchema.parse({ q: '  comedor  ' }).q).toBe('comedor');
+  });
+
+  test.each([
+    ['vacío', ''],
+    ['con solo espacios', '   '],
+    ['de más de 100 caracteres', 'a'.repeat(101)],
+  ])('rechaza un texto %s', (_caso, q) => {
+    expect(buscarProyectosQuerySchema.safeParse({ q }).success).toBe(false);
+  });
+
+  test('acepta 100 caracteres', () => {
+    expect(buscarProyectosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
   });
 });

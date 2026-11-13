@@ -1,6 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
 import { swaggerSpec } from '../../src/docs/swagger.js';
-import { crearColectivoSchema } from '../../src/schemas/colectivo.schema.js';
+import {
+  actualizarColectivoSchema,
+  crearColectivoSchema,
+} from '../../src/schemas/colectivo.schema.js';
 import { crearHabilidadSchema } from '../../src/schemas/habilidad.schema.js';
 import {
   crearColaboradoraSchema,
@@ -29,6 +32,7 @@ import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
 
 const VALIDADORES = [
   ['/colectivos', 'post', crearColectivoSchema],
+  ['/colectivos/{id}', 'patch', actualizarColectivoSchema],
   ['/habilidades', 'post', crearHabilidadSchema],
   ['/colaboradoras', 'post', crearColaboradoraSchema],
   ['/colaboradoras/{id}', 'patch', actualizarColaboradoraSchema],

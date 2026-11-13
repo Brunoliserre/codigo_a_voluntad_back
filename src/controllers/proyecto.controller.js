@@ -34,10 +34,8 @@ export const crear = async (req, res) => {
 
 export const actualizar = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  // Por ahora la única actualización admitida es { estado: 'FINALIZADO' }
-  actualizarProyectoSchema.parse(req.body);
-
-  const proyecto = await proyectoService.finalizarProyecto(id);
+  const cambios = actualizarProyectoSchema.parse(req.body);
+  const proyecto = await proyectoService.actualizarProyecto(id, cambios);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 
