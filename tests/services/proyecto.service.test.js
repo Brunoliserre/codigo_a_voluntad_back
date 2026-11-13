@@ -10,6 +10,7 @@ jest.unstable_mockModule('../../src/repositories/proyecto.repository.js', () => 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
   existsByPerfil: jest.fn(),
   contarAceptadasPorPerfil: jest.fn(),
+  findParticipacionesDeProyectos: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
@@ -23,6 +24,7 @@ jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
 
 const proyectosRepo = await import('../../src/repositories/proyecto.repository.js');
 const colaboracionesRepo = await import('../../src/repositories/colaboracion.repository.js');
+const colectivoService = await import('../../src/services/colectivo.service.js');
 const habilidadService = await import('../../src/services/habilidad.service.js');
 const proyectoService = await import('../../src/services/proyecto.service.js');
 
@@ -278,5 +280,54 @@ describe('actualizarLogro', () => {
       proyectoService.actualizarLogro(PROYECTO_ID, OTRO_ID, { porcentajeConcrecion: 60 })
     ).rejects.toThrow(NotFoundError);
     expect(proyectosRepo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('listarProyectosDeColectivo', () => {
+  const COLECTIVO_ID = '6acabe06-9094-416c-a1ca-bc7c41000000';
+
+  beforeEach(() => {
+    colectivoService.obtenerColectivo.mockResolvedValue({ id: COLECTIVO_ID });
+    proyectosRepo.findAll.mockResolvedValue([proyecto]);
+    proyectosRepo.count.mockResolvedValue(1);
+    colaboracionesRepo.findParticipacionesDeProyectos.mockResolvedValue([]);
+  });
+
+  test('filtra por el colectivo y pagina con los valores por defecto', async () => {
+    const pagina = await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID);
+
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ colectivoId: COLECTIVO_ID, pagina: 1, limite: 10 })
+    );
+    expect(proyectosRepo.count).toHaveBeenCalledWith(
+      expect.objectContaining({ colectivoId: COLECTIVO_ID })
+    );
+    expect(pagina).toEqual({ resultados: [proyecto], pagina: 1, limite: 10, total: 1 });
+  });
+
+  test('combina el colectivo con el filtro de estado y la página pedida', async () => {
+    await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID, {
+      estado: Estado.FINALIZADO,
+      pagina: 2,
+      limite: 5,
+    });
+
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        colectivoId: COLECTIVO_ID,
+        estado: Estado.FINALIZADO,
+        pagina: 2,
+        limite: 5,
+      })
+    );
+  });
+
+  test('falla con NotFoundError si el colectivo no existe, sin consultar proyectos', async () => {
+    colectivoService.obtenerColectivo.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(proyectoService.listarProyectosDeColectivo(OTRO_ID)).rejects.toThrow(
+      NotFoundError
+    );
+    expect(proyectosRepo.findAll).not.toHaveBeenCalled();
   });
 });

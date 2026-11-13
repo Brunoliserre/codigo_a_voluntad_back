@@ -84,6 +84,14 @@ describe('GET /colectivos/:id/proyectos', () => {
     expect(pagina.total).toBe(1);
   });
 
+  test('pagina con pagina y limite', async () => {
+    const respuesta = await obtener(`/${colectivo.id}/proyectos?pagina=2&limite=1`);
+
+    const pagina = await respuesta.json();
+    expect(pagina.resultados).toHaveLength(1);
+    expect(pagina).toMatchObject({ pagina: 2, limite: 1, total: 2, totalPaginas: 2 });
+  });
+
   test('es pública: no pide sesión', async () => {
     const respuesta = await obtener(`/${otro.id}/proyectos`);
 
@@ -107,6 +115,7 @@ describe('GET /colectivos/:id/proyectos', () => {
   test.each([
     ['un id mal formado', '/no-es-un-id/proyectos'],
     ['un filtro inválido', `/${ID_INEXISTENTE}/proyectos?estado=INVENTADO`],
+    ['un límite mayor a 50', `/${ID_INEXISTENTE}/proyectos?limite=51`],
     ['colectivoId en la query', `/${ID_INEXISTENTE}/proyectos?colectivoId=${ID_INEXISTENTE}`],
   ])('%s responde 400', async (_descripcion, ruta) => {
     const respuesta = await obtener(ruta);
