@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as colectivoController from '../controllers/colectivo.controller.js';
+import * as proyectoController from '../controllers/proyecto.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
 import { requiereRol } from '../middlewares/autorizacion.js';
 import { Rol } from '../domain/usuario/rol.js';
@@ -87,6 +88,44 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colectivos/{id}/proyectos:
+ *   get:
+ *     tags:
+ *     - Proyectos
+ *     summary: Lista los proyectos de un colectivo
+ *     description: Devuelve los proyectos del colectivo paginados con pagina y limite (por
+ *       defecto, la primera página de 10, ordenada por id), con el mismo formato que GET
+ *       /proyectos. Se pueden filtrar por estado. Es pública, como el resto de las lecturas. Un
+ *       colectivo sin proyectos devuelve una página vacía; uno inexistente, 404.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - name: estado
+ *       in: query
+ *       schema:
+ *         type: string
+ *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     responses:
+ *       200:
+ *         description: Proyectos del colectivo
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/proyectos_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
   .route('/')
@@ -97,5 +136,8 @@ router
   .all(metodoNoPermitido);
 
 router.route('/:id').get(colectivoController.obtener).all(metodoNoPermitido);
+
+// Los proyectos del colectivo: el recurso es el mismo que /proyectos, filtrado por su dueño
+router.route('/:id/proyectos').get(proyectoController.listarDelColectivo).all(metodoNoPermitido);
 
 export default router;

@@ -33,3 +33,8 @@ export const buscarProyectosQuerySchema = z.strictObject({
   estado: enumDe(Estado).optional(),
   ...paginacionQuery,
 });
+
+export const proyectosDelColectivoQuerySchema = z.strictObject({
+  estado: enumDe(Estado).optional(),
+  ...paginacionQuery,
+});

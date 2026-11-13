@@ -8,11 +8,19 @@ import {
   crearProyectoSchema,
   actualizarProyectoSchema,
   buscarProyectosQuerySchema,
+  proyectosDelColectivoQuerySchema,
 } from '../schemas/proyecto.schema.js';
 
 export const listar = async (req, res) => {
   const filtros = buscarProyectosQuerySchema.parse(req.query);
   const pagina = await proyectoService.listarProyectos(filtros);
+  res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
+};
+
+export const listarDelColectivo = async (req, res) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const filtros = proyectosDelColectivoQuerySchema.parse(req.query);
+  const pagina = await proyectoService.listarProyectosDeColectivo(id, filtros);
   res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
 };
 
