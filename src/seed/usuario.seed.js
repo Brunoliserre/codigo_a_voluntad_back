@@ -9,7 +9,7 @@ const crear = (datos) => authService.crearUsuario({ password: PASSWORD_DEMO, ...
 
 export const seedUsuarios = async (
   { comedor, almas },
-  { devAnonima, devSinMatch, devSoloInterna }
+  { devAnonima, devSinMatch, devSoloInterna, lucia, martin }
 ) => {
   const admin = await crear({ email: 'admin@codigoavoluntad.org', rol: Rol.ADMIN });
 
@@ -44,6 +44,18 @@ export const seedUsuarios = async (
     email: 'solointerna@mail.com',
     rol: Rol.COLABORADORA,
     colaboradoraId: devSoloInterna.id,
+  });
+
+  await crear({
+    email: 'lucia.gomez@mail.com',
+    rol: Rol.COLABORADORA,
+    colaboradoraId: lucia.id,
+  });
+
+  await crear({
+    email: 'martin.ruiz@mail.com',
+    rol: Rol.COLABORADORA,
+    colaboradoraId: martin.id,
   });
 
   return { admin, comedorLaura, comedorMarcos, almasEquipo };
