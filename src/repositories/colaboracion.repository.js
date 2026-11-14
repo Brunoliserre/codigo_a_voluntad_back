@@ -152,4 +152,9 @@ export const aceptarPendiente = async (colaboracion, cupo) => {
   return ResultadoAceptacion.SIN_LUGAR;
 };
 
+// Deshace el alta de una postulación que no debió quedar (ver colaboracion.service#postular)
+export const deleteById = async (id) => {
+  await ColaboracionModel.deleteOne({ id });
+};
+
 export const _reset = async () => ColaboracionModel.deleteMany({});

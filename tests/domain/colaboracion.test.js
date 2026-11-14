@@ -5,8 +5,9 @@ import {
   OrigenBaja,
 } from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
+import { Proyecto } from '../../src/domain/proyecto/proyecto.js';
 
-const proyecto = { id: 1, titulo: 'Sitio web institucional' };
+const proyecto = new Proyecto({ id: 1, titulo: 'Sitio web institucional' });
 const perfil = { id: 1, descripcion: 'Tester' };
 const colaboradora = { id: 1, nickname: 'superDev123' };
 
@@ -328,8 +329,12 @@ describe('Colaboracion', () => {
   });
 
   describe('acceso al contacto según el colectivo', () => {
-    const delColectivo = (colectivoId) =>
-      new Colaboracion({ proyecto: { ...proyecto, colectivoId }, perfil, colaboradora });
+    const delColectivo = (colectivoId, estado) =>
+      new Colaboracion({
+        proyecto: new Proyecto({ id: 1, titulo: 'Sitio web institucional', colectivoId, estado }),
+        perfil,
+        colaboradora,
+      });
 
     test('una aceptada da acceso al colectivo dueño del proyecto', () => {
       const colaboracion = delColectivo('c1');
@@ -347,6 +352,14 @@ describe('Colaboracion', () => {
 
     test('una pendiente todavía no da acceso, ni siquiera al dueño', () => {
       expect(delColectivo('c1').daAccesoAlContactoA('c1')).toBe(false);
+    });
+
+    test('una aceptada en un proyecto finalizado ya no da acceso, aunque el cierre no la haya cerrado', () => {
+      const colaboracion = delColectivo('c1', 'FINALIZADO');
+      colaboracion.aceptar();
+
+      expect(colaboracion.daAccesoAlContacto()).toBe(false);
+      expect(colaboracion.daAccesoAlContactoA('c1')).toBe(false);
     });
 
     test('una finalizada ya no da acceso', () => {

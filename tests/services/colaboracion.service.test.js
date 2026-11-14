@@ -6,6 +6,7 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
   findByProyectoYColaboradora: jest.fn(),
   save: jest.fn(),
   crearPostulacion: jest.fn(),
+  deleteById: jest.fn(),
   guardarTransicion: jest.fn(),
   guardarTransiciones: jest.fn(),
   aceptarPendiente: jest.fn(),
@@ -126,6 +127,39 @@ describe('postular', () => {
     }
     return colaboracion;
   };
+
+  describe('si el proyecto se finaliza mientras se crea la postulación', () => {
+    test('vuelve a leer el proyecto después de crearla y, si sigue activo, la deja', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      expect(proyectoService.obtenerProyecto).toHaveBeenCalledTimes(2);
+      expect(colaboracionesRepo.deleteById).not.toHaveBeenCalled();
+    });
+
+    test('si ya está finalizado, borra la postulación recién creada y responde ProyectoFinalizadoError', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+      proyectoService.obtenerProyecto
+        .mockResolvedValueOnce(crearProyecto())
+        .mockResolvedValueOnce(crearProyecto({ estado: Estado.FINALIZADO }));
+
+      await expect(postular()).rejects.toThrow(ProyectoFinalizadoError);
+
+      const [creada] = colaboracionesRepo.crearPostulacion.mock.calls[0];
+      expect(colaboracionesRepo.deleteById).toHaveBeenCalledWith(creada.id);
+    });
+
+    test('la segunda lectura es posterior al alta de la postulación', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      const alta = colaboracionesRepo.crearPostulacion.mock.invocationCallOrder[0];
+      const relectura = proyectoService.obtenerProyecto.mock.invocationCallOrder[1];
+      expect(alta).toBeLessThan(relectura);
+    });
+  });
 
   test('crea la postulación pendiente, sin inicio, y la guarda', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());

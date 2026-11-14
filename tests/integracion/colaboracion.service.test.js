@@ -652,3 +652,23 @@ describe('al finalizar el proyecto', () => {
     );
   });
 });
+
+describe('cierre a medias', () => {
+  test('una aceptada que quedó abierta en un proyecto finalizado no da acceso al contacto', async () => {
+    const aceptada = await anotarColaboradora();
+    // Simula un cierre que guardó el proyecto pero no llegó a cerrar sus colaboraciones
+    const proyectoGuardado = await proyectoService.obtenerProyecto(proyecto.id);
+    proyectoGuardado.finalizar();
+    await proyectoService.guardar(proyectoGuardado);
+    expect((await colaboracionService.obtenerColaboracion(aceptada.id)).estado).toBe(
+      EstadoColaboracion.ACEPTADA
+    );
+
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, {
+        rol: 'COLECTIVO',
+        colectivoId: proyecto.colectivoId,
+      })
+    ).rejects.toThrow(SinPermisoError);
+  });
+});

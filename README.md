@@ -218,56 +218,13 @@ Un id inexistente en la URL es un `404`; en el body, un `422`.
 Una postulación es una `Colaboracion` con estado: nace `PENDIENTE` y termina en uno de los estados
 finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según quién los pida:
 
-| Quién         | Ruta                                              | `estado` admitido                |
-| ------------- | ------------------------------------------------- | -------------------------------- |
-| Colaboradora  | `POST /proyectos/:id/postulaciones`               | (crea la postulación `PENDIENTE`) |
-| Colectivo     | `PATCH /proyectos/:id/postulaciones/:postulacionId` | `ACEPTADA`, `RECHAZADA`, `FINALIZADA` |
-| Colaboradora  | `PATCH /colaboradoras/:id/postulaciones/:postulacionId` | `CANCELADA`, `FINALIZADA`    |
-
-- `ACEPTADA` respeta el cupo del perfil (si está completo, `409`). La verificación es segura ante
-  aceptaciones simultáneas: el cupo nunca se supera.
-- `RECHAZADA` y `FINALIZADA` son permanentes: la persona no puede volver a postularse al proyecto.
-  `CANCELADA` (retirar una pendiente) sí lo permite.
-- `FINALIZADA` es la desanotación y vale para los dos lados (`bajaPor` dice cuál). Sirve sobre una
-  aceptada, acepta un `motivo` opcional, libera el cupo, quita el acceso al contacto y cancela las
-  otras postulaciones pendientes de la persona en ese proyecto.
-- Finalizar el proyecto (`PATCH /proyectos/:id` con `FINALIZADO`) cierra lo que seguía en pie, con
-  `bajaPor: CIERRE_DEL_PROYECTO`: las aceptadas quedan `FINALIZADA` (siguen figurando como
-  participación y el colectivo pierde el acceso al contacto) y las pendientes, `CANCELADA` (no
-  `RECHAZADA`: nadie las evaluó).
-- El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
-  la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
-  presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
-  o `FINALIZADA`. Ya aceptada la ve aunque sea anónima: `anonima` solo oculta la identidad en lo
-  público. Hasta aceptar, las postulaciones pendientes, rechazadas o canceladas muestran
-  `colaboradora: null`.
-- La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
-  proyecto o de la colaboradora de la URL responde `404`.
-- Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier
-  colaboradora ya aceptada, sin pasar por el colectivo, y con eso le daba acceso a su contacto.
-
-### Colaboraciones públicas y datos de contacto
-
-`GET /proyectos/:id` y `GET /colaboradoras/:id` (y sus listados) traen `colaboraciones`: las de
-quienes participan (`ACEPTADA`) o participaron (`FINALIZADA`). Las postulaciones pendientes,
-rechazadas o canceladas quedan entre la persona y el colectivo.
-
-- En el **proyecto**, una colaboración anónima figura igual que las demás, con `colaboradora: null`.
-- En el **perfil de la colaboradora**, las anónimas no figuran: ahí dirían justamente quién la hizo.
-  Ella las ve todas en `GET /colaboradoras/:id/postulaciones`.
-- `GET /colaboraciones` y `GET /colaboraciones/:id` siguen el mismo criterio: solo participaciones,
-  las anónimas con `colaboradora: null` y sin `motivoBaja` ni `bajaPor`. Una postulación por id
-  responde `404`, igual que una inexistente.
-
-El perfil es público y de los medios de contacto solo muestra el tipo. El valor está en
-`GET /colaboradoras/:id/contacto`, que pide sesión (`401`) y solo responde a:
-
-| Quién                                                                  | Respuesta |
-| ---------------------------------------------------------------------- | --------- |
-| La propia colaboradora                                                 | `200`     |
-| El colectivo dueño de un proyecto donde ella tiene una `ACEPTADA`      | `200`     |
-| Ese colectivo con la postulación pendiente, rechazada o ya finalizada  | `403`     |
-| Otra colaboradora, otro colectivo o un admin                           | `403`     |
+| Quién                                                                      | Respuesta |
+| -------------------------------------------------------------------------- | --------- |
+| La propia colaboradora                                                     | `200`     |
+| El colectivo dueño de un proyecto en curso donde ella tiene una `ACEPTADA` | `200`     |
+| Ese colectivo con la postulación pendiente, rechazada o ya finalizada      | `403`     |
+| Ese colectivo, si el proyecto ya está finalizado                           | `403`     |
+| Otra colaboradora, otro colectivo o un admin                               | `403`     |
 
 Una colaboradora inexistente es un `404` (antes que el `403`: los perfiles son públicos).
 

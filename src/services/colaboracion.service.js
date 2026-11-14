@@ -104,6 +104,16 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
       'La colaboradora ya tiene una postulación en curso para este perfil'
     );
   }
+
+  // El proyecto se revisó al principio, pero pudo finalizarse mientras tanto. El cierre guarda el
+  // proyecto y recién después lee sus colaboraciones: si esta postulación se creó entre esos dos
+  // pasos, el cierre no la vio. Por eso, ya creada, se vuelve a leer el proyecto. Si está finalizado,
+  // se borra la postulación y se responde 409, como si hubiera llegado después del cierre. Entre los
+  // dos controles no queda hueco: o el cierre la ve, o esta lectura ve el proyecto finalizado
+  if ((await proyectoService.obtenerProyecto(proyecto.id)).estaFinalizado()) {
+    await colaboracionesRepo.deleteById(colaboracion.id);
+    throw new ProyectoFinalizadoError(proyecto.id);
+  }
   return colaboracion;
 };
 
