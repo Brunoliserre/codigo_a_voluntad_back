@@ -110,12 +110,15 @@ describe('finalizarProyecto', () => {
     expect(proyecto.estaFinalizado()).toBe(true);
   });
 
-  test('falla si el proyecto ya está finalizado', async () => {
+  test('volver a finalizarlo devuelve el proyecto sin cambiarlo', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
     await proyectoService.finalizarProyecto(proyecto.id);
 
-    await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
-      ProyectoFinalizadoError
+    const otraVez = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(otraVez.estaFinalizado()).toBe(true);
+    expect((await proyectoService.obtenerProyecto(proyecto.id)).titulo).toBe(
+      'Sitio web institucional'
     );
   });
 
@@ -176,7 +179,11 @@ describe('actualizarProyecto', () => {
   test.each([
     ['editar el título', { titulo: 'Otro' }],
     ['borrar un enlace', { enlaceSistema: null }],
-    ['volver a finalizarlo', { estado: Estado.FINALIZADO }],
+    ['volver a finalizarlo editando algo más', { estado: Estado.FINALIZADO, titulo: 'Otro' }],
+    [
+      'volver a finalizarlo tocando la convocatoria',
+      { estado: Estado.FINALIZADO, busquedaAbierta: false },
+    ],
   ])('un proyecto finalizado no permite %s y no cambia nada', async (_caso, cambios) => {
     const creado = await proyectoService.crearProyecto(
       datosProyecto({ enlaceSistema: 'https://comedor.org' })

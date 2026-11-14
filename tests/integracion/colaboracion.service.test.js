@@ -20,6 +20,7 @@ import {
   OrigenBaja,
 } from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { Colaboracion } from '../../src/domain/colaboracion/colaboracion.js';
+import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -637,15 +638,17 @@ describe('al finalizar el proyecto', () => {
     });
   });
 
-  test('volver a finalizar responde 409 sin tocar las colaboraciones', async () => {
+  test('volver a finalizar con algo más que el estado responde 409 sin tocar las colaboraciones', async () => {
     await proyectoService.finalizarProyecto(proyecto.id);
-    // Una que quedó en pie: el 409 es un error y no cambia el estado de nada
     const enPie = new Colaboracion({ proyecto, perfil, colaboradora });
     await colaboracionesRepo.save(enPie);
 
-    await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
-      ProyectoFinalizadoError
-    );
+    await expect(
+      proyectoService.actualizarProyecto(proyecto.id, {
+        estado: Estado.FINALIZADO,
+        titulo: 'Otro',
+      })
+    ).rejects.toThrow(ProyectoFinalizadoError);
 
     expect((await colaboracionService.obtenerColaboracion(enPie.id)).estado).toBe(
       EstadoColaboracion.PENDIENTE
@@ -670,5 +673,35 @@ describe('cierre a medias', () => {
         colectivoId: proyecto.colectivoId,
       })
     ).rejects.toThrow(SinPermisoError);
+  });
+
+  test('volver a finalizar cierra lo que quedó en pie', async () => {
+    const aceptada = await anotarColaboradora();
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+    // Simula un cierre que guardó el proyecto pero no llegó a cerrar sus colaboraciones
+    const proyectoGuardado = await proyectoService.obtenerProyecto(proyecto.id);
+    proyectoGuardado.finalizar();
+    await proyectoService.guardar(proyectoGuardado);
+
+    const finalizado = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(finalizado.estaFinalizado()).toBe(true);
+    expect(await colaboracionService.obtenerColaboracion(aceptada.id)).toMatchObject({
+      estado: EstadoColaboracion.FINALIZADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect(await colaboracionService.obtenerColaboracion(pendiente.id)).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
   });
 });

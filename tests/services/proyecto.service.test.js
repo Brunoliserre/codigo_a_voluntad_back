@@ -372,15 +372,41 @@ describe('finalizarProyecto', () => {
     expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledTimes(5);
   });
 
-  test('si ya estaba finalizado responde ProyectoFinalizadoError sin cambiar nada', async () => {
+  test('si ya estaba finalizado y no quedó nada en pie, lo devuelve sin guardar nada', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValue(true);
+
+    const finalizado = await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(finalizado.estaFinalizado()).toBe(true);
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).toHaveBeenCalledWith([]);
+  });
+
+  test('si ya estaba finalizado con un cierre a medias, cierra lo que quedó en pie', async () => {
+    proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
+    const laAceptada = aceptada();
+    const laPendiente = pendiente();
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([laAceptada, laPendiente]);
+    colaboracionesRepo.guardarTransiciones.mockResolvedValue(true);
+
+    await proyectoService.finalizarProyecto(PROYECTO_ID);
+
+    expect(proyectosRepo.save).not.toHaveBeenCalled();
+    expect(laAceptada.estado).toBe(EstadoColaboracion.FINALIZADA);
+    expect(laPendiente.estado).toBe(EstadoColaboracion.CANCELADA);
+    expect(laPendiente.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+  });
+
+  test('volver a finalizar con otros cambios responde ProyectoFinalizadoError sin tocar nada', async () => {
     proyectosRepo.findById.mockResolvedValue(crearProyecto({ estado: Estado.FINALIZADO }));
 
-    await expect(proyectoService.finalizarProyecto(PROYECTO_ID)).rejects.toThrow(
-      ProyectoFinalizadoError
-    );
+    await expect(
+      proyectoService.actualizarProyecto(PROYECTO_ID, { estado: Estado.FINALIZADO, titulo: 'Otro' })
+    ).rejects.toThrow(ProyectoFinalizadoError);
     expect(proyectosRepo.save).not.toHaveBeenCalled();
     expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
-    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
   });
 
   test('el PATCH que edita y finaliza a la vez también cierra las colaboraciones', async () => {

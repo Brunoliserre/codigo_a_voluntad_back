@@ -144,7 +144,9 @@ const router = Router();
  *       CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan FINALIZADAS, figuran como
  *       participación y el colectivo pierde el acceso al contacto. Las pendientes quedan
  *       CANCELADAS. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
- *       colaboraciones.
+ *       colaboraciones. Volver a finalizarlo, con solo estado FINALIZADO en el body, responde 200 y
+ *       cierra lo que haya quedado en pie si un cierre anterior quedó a medias; con cualquier otro
+ *       cambio responde 409.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -187,7 +189,8 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
  *         description: El proyecto está finalizado y no se puede modificar, otro pedido lo guardó
- *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban
+ *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban (el
+ *           proyecto ya quedó finalizado y volver a finalizarlo completa el cierre)
  *         content:
  *           application/json:
  *             schema:

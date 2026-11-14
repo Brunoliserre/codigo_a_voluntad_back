@@ -235,9 +235,9 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
   `bajaPor: CIERRE_DEL_PROYECTO`: las aceptadas quedan `FINALIZADA` (siguen figurando como
   participación y el colectivo pierde el acceso al contacto) y las pendientes, `CANCELADA` (no
   `RECHAZADA`: nadie las evaluó).
-  Si ese cierre queda a medias (un error de Mongo), mientras tanto el colectivo ya no tiene acceso
-  al contacto, y una tarea periódica (`src/jobs/reparar-cierres.js`, por defecto cada 10 minutos;
-  se configura con `REPARAR_CIERRES_CRON`) cierra lo que haya quedado en pie.
+  Si ese cierre queda a medias (un error de Mongo), el colectivo igual pierde el acceso al
+  contacto, y volver a finalizar (`PATCH` con solo `estado: FINALIZADO`) cierra lo que haya
+  quedado en pie y responde `200`. Con cualquier otro cambio, un proyecto finalizado responde `409`.
 - El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
   la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
   presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
@@ -392,7 +392,6 @@ npm test
 - `tests/domain/` — métodos propios de las entidades
 - `tests/dtos/` — respuestas de la API
 - `tests/notificadores/` — notificadores simulados y su registro
-- `tests/jobs/` — tareas periódicas (reparación de cierres a medias)
 - `tests/http/` — la API por HTTP (códigos de estado y header `Allow`)
 - `tests/docs/` — la documentación Swagger: ejemplos contra los schemas reales y rutas documentadas
 
@@ -409,7 +408,6 @@ src/
 ├── dtos/           representación de salida hacia el cliente
 ├── errors/         errores tipificados
 ├── clients/        cliente de la API de Geo Information, su snapshot en memoria y el refresh
-├── jobs/           tareas periódicas: reparación de cierres a medias
 ├── config/         conexión a MongoDB
 ├── notificadores/  envío simulado por medios externos
 ├── docs/           documentación

@@ -4259,20 +4259,15 @@
           "response": []
         },
         {
-          "name": "Finalizar uno ya finalizado (409)",
+          "name": "Volver a finalizar uno ya finalizado (200)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));",
-                  "pm.test('formato de error', () => {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('fail');",
-                  "  pm.expect(json.message).to.be.a('string');",
-                  "  pm.expect(json.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('sigue finalizado', () => pm.expect(pm.response.json().estado).to.eql('FINALIZADO'));"
                 ]
               }
             }

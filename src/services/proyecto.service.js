@@ -171,7 +171,8 @@ const cerrarColaboraciones = async (proyectoId) => {
 };
 
 // El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
-// finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
+// finaliza. Un proyecto finalizado no se edita más (409). Volver a finalizarlo, sin otros cambios,
+// devuelve el proyecto como está y completa un cierre que haya quedado a medias.
 // La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
 // venció con el tiempo igual puede cambiar su título.
 // Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
@@ -185,6 +186,20 @@ export const actualizarProyecto = async (
   const finaliza = estado === Estado.FINALIZADO;
 
   if (proyecto.estaFinalizado()) {
+    // Si el cierre de las colaboraciones falló después de guardar el proyecto (un error de Mongo,
+    // reintentos agotados), quedan aceptadas o pendientes en pie que ningún otro pedido puede
+    // cerrar. Volver a finalizar las cierra; si no quedó nada en pie, no cambia nada. Responde 200
+    // porque el proyecto ya está como se pidió
+    const soloFinaliza =
+      finaliza &&
+      busquedaAbierta === undefined &&
+      busquedaHasta === undefined &&
+      Object.keys(datos).length === 0;
+    if (soloFinaliza) {
+      await cerrarColaboraciones(id);
+      const [finalizado] = await conColaboraciones([proyecto]);
+      return finalizado;
+    }
     throw new ProyectoFinalizadoError(
       id,
       `El proyecto con el id ${id} está finalizado y no se puede modificar`
