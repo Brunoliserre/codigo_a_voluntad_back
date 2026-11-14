@@ -807,6 +807,15 @@
  *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *         colectivoId:
  *           $ref: '#/components/schemas/id'
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo dueño, para no tener que pedirlo aparte
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/id'
+ *             nombre:
+ *               type: string
  *         enlaceSistema:
  *           type: string
  *           nullable: true
@@ -1090,6 +1099,33 @@
  *           nullable: true
  *           description: Usuario del colectivo que envió el mensaje (null en mensajes anteriores al login)
  *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo que envió el mensaje
+ *           properties:
+ *             id:
+ *               type: string
+ *             nombre:
+ *               type: string
+ *         proyecto:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del proyecto desde el que se envió (null si ya no existe)
+ *           properties:
+ *             id:
+ *               type: string
+ *             titulo:
+ *               type: string
+ *         perfil:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del perfil al que apunta el mensaje (null si no apunta a ninguno)
+ *           properties:
+ *             id:
+ *               type: string
+ *             descripcion:
+ *               type: string
  *         contenido:
  *           type: string
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?

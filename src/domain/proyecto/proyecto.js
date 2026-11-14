@@ -26,11 +26,17 @@ export class Proyecto {
     this.perfiles = perfiles;
     this.colectivoId = colectivoId;
     this.colaboraciones = colaboraciones;
+    // Se completa al leer (no se persiste): el colectivo dueño, para mostrar su nombre
+    this.colectivo = null;
     this.logros = logros;
     this.enlaceSistema = enlaceSistema;
     this.enlaceCodigoFuente = enlaceCodigoFuente;
     this.busquedaAbierta = busquedaAbierta;
     this.busquedaHasta = busquedaHasta;
+  }
+
+  cargarColectivo(colectivo) {
+    this.colectivo = colectivo;
   }
 
   cargarColaboracion(colaboracion) {

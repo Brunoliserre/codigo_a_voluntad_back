@@ -70,6 +70,22 @@ const conColaboraciones = async (proyectos) => {
   return proyectos;
 };
 
+// Completa el colectivo dueño de cada proyecto con una sola consulta, para que la respuesta traiga
+// su nombre y el front no tenga que pedir cada colectivo aparte
+const conColectivos = async (proyectos) => {
+  const ids = [...new Set(proyectos.map((p) => p.colectivoId).filter(Boolean))];
+  const colectivos = new Map(
+    (await colectivoService.obtenerColectivosPorIds(ids)).map((c) => [c.id, c])
+  );
+  for (const proyecto of proyectos) {
+    const colectivo = colectivos.get(proyecto.colectivoId);
+    if (colectivo) proyecto.cargarColectivo(colectivo);
+  }
+  return proyectos;
+};
+
+const completar = async (proyectos) => conColectivos(await conColaboraciones(proyectos));
+
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({
   q,
@@ -90,7 +106,7 @@ export const listarProyectos = async ({
     proyectosRepo.findAll({ ...filtros, pagina, limite }),
     proyectosRepo.count(filtros),
   ]);
-  return { resultados: await conColaboraciones(resultados), pagina, limite, total };
+  return { resultados: await completar(resultados), pagina, limite, total };
 };
 
 // Los proyectos de un colectivo, con los mismos filtros y paginación que el listado general.
@@ -106,8 +122,11 @@ export const obtenerProyecto = async (id) => {
   return proyecto;
 };
 
+export const obtenerProyectosPorIds = async (ids) =>
+  ids.length === 0 ? [] : proyectosRepo.findByIds(ids);
+
 export const obtenerProyectoConColaboraciones = async (id) => {
-  const [proyecto] = await conColaboraciones([await obtenerProyecto(id)]);
+  const [proyecto] = await completar([await obtenerProyecto(id)]);
   return proyecto;
 };
 
@@ -139,6 +158,7 @@ export const crearProyecto = async ({
     colectivoId: colectivo.id,
   });
 
+  proyecto.cargarColectivo(colectivo);
   return proyectosRepo.save(proyecto);
 };
 
@@ -151,7 +171,7 @@ export const finalizarProyecto = async (id) => {
 
   proyecto.finalizar();
   await proyectosRepo.save(proyecto);
-  const [finalizado] = await conColaboraciones([proyecto]);
+  const [finalizado] = await completar([proyecto]);
   return finalizado;
 };
 
@@ -182,7 +202,7 @@ export const actualizarProyecto = async (
   if (estado === Estado.FINALIZADO) proyecto.finalizar();
 
   await proyectosRepo.save(proyecto);
-  const [actualizado] = await conColaboraciones([proyecto]);
+  const [actualizado] = await completar([proyecto]);
   return actualizado;
 };
 

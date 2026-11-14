@@ -53,6 +53,11 @@ export const findAll = async ({ pagina = 1, limite, ...filtros } = {}) => {
 // Cuántos proyectos cumplen el filtro en total, sin paginar
 export const count = async (filtros = {}) => ProyectoModel.countDocuments(filtroDe(filtros));
 
+export const findByIds = async (ids) => {
+  const docs = await ProyectoModel.find({ id: { $in: ids } }).populate(POBLAR);
+  return docs.map(aEntidad);
+};
+
 export const findById = async (id) => {
   const doc = await ProyectoModel.findOne({ id }).populate(POBLAR);
   return doc ? aEntidad(doc) : null;

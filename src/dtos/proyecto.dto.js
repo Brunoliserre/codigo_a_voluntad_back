@@ -27,6 +27,9 @@ export const desde = (proyecto) => ({
   descripcion: proyecto.descripcion,
   estado: proyecto.estado,
   colectivoId: proyecto.colectivoId,
+  colectivo: proyecto.colectivo
+    ? { id: proyecto.colectivo.id, nombre: proyecto.colectivo.nombre }
+    : null,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
   busquedaAbierta: proyecto.busquedaAbierta,
