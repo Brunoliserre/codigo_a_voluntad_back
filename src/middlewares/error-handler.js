@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import { AppError } from '../errors/AppError.js';
+import { Codigo } from '../errors/codigos.js';
 
 // Nombre del campo con error. Con strictObject, un campo desconocido llega con el path del objeto que lo contiene
 // y su nombre en issue.keys (ej: path ['compromiso'] + keys ['extra'] => 'compromiso.extra')
@@ -25,6 +26,7 @@ export const errorHandler = (err, req, res, next) => {
     const campo = campoDe(primero);
     return res.status(400).json({
       status: 'fail',
+      codigo: Codigo.DATOS_INVALIDOS,
       // Si el error no es de un campo puntual (ej: no llegó body) no se nombra ningún campo
       message: campo ? `Error en el campo '${campo}': ${primero.message}` : primero.message,
       errores: err.issues.map((issue) => ({
@@ -47,6 +49,7 @@ export const errorHandler = (err, req, res, next) => {
     }
     return res.status(err.statusCode).json({
       status: err.status,
+      codigo: err.codigo,
       message: err.message,
       timestamp: err.timestamp,
     });
@@ -56,6 +59,8 @@ export const errorHandler = (err, req, res, next) => {
   if (Number.isInteger(err.status) && err.status < 500) {
     return res.status(err.status).json({
       status: 'fail',
+      // El JSON mal formado es el caso que el front puede distinguir; el resto va con uno genérico
+      codigo: err.type === 'entity.parse.failed' ? Codigo.JSON_INVALIDO : Codigo.PEDIDO_INVALIDO,
       message: err.message,
       timestamp,
     });
@@ -65,6 +70,7 @@ export const errorHandler = (err, req, res, next) => {
   console.error('ERROR INESPERADO:', err);
   return res.status(500).json({
     status: 'error',
+    codigo: Codigo.ERROR_INTERNO,
     message: 'Ocurrió un error interno en el servidor',
     timestamp,
   });

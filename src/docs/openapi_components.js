@@ -171,6 +171,44 @@
  *           type: string
  *           description: fail para los 4xx y error para los 5xx
  *           enum: [fail, error]
+ *         codigo:
+ *           type: string
+ *           description: >
+ *             Identificador estable del error. Es lo que el cliente tiene que usar para decidir
+ *             qué hacer: el texto de message puede cambiar, el código no.
+ *           enum:
+ *             - DATOS_INVALIDOS
+ *             - JSON_INVALIDO
+ *             - PEDIDO_INVALIDO
+ *             - NO_AUTENTICADO
+ *             - CREDENCIALES_INVALIDAS
+ *             - SIN_PERMISO
+ *             - NO_ENCONTRADO
+ *             - METODO_NO_PERMITIDO
+ *             - PROYECTO_FINALIZADO
+ *             - BUSQUEDA_CERRADA
+ *             - CUPO_COMPLETO
+ *             - CUPO_MENOR_QUE_ACEPTADAS
+ *             - PERFIL_CON_COLABORACIONES
+ *             - EMAIL_EN_USO
+ *             - HABILIDAD_DUPLICADA
+ *             - ESTADO_COLABORACION_INVALIDO
+ *             - COLABORACION_MODIFICADA
+ *             - POSTULACION_EN_CURSO
+ *             - POSTULACION_RECHAZADA
+ *             - POSTULACION_DADA_DE_BAJA
+ *             - HABILIDAD_INCOMPATIBLE
+ *             - REFERENCIA_INEXISTENTE
+ *             - FECHA_DE_CIERRE_VENCIDA
+ *             - MENSAJERIA_NO_ACEPTADA
+ *             - MEDIO_PREFERIDO_NO_REGISTRADO
+ *             - SIN_MEDIOS_DE_CONTACTO
+ *             - SIN_IDENTIFICACION
+ *             - CONSENTIMIENTO_INCONSISTENTE
+ *             - SERVICIO_EXTERNO
+ *             - SNAPSHOT_NO_DISPONIBLE
+ *             - ERROR_INTERNO
+ *           example: CUPO_COMPLETO
  *         message:
  *           type: string
  *           example: "Error en el campo 'nombre': Es obligatorio"
