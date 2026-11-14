@@ -671,4 +671,64 @@ describe('cierre a medias', () => {
       })
     ).rejects.toThrow(SinPermisoError);
   });
+
+  test('la reparación periódica cierra lo que quedó en pie, y solo en proyectos finalizados', async () => {
+    const aceptada = await anotarColaboradora();
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+    // Un proyecto activo con una aceptada: la reparación no lo toca
+    const activo = await proyectoService.crearProyecto({
+      titulo: 'Otro proyecto',
+      descripcion: 'Sigue activo',
+      colectivoId: proyecto.colectivoId,
+      perfiles: [
+        {
+          descripcion: 'Frontend',
+          compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+          modalidades: ['GRATUITA'],
+          habilidadesRequeridasIds: [react.id],
+          habilidadesOpcionalesIds: [],
+        },
+      ],
+    });
+    const enActivo = await colaboracionService.postular({
+      proyectoId: activo.id,
+      perfilId: activo.perfiles[0].id,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.aceptar(enActivo.id);
+    // Cierre a medias: el proyecto quedó finalizado sin cerrar sus colaboraciones
+    const proyectoGuardado = await proyectoService.obtenerProyecto(proyecto.id);
+    proyectoGuardado.finalizar();
+    await proyectoService.guardar(proyectoGuardado);
+
+    const { reparados } = await proyectoService.repararCierresAMedias();
+
+    expect(reparados).toEqual([proyecto.id]);
+    expect(await colaboracionService.obtenerColaboracion(aceptada.id)).toMatchObject({
+      estado: EstadoColaboracion.FINALIZADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect(await colaboracionService.obtenerColaboracion(pendiente.id)).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect((await colaboracionService.obtenerColaboracion(enActivo.id)).estado).toBe(
+      EstadoColaboracion.ACEPTADA
+    );
+  });
+
+  test('sin cierres a medias, la reparación no hace nada', async () => {
+    await anotarColaboradora();
+
+    expect(await proyectoService.repararCierresAMedias()).toEqual({ reparados: [], fallidos: [] });
+  });
 });

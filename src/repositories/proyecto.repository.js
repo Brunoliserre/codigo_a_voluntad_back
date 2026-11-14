@@ -83,4 +83,8 @@ export const save = async (proyecto) => {
   return true;
 };
 
+// De los ids indicados, los de los proyectos finalizados
+export const findIdsFinalizados = (ids) =>
+  ProyectoModel.distinct('id', { id: { $in: ids }, estado: Estado.FINALIZADO });
+
 export const _reset = async () => ProyectoModel.deleteMany({});
