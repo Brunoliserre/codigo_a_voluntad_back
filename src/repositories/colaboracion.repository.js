@@ -54,12 +54,6 @@ export const findParticipacionesDeProyectos = (proyectoIds) =>
 export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
   findParticipaciones({ colaboradoraId: { $in: colaboradoraIds } });
 
-// Ids de los proyectos que tienen alguna colaboración en pie (pendiente o aceptada)
-export const findProyectoIdsConActivas = () =>
-  ColaboracionModel.distinct('proyectoId', {
-    estado: { $in: [EstadoColaboracion.PENDIENTE, EstadoColaboracion.ACEPTADA] },
-  });
-
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
 

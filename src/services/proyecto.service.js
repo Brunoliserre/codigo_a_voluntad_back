@@ -170,28 +170,6 @@ const cerrarColaboraciones = async (proyectoId) => {
   throw new ColaboracionModificadaError();
 };
 
-// Repara los cierres que quedaron a medias: si al finalizar un proyecto el cierre de sus
-// colaboraciones falló (un error de Mongo, reintentos agotados), quedan aceptadas o pendientes en pie
-// en un proyecto finalizado, y ningún pedido las puede cerrar después. Esto las cierra igual que la
-// finalización. Lo corre periódicamente src/jobs/reparar-cierres.js. Un proyecto que falla no frena
-// a los demás: queda para la próxima pasada
-export const repararCierresAMedias = async () => {
-  const conActivas = await colaboracionesRepo.findProyectoIdsConActivas();
-  if (conActivas.length === 0) return { reparados: [], fallidos: [] };
-
-  const reparados = [];
-  const fallidos = [];
-  for (const id of await proyectosRepo.findIdsFinalizados(conActivas)) {
-    try {
-      await cerrarColaboraciones(id);
-      reparados.push(id);
-    } catch (error) {
-      fallidos.push({ id, error });
-    }
-  }
-  return { reparados, fallidos };
-};
-
 // El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
 // finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
 // La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria

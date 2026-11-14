@@ -1,7 +1,6 @@
 import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/proyecto.repository.js', () => ({
-  findIdsFinalizados: jest.fn(),
   findAll: jest.fn(),
   count: jest.fn(),
   findById: jest.fn(),
@@ -12,7 +11,6 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
   existsByPerfil: jest.fn(),
   contarAceptadasPorPerfil: jest.fn(),
   findByProyectoId: jest.fn(),
-  findProyectoIdsConActivas: jest.fn(),
   guardarTransiciones: jest.fn(),
   findParticipacionesDeProyectos: jest.fn(),
 }));
@@ -492,48 +490,5 @@ describe('si otro pedido guardó el proyecto mientras tanto', () => {
     ['quitar un logro', () => proyectoService.quitarLogro(PROYECTO_ID, LOGRO_ID)],
   ])('%s responde ProyectoModificadoError', async (_accion, accion) => {
     await expect(accion()).rejects.toThrow(ProyectoModificadoError);
-  });
-});
-
-describe('repararCierresAMedias', () => {
-  const pendienteEn = () =>
-    new Colaboracion({ proyecto, perfil: proyecto.perfiles[0], colaboradora: { id: 'c' } });
-
-  beforeEach(() => {
-    colaboracionesRepo.guardarTransiciones.mockResolvedValue(true);
-  });
-
-  test('si no hay colaboraciones en pie, no consulta los proyectos', async () => {
-    colaboracionesRepo.findProyectoIdsConActivas.mockResolvedValue([]);
-
-    expect(await proyectoService.repararCierresAMedias()).toEqual({ reparados: [], fallidos: [] });
-    expect(proyectosRepo.findIdsFinalizados).not.toHaveBeenCalled();
-  });
-
-  test('cierra las colaboraciones en pie solo de los proyectos finalizados', async () => {
-    colaboracionesRepo.findProyectoIdsConActivas.mockResolvedValue(['activo', 'finalizado']);
-    proyectosRepo.findIdsFinalizados.mockResolvedValue(['finalizado']);
-    const colgada = pendienteEn();
-    colaboracionesRepo.findByProyectoId.mockResolvedValue([colgada]);
-
-    const resultado = await proyectoService.repararCierresAMedias();
-
-    expect(proyectosRepo.findIdsFinalizados).toHaveBeenCalledWith(['activo', 'finalizado']);
-    expect(colaboracionesRepo.findByProyectoId).toHaveBeenCalledTimes(1);
-    expect(colaboracionesRepo.findByProyectoId).toHaveBeenCalledWith('finalizado');
-    expect(colgada.estado).toBe(EstadoColaboracion.CANCELADA);
-    expect(colgada.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
-    expect(resultado).toEqual({ reparados: ['finalizado'], fallidos: [] });
-  });
-
-  test('un proyecto que falla no frena a los demás', async () => {
-    colaboracionesRepo.findProyectoIdsConActivas.mockResolvedValue(['p1', 'p2']);
-    proyectosRepo.findIdsFinalizados.mockResolvedValue(['p1', 'p2']);
-    const error = new Error('Mongo no responde');
-    colaboracionesRepo.findByProyectoId.mockRejectedValueOnce(error).mockResolvedValueOnce([]);
-
-    const resultado = await proyectoService.repararCierresAMedias();
-
-    expect(resultado).toEqual({ reparados: ['p2'], fallidos: [{ id: 'p1', error }] });
   });
 });
