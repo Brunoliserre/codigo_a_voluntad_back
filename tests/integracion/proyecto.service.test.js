@@ -11,6 +11,8 @@ import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoErro
 import { FechaDeCierreVencidaError } from '../../src/errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../../src/errors/CupoMenorQueAceptadasError.js';
+import { ProyectoModificadoError } from '../../src/errors/ProyectoModificadoError.js';
+import { Logro } from '../../src/domain/proyecto/logro.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
@@ -792,5 +794,68 @@ describe('logros', () => {
     await expect(
       proyectoService.actualizarLogro(creado.id, ID_INEXISTENTE, { porcentajeConcrecion: 55 })
     ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('ediciones simultáneas', () => {
+  test('cada guardado sube la versión del proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    expect(creado.version).toBe(1);
+
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro título' });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).version).toBe(2);
+  });
+
+  test('una edición que leyó el proyecto antes de que lo finalizaran no lo vuelve a ACTIVO', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    // B lee el proyecto (ACTIVO) para agregarle un logro...
+    const copiaDeB = await proyectoService.obtenerProyecto(creado.id);
+    // ...mientras A lo finaliza
+    await proyectoService.finalizarProyecto(creado.id);
+
+    copiaDeB.cargarLogro(new Logro({ descripcion: 'Primer prototipo', porcentajeConcrecion: 30 }));
+    await expect(proyectoService.guardar(copiaDeB)).rejects.toThrow(ProyectoModificadoError);
+
+    const guardado = await proyectoService.obtenerProyecto(creado.id);
+    expect(guardado.estaFinalizado()).toBe(true);
+    expect(guardado.logros).toEqual([]);
+  });
+
+  test('de dos ediciones sobre la misma lectura, la segunda no pisa a la primera', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const copiaA = await proyectoService.obtenerProyecto(creado.id);
+    const copiaB = await proyectoService.obtenerProyecto(creado.id);
+
+    copiaA.cambiarDatos({ titulo: 'Título de A' });
+    await proyectoService.guardar(copiaA);
+    copiaB.cambiarDatos({ descripcion: 'Descripción de B' });
+
+    await expect(proyectoService.guardar(copiaB)).rejects.toThrow(ProyectoModificadoError);
+    const guardado = await proyectoService.obtenerProyecto(creado.id);
+    expect(guardado.titulo).toBe('Título de A');
+    expect(guardado.descripcion).not.toBe('Descripción de B');
+  });
+
+  test('si la finalización pierde la carrera, no cierra ninguna colaboración', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'dev',
+      habilidadIds: [react.id],
+    });
+    const postulacion = await colaboracionService.postular({
+      proyectoId: creado.id,
+      perfilId: creado.perfiles[0].id,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.aceptar(postulacion.id);
+    // Otro pedido guarda el proyecto entre la lectura y el guardado de la finalización
+    const copiaVieja = await proyectoService.obtenerProyecto(creado.id);
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Cambió en el medio' });
+    copiaVieja.finalizar();
+
+    await expect(proyectoService.guardar(copiaVieja)).rejects.toThrow(ProyectoModificadoError);
+    expect((await colaboracionService.obtenerColaboracion(postulacion.id)).estado).toBe('ACEPTADA');
+    expect((await proyectoService.obtenerProyecto(creado.id)).estaFinalizado()).toBe(false);
   });
 });

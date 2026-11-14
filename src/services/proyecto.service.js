@@ -15,6 +15,15 @@ import { FechaDeCierreVencidaError } from '../errors/FechaDeCierreVencidaError.j
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
 import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
+import { ProyectoModificadoError } from '../errors/ProyectoModificadoError.js';
+
+// Guarda el proyecto o, si otro pedido lo guardó desde que este lo leyó, responde 409 sin pisar ese
+// cambio (proyecto.repository#save). Así una edición que llega junto con la finalización no puede
+// volver a ACTIVO un proyecto ya finalizado
+const guardarProyecto = async (proyecto) => {
+  if (!(await proyectosRepo.save(proyecto))) throw new ProyectoModificadoError(proyecto.id);
+  return proyecto;
+};
 
 const perfilDe = (proyecto, perfilId) => {
   const perfil = proyecto.buscarPerfil(perfilId);
@@ -140,7 +149,7 @@ export const crearProyecto = async ({
     colectivoId: colectivo.id,
   });
 
-  return proyectosRepo.save(proyecto);
+  return guardarProyecto(proyecto);
 };
 
 const MAX_INTENTOS_DE_CIERRE = 5;
@@ -191,7 +200,7 @@ export const actualizarProyecto = async (
 
   if (finaliza) proyecto.finalizar();
 
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
   if (finaliza) await cerrarColaboraciones(id);
   const [actualizado] = await conColaboraciones([proyecto]);
   return actualizado;
@@ -211,7 +220,7 @@ export const agregarPerfil = async (proyectoId, datosPerfil) => {
 
   const perfil = await construirPerfil(datosPerfil);
   proyecto.cargarPerfil(perfil);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 
   return perfil;
 };
@@ -269,7 +278,7 @@ export const actualizarPerfil = async (
     perfil.cambiarCupo(cupo);
   }
 
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
   return perfil;
 };
 
@@ -284,7 +293,7 @@ export const quitarPerfil = async (proyectoId, perfilId) => {
   }
 
   proyecto.quitarPerfil(perfilId);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 };
 
 export const listarPerfiles = async (proyectoId) => {
@@ -299,7 +308,7 @@ export const agregarLogro = async (proyectoId, { descripcion, porcentajeConcreci
 
   const logro = new Logro({ descripcion, porcentajeConcrecion, fecha });
   proyecto.cargarLogro(logro);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 
   return logro;
 };
@@ -333,7 +342,7 @@ export const actualizarLogro = async (
     logro.cambiarFecha(fecha);
   }
 
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
   return logro;
 };
 
@@ -342,7 +351,7 @@ export const quitarLogro = async (proyectoId, logroId) => {
   logroDe(proyecto, logroId);
 
   proyecto.quitarLogro(logroId);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 };
 
-export const guardar = async (proyecto) => proyectosRepo.save(proyecto);
+export const guardar = (proyecto) => guardarProyecto(proyecto);

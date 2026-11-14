@@ -18,6 +18,7 @@ export class Proyecto {
     enlaceCodigoFuente = null,
     busquedaAbierta = true,
     busquedaHasta = null,
+    version = 0,
   }) {
     this.id = id;
     this.titulo = titulo;
@@ -31,6 +32,9 @@ export class Proyecto {
     this.enlaceCodigoFuente = enlaceCodigoFuente;
     this.busquedaAbierta = busquedaAbierta;
     this.busquedaHasta = busquedaHasta;
+    // Cuántas veces se guardó (0 si todavía no). La usa el repositorio para no pisar el cambio de
+    // otro pedido que guardó el proyecto mientras tanto
+    this.version = version;
   }
 
   cargarColaboracion(colaboracion) {

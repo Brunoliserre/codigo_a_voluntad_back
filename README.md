@@ -206,7 +206,7 @@ validaciones que al crear; un body sin campos es un `400`.
 | `400`               | Datos inválidos, campos desconocidos o ids mal formados                                                                                                        |
 | `404`               | No existe el recurso de la URL                                                                                                                                 |
 | `405`               | El método no está permitido en esa ruta; el header `Allow` lista los válidos                                                                                   |
-| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada, perfil con colaboraciones                                                                       |
+| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada, perfil con colaboraciones, o el proyecto cambió por otro pedido mientras se procesaba este      |
 | `422`               | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
 | `502`               | Falló la API externa de Geo                                                                                                                                    |
 | `503`               | El snapshot de Geo todavía no se cargó (Geo estaba caído al arrancar)                                                                                          |

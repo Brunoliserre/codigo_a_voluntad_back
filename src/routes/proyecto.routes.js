@@ -186,8 +186,8 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado y no se puede modificar, o sus colaboraciones
- *           cambiaron mientras se cerraban
+ *         description: El proyecto está finalizado y no se puede modificar, otro pedido lo guardó
+ *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban
  *         content:
  *           application/json:
  *             schema:
@@ -266,7 +266,8 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -353,7 +354,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -388,7 +390,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El perfil tiene colaboraciones registradas
+ *         description: El perfil tiene colaboraciones registradas, u otro pedido guardó el proyecto
+ *           mientras se procesaba este
  *         content:
  *           application/json:
  *             schema:
@@ -454,6 +457,8 @@ const router = Router();
  *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /proyectos/{id}/logros/{logroId}:
@@ -531,6 +536,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
@@ -558,6 +565,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  */

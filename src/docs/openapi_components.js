@@ -82,6 +82,13 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
+ *     ProyectoModificado:
+ *       description: Otro pedido guardó el proyecto mientras se procesaba este (por ejemplo, lo
+ *         finalizó). No se pisa ese cambio; hay que volver a cargar el proyecto y reintentar
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
  *     NoEncontrado:
  *       description: No existe el recurso de la URL
  *       content:

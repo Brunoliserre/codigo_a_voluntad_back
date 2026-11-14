@@ -54,10 +54,7 @@ export class Colaboracion {
     return this.estaAceptada();
   }
 
-  // Solo una colaboración aceptada comparte los datos de contacto con el colectivo, y solo mientras el
-  // proyecto no esté finalizado. Al finalizar, el cierre pasa las aceptadas a FINALIZADA; si ese cierre
-  // quedó a medias (un error de Mongo, reintentos agotados), una aceptada que no llegó a cerrarse igual
-  // deja de dar acceso
+  // Solo una colaboración aceptada comparte los datos de contacto con el colectivo
   daAccesoAlContacto() {
     return this.estaAceptada() && !this.proyecto.estaFinalizado();
   }

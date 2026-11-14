@@ -47,6 +47,7 @@ const { CupoMenorQueAceptadasError } =
   await import('../../src/errors/CupoMenorQueAceptadasError.js');
 const { ColaboracionModificadaError } =
   await import('../../src/errors/ColaboracionModificadaError.js');
+const { ProyectoModificadoError } = await import('../../src/errors/ProyectoModificadoError.js');
 const { Colaboracion } = await import('../../src/domain/colaboracion/colaboracion.js');
 const { EstadoColaboracion, OrigenBaja } =
   await import('../../src/domain/colaboracion/estado-colaboracion.js');
@@ -459,5 +460,35 @@ describe('listarProyectosDeColectivo', () => {
       NotFoundError
     );
     expect(proyectosRepo.findAll).not.toHaveBeenCalled();
+  });
+});
+
+describe('si otro pedido guardó el proyecto mientras tanto', () => {
+  beforeEach(() => {
+    proyectosRepo.save.mockResolvedValue(false);
+    colaboracionesRepo.findByProyectoId.mockResolvedValue([]);
+  });
+
+  test('finalizar responde ProyectoModificadoError y no cierra las colaboraciones', async () => {
+    await expect(proyectoService.finalizarProyecto(PROYECTO_ID)).rejects.toThrow(
+      ProyectoModificadoError
+    );
+    expect(colaboracionesRepo.findByProyectoId).not.toHaveBeenCalled();
+    expect(colaboracionesRepo.guardarTransiciones).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      'agregar un logro',
+      () =>
+        proyectoService.agregarLogro(PROYECTO_ID, {
+          descripcion: 'Hito',
+          porcentajeConcrecion: 10,
+        }),
+    ],
+    ['editar los datos', () => proyectoService.actualizarProyecto(PROYECTO_ID, { titulo: 'Otro' })],
+    ['quitar un logro', () => proyectoService.quitarLogro(PROYECTO_ID, LOGRO_ID)],
+  ])('%s responde ProyectoModificadoError', async (_accion, accion) => {
+    await expect(accion()).rejects.toThrow(ProyectoModificadoError);
   });
 });
