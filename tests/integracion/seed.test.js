@@ -44,8 +44,12 @@ beforeAll(async () => {
 
   await seedInicial();
 
-  colaboraciones = await colaboracionService.listarColaboraciones();
   ({ resultados: proyectos } = await proyectoService.listarProyectos({ limite: 50 }));
+  // Por proyecto y no con listarColaboraciones: ese listado es público y solo muestra
+  // participaciones (ACEPTADA y FINALIZADA), y acá hacen falta las de todos los estados
+  colaboraciones = (
+    await Promise.all(proyectos.map((p) => colaboracionService.listarPorProyecto(p.id)))
+  ).flat();
   ({ resultados: colaboradoras } = await colaboradoraService.listarColaboradoras({ limite: 50 }));
 });
 
@@ -83,14 +87,21 @@ describe('seed de colaboraciones', () => {
     expect(colaboraciones.some((c) => c.proyecto.titulo === 'App de inscripciones')).toBe(false);
   });
 
-  test('el perfil Frontend tiene cupo 2 y le queda un lugar', () => {
-    const web = proyectos.find((p) => p.titulo === 'Sitio web institucional');
+  test('el perfil Tester tiene cupo 2 y le queda un lugar', () => {
+    const gestion = proyectos.find((p) => p.titulo === 'Sistema de gestión de donaciones');
+    const [tester] = gestion.perfiles;
     const aceptadas = colaboraciones.filter(
-      (c) => c.proyecto.id === web.id && c.estado === 'ACEPTADA'
+      (c) => c.perfil.id === tester.id && c.estado === 'ACEPTADA'
     );
 
-    expect(web.perfiles[0].cupo).toBe(2);
+    expect(tester.cupo).toBe(2);
     expect(aceptadas).toHaveLength(1);
+  });
+
+  test('el perfil Frontend no tiene cupo: la colección de Postman acepta postulaciones ahí', () => {
+    const web = proyectos.find((p) => p.titulo === 'Sitio web institucional');
+
+    expect(web.perfiles[0].cupo).toBeNull();
   });
 
   test('Martín no puede volver a postularse al proyecto que lo rechazó', async () => {

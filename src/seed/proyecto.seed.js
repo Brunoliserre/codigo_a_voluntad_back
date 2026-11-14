@@ -12,9 +12,8 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
         modalidades: ['GRATUITA'],
         habilidadesRequeridasIds: [react.id],
         habilidadesOpcionalesIds: [node.id],
-        // Con cupo, para que se vea un perfil con lugares limitados (la seed de colaboraciones
-        // ocupa uno y deja una postulación pendiente para el otro)
-        cupo: 2,
+        // Sin cupo a propósito: la colección de Postman elige este perfil (el del proyecto activo de
+        // Comedor Alegre que pide React) y acepta dos postulaciones en él. Con cupo, fallaría
       },
     ],
   });
@@ -32,6 +31,9 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
         modalidades: ['GRATUITA'],
         habilidadesRequeridasIds: [node.id],
         habilidadesOpcionalesIds: [],
+        // Con cupo, para que se vea un perfil con lugares limitados (la seed de colaboraciones
+        // ocupa uno y deja el otro libre). Postman no usa este proyecto
+        cupo: 2,
       },
       {
         descripcion: 'Analista de datos',

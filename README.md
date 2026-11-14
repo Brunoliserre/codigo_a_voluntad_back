@@ -112,11 +112,11 @@ la API:
 
 | Proyecto (colectivo)                           | Perfil              | Colaboradora     | Estado                         |
 | ---------------------------------------------- | ------------------- | ---------------- | ------------------------------ |
-| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | devAnonima       | ACEPTADA, anónima              |
-| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | Lucía Gómez      | PENDIENTE                      |
-| Sitio web institucional (Comedor Alegre)       | Frontend (cupo 2)   | Martín Ruiz      | RECHAZADA                      |
-| Sistema de gestión de donaciones (Almas)       | Tester              | devSoloInterna   | ACEPTADA                       |
-| Sistema de gestión de donaciones (Almas)       | Tester              | Lucía Gómez      | FINALIZADA (se dio de baja)    |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | devAnonima       | ACEPTADA, anónima              |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | Lucía Gómez      | PENDIENTE                      |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | Martín Ruiz      | RECHAZADA                      |
+| Sistema de gestión de donaciones (Almas)       | Tester (cupo 2)     | devSoloInterna   | ACEPTADA                       |
+| Sistema de gestión de donaciones (Almas)       | Tester (cupo 2)     | Lucía Gómez      | FINALIZADA (se dio de baja)    |
 | Sistema de gestión de donaciones (Almas)       | Analista de datos   | Ana Pérez        | PENDIENTE                      |
 | Sistema de gestión de donaciones (Almas)       | Analista de datos   | Martín Ruiz      | CANCELADA                      |
 

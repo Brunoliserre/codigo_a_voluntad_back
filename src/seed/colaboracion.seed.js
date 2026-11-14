@@ -6,8 +6,7 @@ import { EstadoColaboracion } from '../domain/colaboracion/estado-colaboracion.j
 // funciones que usan los endpoints: así la seed respeta el cupo, las habilidades requeridas y las
 // transiciones de estado, y no puede dejar una colaboración en un estado imposible.
 //
-// El proyecto finalizado (cerrado) queda sin colaboraciones: hoy finalizar un proyecto no pasa sus
-// aceptadas a FINALIZADA, así que una aceptada ahí quedaría "activa" en un proyecto terminado.
+// El proyecto finalizado (cerrado) nace finalizado y sin postulaciones: no tiene colaboraciones.
 
 const postular = (proyecto, perfil, colaboradora, anonima = false) =>
   colaboracionService.postular({
@@ -37,8 +36,8 @@ export const seedColaboraciones = async (
   const [frontend] = web.perfiles;
   const [tester, analista] = gestion.perfiles;
 
-  // Sitio web (Comedor Alegre), perfil Frontend con cupo 2: queda un lugar ocupado y una postulación
-  // pendiente que el colectivo todavía puede aceptar
+  // Sitio web (Comedor Alegre), perfil Frontend: una aceptada (anónima) y una postulación pendiente
+  // que el colectivo todavía puede aceptar. Sin cupo: Postman acepta postulaciones en este perfil
   const anonima = await postular(web, frontend, devAnonima, true);
   await resolver(web, anonima, EstadoColaboracion.ACEPTADA);
 
@@ -48,7 +47,7 @@ export const seedColaboraciones = async (
   const rechazada = await postular(web, frontend, martin);
   await resolver(web, rechazada, EstadoColaboracion.RECHAZADA);
 
-  // Sistema de donaciones (Almas Caritativas)
+  // Sistema de donaciones (Almas Caritativas). El perfil Tester tiene cupo 2: queda un lugar libre
   const activa = await postular(gestion, tester, devSoloInterna);
   await resolver(gestion, activa, EstadoColaboracion.ACEPTADA);
 
