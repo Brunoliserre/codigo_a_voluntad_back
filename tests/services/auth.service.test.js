@@ -8,10 +8,12 @@ jest.unstable_mockModule('../../src/repositories/usuario.repository.js', () => (
 
 jest.unstable_mockModule('../../src/services/colaboradora.service.js', () => ({
   crearColaboradora: jest.fn(),
+  eliminarColaboradora: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
   crearColectivo: jest.fn(),
+  eliminarColectivo: jest.fn(),
 }));
 
 const usuariosRepo = await import('../../src/repositories/usuario.repository.js');
@@ -96,6 +98,66 @@ describe('registrar', () => {
 
     expect(colaboradoraService.crearColaboradora).not.toHaveBeenCalled();
     expect(usuariosRepo.save).not.toHaveBeenCalled();
+  });
+
+  describe('si la cuenta no se puede crear después de crear el perfil', () => {
+    const registrarColaboradora = () =>
+      authService.registrar({
+        tipo: Rol.COLABORADORA,
+        email: 'ana@mail.com',
+        password: 'unaClaveSegura',
+        colaboradora: {},
+      });
+
+    beforeEach(() => {
+      colaboradoraService.crearColaboradora.mockResolvedValue({ id: PERFIL_ID });
+      colaboradoraService.eliminarColaboradora.mockResolvedValue(undefined);
+      colectivoService.eliminarColectivo.mockResolvedValue(undefined);
+    });
+
+    test('otro registro con el mismo email ganó la carrera: 409 y se borra el perfil', async () => {
+      usuariosRepo.save.mockResolvedValue(null);
+
+      await expect(registrarColaboradora()).rejects.toThrow(EmailEnUsoError);
+
+      expect(colaboradoraService.eliminarColaboradora).toHaveBeenCalledWith(PERFIL_ID);
+    });
+
+    test('un colectivo: también se borra su perfil', async () => {
+      colectivoService.crearColectivo.mockResolvedValue({ id: PERFIL_ID });
+      usuariosRepo.save.mockResolvedValue(null);
+
+      await expect(
+        authService.registrar({
+          tipo: Rol.COLECTIVO,
+          email: 'equipo@colectivo.org',
+          password: 'unaClaveSegura',
+          colectivo: {},
+        })
+      ).rejects.toThrow(EmailEnUsoError);
+
+      expect(colectivoService.eliminarColectivo).toHaveBeenCalledWith(PERFIL_ID);
+    });
+
+    test('cualquier otro error al guardar la cuenta también borra el perfil y se propaga', async () => {
+      const falla = new Error('se cayó la base');
+      usuariosRepo.save.mockRejectedValue(falla);
+
+      await expect(registrarColaboradora()).rejects.toBe(falla);
+
+      expect(colaboradoraService.eliminarColaboradora).toHaveBeenCalledWith(PERFIL_ID);
+    });
+
+    test('si además falla el borrado, se informa el error original', async () => {
+      const silenciar = jest.spyOn(console, 'error').mockImplementation(() => {});
+      usuariosRepo.save.mockResolvedValue(null);
+      colaboradoraService.eliminarColaboradora.mockRejectedValue(new Error('no se pudo borrar'));
+
+      await expect(registrarColaboradora()).rejects.toThrow(EmailEnUsoError);
+
+      expect(console.error).toHaveBeenCalled();
+      silenciar.mockRestore();
+    });
   });
 });
 

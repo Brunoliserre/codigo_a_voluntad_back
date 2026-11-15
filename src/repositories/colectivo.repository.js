@@ -37,4 +37,9 @@ export const save = async (colectivo) => {
   return colectivo;
 };
 
+// Lo usa el registro para no dejar un perfil sin cuenta si falla la creación de la cuenta
+export const deleteById = async (id) => {
+  await ColectivoModel.deleteOne({ id });
+};
+
 export const _reset = async () => ColectivoModel.deleteMany({});

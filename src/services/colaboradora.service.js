@@ -156,4 +156,7 @@ export const actualizarColaboradora = async (
   return actualizada;
 };
 
+// Solo para deshacer un alta que quedó a medias (registro sin cuenta). No es una baja de la plataforma
+export const eliminarColaboradora = (id) => colaboradorasRepo.deleteById(id);
+
 export const guardar = async (colaboradora) => colaboradorasRepo.save(colaboradora);

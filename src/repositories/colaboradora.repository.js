@@ -43,4 +43,9 @@ export const save = async (colaboradora) => {
   return colaboradora;
 };
 
+// Lo usa el registro para no dejar un perfil sin cuenta si falla la creación de la cuenta
+export const deleteById = async (id) => {
+  await ColaboradoraModel.deleteOne({ id });
+};
+
 export const _reset = async () => ColaboradoraModel.deleteMany({});
