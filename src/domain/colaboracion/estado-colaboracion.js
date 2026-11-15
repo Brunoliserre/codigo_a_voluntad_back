@@ -14,8 +14,8 @@ export const ESTADOS_DE_PARTICIPACION = Object.freeze([
   EstadoColaboracion.FINALIZADA,
 ]);
 
-// Quién dio la baja de una colaboración aceptada
 export const OrigenBaja = Object.freeze({
   COLECTIVO: 'COLECTIVO',
   COLABORADORA: 'COLABORADORA',
+  CIERRE_DEL_PROYECTO: 'CIERRE_DEL_PROYECTO',
 });

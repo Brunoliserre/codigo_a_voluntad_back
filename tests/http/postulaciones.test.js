@@ -193,6 +193,81 @@ describe('GET de postulaciones', () => {
   });
 });
 
+describe('el colectivo evalúa las postulaciones a ciegas', () => {
+  let carla;
+
+  beforeEach(async () => {
+    carla = await colaboradoraService.crearColaboradora({
+      nickname: 'carla',
+      presentacion: 'Hago frontend hace tres años',
+      habilidadIds: [habilidad.id],
+    });
+  });
+
+  const postulacionesDelProyecto = () =>
+    pedir(
+      { metodo: 'GET', ruta: `/proyectos/${proyecto.id}/postulaciones` },
+      delColectivo(colectivo)
+    );
+
+  test('una pendiente muestra habilidades y presentación, sin decir quién es', async () => {
+    await postularse(carla);
+
+    const { status, cuerpo } = await postulacionesDelProyecto();
+
+    expect(status).toBe(200);
+    const [postulacion] = cuerpo;
+    expect(postulacion.colaboradora).toBeNull();
+    expect(postulacion.postulante.presentacion).toBe('Hago frontend hace tres años');
+    expect(postulacion.postulante.habilidades.map((h) => h.codigo)).toEqual([habilidad.codigo]);
+    expect(JSON.stringify(cuerpo)).not.toContain(carla.id);
+    expect(JSON.stringify(cuerpo)).not.toContain('carla');
+  });
+
+  test('al aceptarla ve quién es, aunque sea anónima', async () => {
+    const { cuerpo: creada } = await postularse(carla, { anonima: true });
+
+    const { cuerpo: aceptada } = await resolverComoColectivo(creada.id, { estado: 'ACEPTADA' });
+    const { cuerpo: listado } = await postulacionesDelProyecto();
+
+    const identidad = { id: carla.id, nombreVisible: 'carla' };
+    expect(aceptada.colaboradora).toEqual(identidad);
+    expect(listado[0].colaboradora).toEqual(identidad);
+    expect(listado[0].postulante.presentacion).toBe('Hago frontend hace tres años');
+  });
+
+  test('una anónima aceptada sigue sin identidad en la página pública del proyecto', async () => {
+    const { cuerpo: creada } = await postularse(carla, { anonima: true });
+    await resolverComoColectivo(creada.id, { estado: 'ACEPTADA' });
+
+    const { cuerpo } = await pedir({ metodo: 'GET', ruta: `/proyectos/${proyecto.id}` });
+
+    expect(cuerpo.colaboraciones[0].colaboradora).toBeNull();
+  });
+
+  test('al rechazarla sigue sin saber quién es', async () => {
+    const { cuerpo: creada } = await postularse(carla);
+
+    const { status, cuerpo } = await resolverComoColectivo(creada.id, { estado: 'RECHAZADA' });
+
+    expect(status).toBe(200);
+    expect(cuerpo.colaboradora).toBeNull();
+    expect(cuerpo.postulante.habilidades).toHaveLength(1);
+  });
+
+  test('la colaboradora ve sus postulaciones como siempre', async () => {
+    await postularse(carla);
+
+    const { cuerpo } = await pedir(
+      { metodo: 'GET', ruta: `/colaboradoras/${carla.id}/postulaciones` },
+      deLaColaboradora(carla)
+    );
+
+    expect(cuerpo[0].colaboradora).toEqual({ id: carla.id, nombreVisible: 'carla' });
+    expect(cuerpo[0]).not.toHaveProperty('postulante');
+  });
+});
+
 describe('PATCH /proyectos/:id/postulaciones/:postulacionId (colectivo)', () => {
   test('acepta una postulación y completa la fecha de inicio', async () => {
     const { cuerpo: creada } = await postularse(ana);
@@ -371,6 +446,153 @@ describe('desanotación de todo el proyecto', () => {
     const estados = Object.fromEntries(lista.map((p) => [p.id, p.estado]));
     expect(estados[aceptada.id]).toBe('FINALIZADA');
     expect(estados[pendiente.id]).toBe('CANCELADA');
+  });
+});
+
+// Reglas de no re-postulación (colaboracion.service#exigirQuePuedaPostularse). Un rechazo o una baja
+// son permanentes para todo el proyecto, y no puede haber dos postulaciones en pie para el mismo
+// perfil. Al final, los casos que sí se permiten, para que la regla no quede más amplia de lo debido
+describe('no re-postulación', () => {
+  let otroPerfil;
+
+  beforeEach(async () => {
+    // Sin cupo, para poder aceptar a más de una persona en el mismo perfil
+    await proyectoService.actualizarPerfil(proyecto.id, perfilId, { cupo: null });
+    otroPerfil = await proyectoService.agregarPerfil(proyecto.id, {
+      descripcion: 'Backend',
+      compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+      modalidades: ['GRATUITA'],
+      habilidadesRequeridasIds: [habilidad.id],
+    });
+  });
+
+  const postularseA = (colaboradora, perfil, extra = {}) =>
+    pedir(
+      {
+        metodo: 'POST',
+        ruta: `/proyectos/${proyecto.id}/postulaciones`,
+        body: { perfilId: perfil, ...extra },
+      },
+      deLaColaboradora(colaboradora)
+    );
+
+  const aceptada = async (colaboradora, perfil = perfilId) => {
+    const { cuerpo } = await postularseA(colaboradora, perfil);
+    await resolverComoColectivo(cuerpo.id, { estado: 'ACEPTADA' });
+    return cuerpo;
+  };
+
+  const esperarBloqueo = (respuesta, motivo) => {
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.cuerpo.message).toMatch(motivo);
+  };
+
+  describe('después de un rechazo', () => {
+    const rechazada = async (extra = {}) => {
+      const { cuerpo } = await postularseA(ana, perfilId, extra);
+      await resolverComoColectivo(cuerpo.id, { estado: 'RECHAZADA' });
+    };
+
+    test('no puede volver a postularse al mismo perfil', async () => {
+      await rechazada();
+
+      esperarBloqueo(await postularseA(ana, perfilId), /fue rechazada/);
+    });
+
+    test('tampoco a otro perfil del mismo proyecto', async () => {
+      await rechazada();
+
+      esperarBloqueo(await postularseA(ana, otroPerfil.id), /fue rechazada/);
+    });
+
+    test('postularse como anónima no evita el bloqueo', async () => {
+      await rechazada({ anonima: true });
+
+      esperarBloqueo(await postularseA(ana, perfilId, { anonima: true }), /fue rechazada/);
+    });
+  });
+
+  describe('después de una baja', () => {
+    test('si la dio de baja el colectivo, no puede volver a ningún perfil', async () => {
+      const deAna = await aceptada(ana);
+      await resolverComoColectivo(deAna.id, { estado: 'FINALIZADA', motivo: 'Dejó de responder' });
+
+      esperarBloqueo(await postularseA(ana, perfilId), /fue dada de baja/);
+      esperarBloqueo(await postularseA(ana, otroPerfil.id), /fue dada de baja/);
+    });
+
+    test('si se dio de baja ella misma, no puede volver a ningún perfil', async () => {
+      const deAna = await aceptada(ana);
+      await resolverComoColaboradora(ana, deAna.id, { estado: 'FINALIZADA' });
+
+      esperarBloqueo(await postularseA(ana, perfilId), /fue dada de baja/);
+      esperarBloqueo(await postularseA(ana, otroPerfil.id), /fue dada de baja/);
+    });
+
+    test('si la baja fue por el cierre del proyecto, el proyecto ya no recibe postulaciones', async () => {
+      await aceptada(ana);
+      await proyectoService.finalizarProyecto(proyecto.id);
+
+      const respuesta = await postularseA(ana, perfilId);
+
+      expect(respuesta.status).toBe(409);
+      expect(respuesta.cuerpo.message).toMatch(/finalizado/);
+    });
+  });
+
+  describe('con una postulación en curso en el mismo perfil', () => {
+    test('si está pendiente, no puede postularse de nuevo', async () => {
+      await postularseA(ana, perfilId);
+
+      esperarBloqueo(await postularseA(ana, perfilId), /en curso/);
+    });
+
+    test('si ya fue aceptada, tampoco', async () => {
+      await aceptada(ana);
+
+      esperarBloqueo(await postularseA(ana, perfilId), /en curso/);
+    });
+  });
+
+  describe('lo que sí se permite', () => {
+    test('después de cancelar puede volver a postularse', async () => {
+      const { cuerpo } = await postularseA(ana, perfilId);
+      await resolverComoColaboradora(ana, cuerpo.id, { estado: 'CANCELADA' });
+
+      expect((await postularseA(ana, perfilId)).status).toBe(201);
+    });
+
+    test('con una aceptada en un perfil puede postularse a otro perfil del proyecto', async () => {
+      await aceptada(ana);
+
+      expect((await postularseA(ana, otroPerfil.id)).status).toBe(201);
+    });
+
+    test('un rechazo en un proyecto no le impide postularse a otro', async () => {
+      const { cuerpo } = await postularseA(ana, perfilId);
+      await resolverComoColectivo(cuerpo.id, { estado: 'RECHAZADA' });
+      const otroProyectoDelColectivo = await proyectoService.crearProyecto(
+        datosProyecto(colectivo.id, 1)
+      );
+
+      const respuesta = await pedir(
+        {
+          metodo: 'POST',
+          ruta: `/proyectos/${otroProyectoDelColectivo.id}/postulaciones`,
+          body: { perfilId: otroProyectoDelColectivo.perfiles[0].id },
+        },
+        deLaColaboradora(ana)
+      );
+
+      expect(respuesta.status).toBe(201);
+    });
+
+    test('el rechazo de una persona no afecta a otra', async () => {
+      const { cuerpo } = await postularseA(ana, perfilId);
+      await resolverComoColectivo(cuerpo.id, { estado: 'RECHAZADA' });
+
+      expect((await postularseA(beto, perfilId)).status).toBe(201);
+    });
   });
 });
 

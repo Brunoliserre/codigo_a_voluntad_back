@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, test } from '@jest/globals';
 import { Codigo } from '../../src/errors/codigos.js';
 import { PostulacionNoPermitidaError } from '../../src/errors/PostulacionNoPermitidaError.js';
+import { ProyectoModificadoError } from '../../src/errors/ProyectoModificadoError.js';
 
 // Los códigos de error son contrato con el front: tienen que ser únicos, estar en el catálogo y no
 // quedar huérfanos cuando se borra el error que los usaba.
@@ -60,6 +61,13 @@ describe('códigos de error', () => {
     const error = new PostulacionNoPermitidaError('x', Codigo.POSTULACION_RECHAZADA);
 
     expect(error.codigo).toBe('POSTULACION_RECHAZADA');
+    expect(error.statusCode).toBe(409);
+  });
+
+  test('una edición simultánea del proyecto responde 409 con PROYECTO_MODIFICADO', () => {
+    const error = new ProyectoModificadoError('p-1');
+
+    expect(error.codigo).toBe('PROYECTO_MODIFICADO');
     expect(error.statusCode).toBe(409);
   });
 

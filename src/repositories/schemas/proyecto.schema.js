@@ -58,6 +58,7 @@ const proyectoSchema = new mongoose.Schema({
   busquedaHasta: { type: Date, default: null },
   perfiles: { type: [perfilSchema], default: [] },
   logros: { type: [logroSchema], default: [] },
+  version: { type: Number, default: 0 },
 });
 
 export const ProyectoModel = mongoose.model('Proyecto', proyectoSchema, 'proyectos');

@@ -140,8 +140,13 @@ const router = Router();
  *       y busquedaHasta cambia su fecha de cierre (null la deja sin fecha); cambiar solo la fecha no
  *       abre una convocatoria cerrada. Si la convocatoria queda abierta con una fecha que ya pasó
  *       responde 422. Con estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
- *       pedido que una edición. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
- *       colaboraciones.
+ *       pedido que una edición. Al finalizarlo, lo que seguía en pie se cierra con bajaPor
+ *       CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan FINALIZADAS, figuran como
+ *       participación y el colectivo pierde el acceso al contacto. Las pendientes quedan
+ *       CANCELADAS. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
+ *       colaboraciones. Volver a finalizarlo, con solo estado FINALIZADO en el body, responde 200 y
+ *       cierra lo que haya quedado en pie si un cierre anterior quedó a medias; con cualquier otro
+ *       cambio responde 409.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -183,7 +188,9 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado y no se puede modificar
+ *         description: El proyecto está finalizado y no se puede modificar, otro pedido lo guardó
+ *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban (el
+ *           proyecto ya quedó finalizado y volver a finalizarlo completa el cierre)
  *         content:
  *           application/json:
  *             schema:
@@ -262,7 +269,8 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -349,7 +357,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -384,7 +393,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El perfil tiene colaboraciones registradas
+ *         description: El perfil tiene colaboraciones registradas, u otro pedido guardó el proyecto
+ *           mientras se procesaba este
  *         content:
  *           application/json:
  *             schema:
@@ -450,6 +460,8 @@ const router = Router();
  *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /proyectos/{id}/logros/{logroId}:
@@ -527,6 +539,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
@@ -554,6 +568,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  */
@@ -603,7 +619,8 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
- *       estado. Las anónimas no muestran a la colaboradora.
+ *       estado. El colectivo las evalúa a ciegas, con las habilidades y la presentación de la
+ *       persona (postulante), y recién al aceptar ve quién es (colaboradora), aunque sea anónima.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     security:
@@ -616,7 +633,7 @@ router
  *             schema:
  *               type: array
  *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *                 $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:
@@ -730,7 +747,7 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:

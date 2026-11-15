@@ -82,6 +82,13 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
+ *     ProyectoModificado:
+ *       description: Otro pedido guardó el proyecto mientras se procesaba este (por ejemplo, lo
+ *         finalizó). No se pisa ese cambio; hay que volver a cargar el proyecto y reintentar
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
  *     NoEncontrado:
  *       description: No existe el recurso de la URL
  *       content:
@@ -194,6 +201,7 @@
  *             - HABILIDAD_DUPLICADA
  *             - ESTADO_COLABORACION_INVALIDO
  *             - COLABORACION_MODIFICADA
+ *             - PROYECTO_MODIFICADO
  *             - POSTULACION_EN_CURSO
  *             - POSTULACION_RECHAZADA
  *             - POSTULACION_DADA_DE_BAJA
@@ -1004,7 +1012,9 @@
  *         bajaPor:
  *           type: string
  *           nullable: true
- *           enum: [COLECTIVO, COLABORADORA]
+ *           enum: [COLECTIVO, COLABORADORA, CIERRE_DEL_PROYECTO]
+ *           description: Quién cerró la colaboración. CIERRE_DEL_PROYECTO cuando se finalizó el
+ *             proyecto, que deja FINALIZADAS las aceptadas y CANCELADAS las pendientes
  *         anonima:
  *           type: boolean
  *         proyecto:
@@ -1040,6 +1050,36 @@
  *               $ref: '#/components/schemas/id'
  *             nombreVisible:
  *               type: string
+ *     postulaciones_colectivo_respuesta:
+ *       description: Vista del colectivo dueño del proyecto. Evalúa la postulación a ciegas, con las
+ *         habilidades y la presentación de la persona (postulante), y recién al aceptarla ve quién
+ *         es (colaboradora). Ya aceptada la ve aunque la postulación sea anónima, porque anonima solo
+ *         oculta la identidad en lo público.
+ *       allOf:
+ *       - $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       - type: object
+ *         properties:
+ *           colaboradora:
+ *             type: object
+ *             nullable: true
+ *             description: null mientras la postulación no fue aceptada (PENDIENTE, RECHAZADA o
+ *               CANCELADA); con valor si es ACEPTADA o FINALIZADA
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/id'
+ *               nombreVisible:
+ *                 type: string
+ *           postulante:
+ *             type: object
+ *             description: Lo que el colectivo ve para evaluar, sin datos que identifiquen
+ *             properties:
+ *               habilidades:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/habilidades_respuesta'
+ *               presentacion:
+ *                 type: string
+ *                 nullable: true
  *     usuarios_respuesta:
  *       type: object
  *       description: Nunca incluye la contraseña. Solo uno de colectivoId y colaboradoraId tiene valor (ninguno si es ADMIN)

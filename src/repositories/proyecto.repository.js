@@ -63,13 +63,29 @@ export const findById = async (id) => {
   return doc ? aEntidad(doc) : null;
 };
 
-// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
+const CLAVE_DUPLICADA = 11000;
+
+// Upsert por id de dominio con control de concurrencia optimista: se guarda solo si en Mongo sigue la
+// versión que se leyó, y cada guardado la sube en uno. Si otro pedido guardó el proyecto en el medio,
+// no se lo pisa y devuelve false.
+// Un proyecto nuevo (versión 0) todavía no tiene documento y el upsert lo crea. Si el documento existe
+// con otra versión, el upsert intenta insertar un id repetido y el índice único lo impide: es el
+// mismo conflicto. Un documento guardado antes de que existiera la versión no tiene el campo y
+// cuenta como versión 0 ($in con null)
 export const save = async (proyecto) => {
-  await ProyectoModel.updateOne({ id: proyecto.id }, aDocumento(proyecto), {
-    upsert: true,
-    runValidators: true,
-  });
-  return proyecto;
+  const versionLeida = proyecto.version === 0 ? { $in: [0, null] } : proyecto.version;
+  try {
+    await ProyectoModel.updateOne(
+      { id: proyecto.id, version: versionLeida },
+      { ...aDocumento(proyecto), version: proyecto.version + 1 },
+      { upsert: true, runValidators: true }
+    );
+  } catch (error) {
+    if (error?.code === CLAVE_DUPLICADA) return false;
+    throw error;
+  }
+  proyecto.version += 1;
+  return true;
 };
 
 export const _reset = async () => ProyectoModel.deleteMany({});

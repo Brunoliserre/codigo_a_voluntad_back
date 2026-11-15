@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EstadoColaboracion, ESTADOS_DE_PARTICIPACION } from './estado-colaboracion.js';
+import { EstadoColaboracion, ESTADOS_DE_PARTICIPACION, OrigenBaja } from './estado-colaboracion.js';
 import { EstadoColaboracionInvalidoError } from '../../errors/EstadoColaboracionInvalidoError.js';
 
 const exigirPendiente = (colaboracion, accion) => {
@@ -56,12 +56,19 @@ export class Colaboracion {
 
   // Solo una colaboración aceptada comparte los datos de contacto con el colectivo
   daAccesoAlContacto() {
-    return this.estaAceptada();
+    return this.estaAceptada() && !this.proyecto.estaFinalizado();
   }
 
   // ...y solo con el colectivo dueño del proyecto
   daAccesoAlContactoA(colectivoId) {
     return this.daAccesoAlContacto() && this.proyecto.colectivoId === colectivoId;
+  }
+
+  // El colectivo evalúa las postulaciones a ciegas: sabe quién es la persona recién al aceptarla, y
+  // lo sigue sabiendo después de la baja (participa o participó). Es independiente de anonima, que
+  // solo oculta la identidad en lo público
+  revelaIdentidadAlColectivo() {
+    return this.esParticipacion();
   }
 
   // La persona participa o participó del proyecto: la colaboración figura públicamente
@@ -110,5 +117,14 @@ export class Colaboracion {
     this.fechaFin = fecha;
     this.bajaPor = origen;
     this.motivoBaja = motivo;
+  }
+
+  cerrarPorFinDelProyecto(fecha = new Date()) {
+    if (this.estaAceptada()) {
+      this.finalizar({ origen: OrigenBaja.CIERRE_DEL_PROYECTO, fecha });
+      return;
+    }
+    this.cancelar(fecha);
+    this.bajaPor = OrigenBaja.CIERRE_DEL_PROYECTO;
   }
 }
