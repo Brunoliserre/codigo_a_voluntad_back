@@ -58,7 +58,14 @@ const findParticipaciones = async (filtro) => {
   return docs.map(aEntidad);
 };
 
-export const findAllParticipaciones = () => findParticipaciones({});
+// El listado público de participaciones: se pagina y se ordena como el resto de los listados
+// (por _id según `orden`). Las consultas internas de arriba siguen devolviendo todo
+const SOLO_PARTICIPACIONES = { estado: { $in: ESTADOS_DE_PARTICIPACION } };
+
+export const findAllParticipaciones = (paginacion) =>
+  findPaginado(SOLO_PARTICIPACIONES, paginacion);
+
+export const countParticipaciones = () => ColaboracionModel.countDocuments(SOLO_PARTICIPACIONES);
 
 export const findParticipacionesDeProyectos = (proyectoIds) =>
   findParticipaciones({ proyectoId: { $in: proyectoIds } });

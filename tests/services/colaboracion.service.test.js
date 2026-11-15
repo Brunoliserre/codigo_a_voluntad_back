@@ -2,6 +2,7 @@ import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
   findAllParticipaciones: jest.fn(),
+  countParticipaciones: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
   save: jest.fn(),
@@ -707,11 +708,30 @@ describe('colaboraciones públicas', () => {
     return colaboracion;
   };
 
-  test('el listado pide solo las participaciones', async () => {
+  test('el listado devuelve la página de participaciones con su total', async () => {
     const participaciones = [enEstado((c) => c.aceptar())];
     colaboracionesRepo.findAllParticipaciones.mockResolvedValue(participaciones);
+    colaboracionesRepo.countParticipaciones.mockResolvedValue(7);
 
-    expect(await colaboracionService.listarColaboraciones()).toBe(participaciones);
+    expect(await colaboracionService.listarColaboraciones()).toEqual({
+      resultados: participaciones,
+      pagina: 1,
+      limite: 10,
+      total: 7,
+    });
+  });
+
+  test('el listado pasa la página, el límite y el orden pedidos al repositorio', async () => {
+    colaboracionesRepo.findAllParticipaciones.mockResolvedValue([]);
+    colaboracionesRepo.countParticipaciones.mockResolvedValue(0);
+
+    await colaboracionService.listarColaboraciones({ pagina: 3, limite: 5, orden: 'antiguos' });
+
+    expect(colaboracionesRepo.findAllParticipaciones).toHaveBeenCalledWith({
+      pagina: 3,
+      limite: 5,
+      orden: 'antiguos',
+    });
   });
 
   test.each([
