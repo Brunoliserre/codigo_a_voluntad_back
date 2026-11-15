@@ -69,6 +69,11 @@ export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
 
+// Cuántas participaciones hay en total (ACEPTADA o FINALIZADA): las postulaciones pendientes,
+// rechazadas o canceladas no cuentan
+export const contarParticipaciones = () =>
+  ColaboracionModel.countDocuments({ estado: { $in: ESTADOS_DE_PARTICIPACION } });
+
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
 

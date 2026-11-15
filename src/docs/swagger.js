@@ -46,6 +46,7 @@ const options = {
         name: 'Ubicaciones',
         description: 'Provincias y localidades del snapshot de Geo, para elegir la ubicación',
       },
+      { name: 'Cifras', description: 'Números de la plataforma para la portada' },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],
   },
