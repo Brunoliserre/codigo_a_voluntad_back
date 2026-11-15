@@ -4,6 +4,7 @@ import {
   codigosEnQuery,
   enumDe,
   fechaOpcional,
+  geoId,
   ordenQuery,
   paginacionQuery,
   textoDeBusqueda,
@@ -52,6 +53,7 @@ export const buscarProyectosQuerySchema = z.strictObject({
     .enum(['true', 'false'], { error: 'Debe ser true o false' })
     .transform((valor) => valor === 'true')
     .optional(),
+  provincia: geoId('Debe ser un id de provincia válido').optional(),
   ...paginacionQuery,
   ...ordenQuery,
 });

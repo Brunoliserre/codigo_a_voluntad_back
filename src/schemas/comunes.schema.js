@@ -97,8 +97,6 @@ export const ordenQuery = {
   orden: enumDe(ORDENES).default(ORDENES.RECIENTES),
 };
 
-export const geoId = () => {
-  return z
-    .string({ error: 'Debe ser un texto' })
-    .regex(/^\d+$/, 'Debe ser un id de localidad válido');
+export const geoId = (mensaje = 'Debe ser un id de localidad válido') => {
+  return z.string({ error: 'Debe ser un texto' }).regex(/^\d+$/, mensaje);
 };

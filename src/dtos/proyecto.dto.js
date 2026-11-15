@@ -1,5 +1,6 @@
 // src/dtos/proyecto.dto.js
 import * as habilidadDTO from './habilidad.dto.js';
+import { ubicacionADTO } from './colectivo.dto.js';
 
 const perfilADTO = (perfil) => ({
   id: perfil.id,
@@ -21,15 +22,23 @@ const logroADTO = (logro) => ({
   fecha: logro.fecha.toISOString(),
 });
 
+// Resumen del colectivo dueño. ubicacion es null si es de alcance nacional (no está en una provincia)
+const colectivoADTO = (colectivo) => ({
+  id: colectivo.id,
+  nombre: colectivo.nombre,
+  ubicacion:
+    colectivo.ubicacion && !colectivo.ubicacion.esNacional()
+      ? ubicacionADTO(colectivo.ubicacion)
+      : null,
+});
+
 export const desde = (proyecto) => ({
   id: proyecto.id,
   titulo: proyecto.titulo,
   descripcion: proyecto.descripcion,
   estado: proyecto.estado,
   colectivoId: proyecto.colectivoId,
-  colectivo: proyecto.colectivo
-    ? { id: proyecto.colectivo.id, nombre: proyecto.colectivo.nombre }
-    : null,
+  colectivo: proyecto.colectivo ? colectivoADTO(proyecto.colectivo) : null,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
   busquedaAbierta: proyecto.busquedaAbierta,

@@ -85,7 +85,7 @@ const conColaboraciones = async (proyectos) => {
 const conColectivos = async (proyectos) => {
   const ids = [...new Set(proyectos.map((p) => p.colectivoId).filter(Boolean))];
   const colectivos = new Map(
-    (await colectivoService.obtenerColectivosPorIds(ids)).map((c) => [c.id, c])
+    (await colectivoService.obtenerColectivosConUbicacionPorIds(ids)).map((c) => [c.id, c])
   );
   for (const proyecto of proyectos) {
     const colectivo = colectivos.get(proyecto.colectivoId);
@@ -103,6 +103,7 @@ export const listarProyectos = async ({
   estado,
   colectivoId,
   aceptaPostulaciones,
+  provincia,
   pagina = 1,
   limite = 10,
   orden,
@@ -111,6 +112,12 @@ export const listarProyectos = async ({
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
+  }
+  // La ubicación vive en el colectivo, no en el proyecto: se buscan primero los colectivos de la
+  // provincia (y los de alcance nacional, que actúan en todas). Una provincia que no existe no es
+  // error: no tiene colectivos propios, y los nacionales siguen apareciendo
+  if (provincia) {
+    filtros.colectivoIds = await colectivoService.obtenerIdsDeColectivosDeProvincia(provincia);
   }
 
   const [resultados, total] = await Promise.all([

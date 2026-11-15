@@ -15,7 +15,7 @@ const aceptaPostulacionesEn = (hoy) => ({
 });
 
 // Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
-// Con colectivoId, solo los de ese colectivo. Con aceptaPostulaciones, los que hoy reciben
+// Con colectivoId, solo los de ese colectivo; con colectivoIds, los de cualquiera de esos. Con aceptaPostulaciones, los que hoy reciben
 // postulaciones (true) o los que no (false). Con q, los que tienen ese texto en el título o la
 // descripción. Las condiciones van en un $and para que estado y la
 // regla de la convocatoria no se pisen en la misma clave
@@ -24,6 +24,7 @@ const filtroDe = ({
   habilidadIds,
   estado,
   colectivoId,
+  colectivoIds,
   aceptaPostulaciones,
   hoy = new Date(),
 } = {}) => {
@@ -34,6 +35,7 @@ const filtroDe = ({
   }
   if (estado) condiciones.push({ estado });
   if (colectivoId) condiciones.push({ colectivoId });
+  if (colectivoIds) condiciones.push({ colectivoId: { $in: colectivoIds } });
   if (aceptaPostulaciones !== undefined) {
     const regla = aceptaPostulacionesEn(hoy);
     condiciones.push(aceptaPostulaciones ? regla : { $nor: [regla] });

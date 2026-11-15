@@ -835,6 +835,37 @@
  *               $ref: '#/components/schemas/id'
  *             nombre:
  *               type: string
+ *             ubicacion:
+ *               type: object
+ *               nullable: true
+ *               description: null si el colectivo es de alcance nacional. Si el servicio de Geo no
+ *                 está disponible, los nombres vienen en null y los ids se mantienen
+ *               properties:
+ *                 provincia:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 municipio:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 localidad:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
  *         enlaceSistema:
  *           type: string
  *           nullable: true

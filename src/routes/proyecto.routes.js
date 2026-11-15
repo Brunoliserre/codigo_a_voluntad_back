@@ -39,6 +39,14 @@ const router = Router();
  *       schema:
  *         type: string
  *         enum: ['true', 'false']
+ *     - name: provincia
+ *       in: query
+ *       description: Id de la provincia (el de GET /provincias). Devuelve los proyectos de colectivos
+ *         de esa provincia y los de alcance nacional, que actúan en todas. Una provincia sin
+ *         colectivos propios devuelve solo los nacionales.
+ *       schema:
+ *         type: string
+ *       example: '14'
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
  *     - $ref: '#/components/parameters/orden'

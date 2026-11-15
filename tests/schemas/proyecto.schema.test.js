@@ -270,3 +270,20 @@ describe('buscarProyectosQuerySchema: q', () => {
     expect(buscarProyectosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
   });
 });
+
+describe('buscarProyectosQuerySchema: provincia', () => {
+  test('acepta el id de una provincia', () => {
+    expect(buscarProyectosQuerySchema.parse({ provincia: '14' }).provincia).toBe('14');
+  });
+
+  test('es opcional', () => {
+    expect(buscarProyectosQuerySchema.parse({}).provincia).toBeUndefined();
+  });
+
+  test.each(['cordoba', '', '1 4', '-1', '14.5'])('rechaza %p', (provincia) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ provincia });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].message).toBe('Debe ser un id de provincia válido');
+  });
+});

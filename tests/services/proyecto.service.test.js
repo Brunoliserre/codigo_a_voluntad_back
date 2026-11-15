@@ -17,7 +17,8 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
 
 jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
   obtenerColectivo: jest.fn(),
-  obtenerColectivosPorIds: jest.fn(),
+  obtenerColectivosConUbicacionPorIds: jest.fn(),
+  obtenerIdsDeColectivosDeProvincia: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
@@ -97,7 +98,7 @@ beforeEach(() => {
   proyecto = crearProyecto();
   proyectosRepo.findById.mockResolvedValue(proyecto);
   proyectosRepo.save.mockImplementation(async (p) => p);
-  colectivoService.obtenerColectivosPorIds.mockResolvedValue([]);
+  colectivoService.obtenerColectivosConUbicacionPorIds.mockResolvedValue([]);
   colaboracionesRepo.existsByPerfil.mockResolvedValue(false);
   colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
 });
@@ -442,6 +443,34 @@ describe('finalizarProyecto', () => {
   });
 });
 
+describe('listarProyectos: provincia', () => {
+  beforeEach(() => {
+    proyectosRepo.findAll.mockResolvedValue([proyecto]);
+    proyectosRepo.count.mockResolvedValue(1);
+    colaboracionesRepo.findParticipacionesDeProyectos.mockResolvedValue([]);
+  });
+
+  test('filtra por los colectivos de la provincia (y los nacionales) que resuelve el colectivo', async () => {
+    colectivoService.obtenerIdsDeColectivosDeProvincia.mockResolvedValue(['c-1', 'c-nacional']);
+
+    await proyectoService.listarProyectos({ provincia: '14' });
+
+    expect(colectivoService.obtenerIdsDeColectivosDeProvincia).toHaveBeenCalledWith('14');
+    const filtros = expect.objectContaining({ colectivoIds: ['c-1', 'c-nacional'] });
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(filtros);
+    expect(proyectosRepo.count).toHaveBeenCalledWith(filtros);
+  });
+
+  test('sin provincia no consulta colectivos para filtrar', async () => {
+    await proyectoService.listarProyectos({});
+
+    expect(colectivoService.obtenerIdsDeColectivosDeProvincia).not.toHaveBeenCalled();
+    expect(proyectosRepo.findAll).toHaveBeenCalledWith(
+      expect.not.objectContaining({ colectivoIds: expect.anything() })
+    );
+  });
+});
+
 describe('listarProyectosDeColectivo', () => {
   const COLECTIVO_ID = '6acabe06-9094-416c-a1ca-bc7c41000000';
 
@@ -483,12 +512,12 @@ describe('listarProyectosDeColectivo', () => {
 
   test('completa el colectivo dueño de los proyectos con una sola consulta', async () => {
     const colectivo = { id: proyecto.colectivoId, nombre: 'Manos a la obra' };
-    colectivoService.obtenerColectivosPorIds.mockResolvedValue([colectivo]);
+    colectivoService.obtenerColectivosConUbicacionPorIds.mockResolvedValue([colectivo]);
 
     const { resultados } = await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID);
 
     expect(resultados[0].colectivo).toBe(colectivo);
-    expect(colectivoService.obtenerColectivosPorIds).toHaveBeenCalledTimes(1);
+    expect(colectivoService.obtenerColectivosConUbicacionPorIds).toHaveBeenCalledTimes(1);
   });
 
   test('falla con NotFoundError si el colectivo no existe, sin consultar proyectos', async () => {

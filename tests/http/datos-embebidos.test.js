@@ -74,15 +74,18 @@ const pedir = async (metodo, ruta, usuario, body) => {
 
 const resumenDelColectivo = () => ({ id: colectivo.id, nombre: 'Almas Caritativas' });
 
+// En el proyecto el colectivo trae también su ubicación; este es de alcance nacional, así que es null
+const resumenParaProyecto = () => ({ ...resumenDelColectivo(), ubicacion: null });
+
 describe('proyectos', () => {
   test('el listado, el detalle y el de un colectivo traen el colectivo dueño', async () => {
     const listado = await pedir('GET', '/proyectos');
     const detalle = await pedir('GET', `/proyectos/${proyecto.id}`);
     const delDueno = await pedir('GET', `/colectivos/${colectivo.id}/proyectos`);
 
-    expect(listado.cuerpo.resultados[0].colectivo).toEqual(resumenDelColectivo());
-    expect(detalle.cuerpo.colectivo).toEqual(resumenDelColectivo());
-    expect(delDueno.cuerpo.resultados[0].colectivo).toEqual(resumenDelColectivo());
+    expect(listado.cuerpo.resultados[0].colectivo).toEqual(resumenParaProyecto());
+    expect(detalle.cuerpo.colectivo).toEqual(resumenParaProyecto());
+    expect(delDueno.cuerpo.resultados[0].colectivo).toEqual(resumenParaProyecto());
     expect(detalle.cuerpo.colectivoId).toBe(colectivo.id);
   });
 
@@ -104,8 +107,8 @@ describe('proyectos', () => {
     });
 
     expect(creado.status).toBe(201);
-    expect(creado.cuerpo.colectivo).toEqual(resumenDelColectivo());
-    expect(editado.cuerpo.colectivo).toEqual(resumenDelColectivo());
+    expect(creado.cuerpo.colectivo).toEqual(resumenParaProyecto());
+    expect(editado.cuerpo.colectivo).toEqual(resumenParaProyecto());
   });
 });
 

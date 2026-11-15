@@ -17,6 +17,12 @@ export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) =>
 // Cuántos colectivos cumplen el filtro en total, sin paginar
 export const count = async (filtros = {}) => ColectivoModel.countDocuments(filtroDe(filtros));
 
+// Los ids de los colectivos que actúan en una provincia: los de esa provincia y los de alcance
+// nacional (sin provincia), que actúan en todas. Solo mira los ids guardados: no necesita el snapshot
+// de Geo. `null` en $in también encuentra los documentos sin ubicación.
+export const findIdsByProvincia = async (provinciaId) =>
+  ColectivoModel.distinct('id', { 'ubicacion.provinciaId': { $in: [null, provinciaId] } });
+
 // Para completar datos de muchos colectivos de una vez, sin una consulta por cada uno
 export const findByIds = async (ids) => {
   const docs = await ColectivoModel.find({ id: { $in: ids } });
