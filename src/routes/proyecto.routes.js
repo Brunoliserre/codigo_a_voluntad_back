@@ -49,7 +49,7 @@ const router = Router();
  *       example: '14'
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
- *     - $ref: '#/components/parameters/orden'
+ *     - $ref: '#/components/parameters/ordenProyectos'
  *     responses:
  *       200:
  *         description: Listado de proyectos

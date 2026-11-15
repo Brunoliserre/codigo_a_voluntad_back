@@ -5,7 +5,7 @@ import {
   enumDe,
   fechaOpcional,
   geoId,
-  ordenQuery,
+  ORDENES,
   paginacionQuery,
   textoDeBusqueda,
   textoRequerido,
@@ -45,6 +45,15 @@ export const actualizarProyectoSchema = z
 // Filtra por los códigos de habilidad requeridos en algún perfil, por estado, por si hoy reciben
 // postulaciones y por texto en el título o la descripción. La query llega como texto, igual que
 // ?leido= de los mensajes
+// Además de recientes y antiguos, los proyectos se pueden ordenar por título (A-Z), por avance (el que
+// más avanzó primero) y por cierre (la convocatoria que vence primero)
+export const ORDENES_DE_PROYECTOS = {
+  ...ORDENES,
+  TITULO: 'titulo',
+  AVANCE: 'avance',
+  CIERRE: 'cierre',
+};
+
 export const buscarProyectosQuerySchema = z.strictObject({
   q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
@@ -55,5 +64,5 @@ export const buscarProyectosQuerySchema = z.strictObject({
     .optional(),
   provincia: geoId('Debe ser un id de provincia válido').optional(),
   ...paginacionQuery,
-  ...ordenQuery,
+  orden: enumDe(ORDENES_DE_PROYECTOS).default(ORDENES_DE_PROYECTOS.RECIENTES),
 });
