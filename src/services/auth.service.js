@@ -23,19 +23,46 @@ export const crearUsuario = async ({
 }) => {
   await verificarEmailLibre(email);
   const passwordHash = await bcrypt.hash(password, RONDAS_BCRYPT);
-  return usuariosRepo.save(new Usuario({ email, passwordHash, rol, colectivoId, colaboradoraId }));
+  const usuario = await usuariosRepo.save(
+    new Usuario({ email, passwordHash, rol, colectivoId, colaboradoraId })
+  );
+  // null: otro registro con el mismo email se guardó entre la verificación y el guardado
+  if (!usuario) throw new EmailEnUsoError(email);
+  return usuario;
 };
 
+const PERFIL_POR_ROL = {
+  [Rol.COLABORADORA]: {
+    crear: (datos) => colaboradoraService.crearColaboradora(datos),
+    eliminar: (id) => colaboradoraService.eliminarColaboradora(id),
+    vinculo: (perfil) => ({ colaboradoraId: perfil.id }),
+  },
+  [Rol.COLECTIVO]: {
+    crear: (datos) => colectivoService.crearColectivo(datos),
+    eliminar: (id) => colectivoService.eliminarColectivo(id),
+    vinculo: (perfil) => ({ colectivoId: perfil.id }),
+  },
+};
+
+// Primero el perfil y después la cuenta. Si la cuenta no se puede crear (por ejemplo, otro registro simultáneo
+// con el mismo email), se borra el perfil recién creado: sin eso quedaría un perfil huérfano, sin cuenta que lo
+// use. Si también falla ese borrado, se registra y se informa el error original
 export const registrar = async ({ email, password, tipo, colaboradora, colectivo }) => {
   await verificarEmailLibre(email);
 
-  if (tipo === Rol.COLABORADORA) {
-    const perfil = await colaboradoraService.crearColaboradora(colaboradora);
-    return crearUsuario({ email, password, rol: Rol.COLABORADORA, colaboradoraId: perfil.id });
+  const perfiles = PERFIL_POR_ROL[tipo];
+  const perfil = await perfiles.crear(tipo === Rol.COLABORADORA ? colaboradora : colectivo);
+  try {
+    return await crearUsuario({ email, password, rol: tipo, ...perfiles.vinculo(perfil) });
+  } catch (error) {
+    await perfiles.eliminar(perfil.id).catch((errorAlBorrar) => {
+      console.error(
+        `No se pudo borrar el perfil ${perfil.id} de un registro fallido`,
+        errorAlBorrar
+      );
+    });
+    throw error;
   }
-
-  const perfil = await colectivoService.crearColectivo(colectivo);
-  return crearUsuario({ email, password, rol: Rol.COLECTIVO, colectivoId: perfil.id });
 };
 
 let hashDeRelleno = null;

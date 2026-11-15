@@ -99,6 +99,19 @@ describe('POST /auth/registro', () => {
     expect(status).toBe(409);
   });
 
+  test('dos registros simultáneos con el mismo email: uno 201, el otro 409, y un solo perfil', async () => {
+    const respuestas = await Promise.all([
+      registrarColaboradora(),
+      registrarColaboradora({ colaboradora: { nickname: 'otra', aceptaMensajesInternos: true } }),
+    ]);
+
+    expect(respuestas.map((r) => r.status).sort()).toEqual([201, 409]);
+    const perfiles = (await pedir('GET', '/colaboradoras')).cuerpo;
+    expect(perfiles.total).toBe(1);
+    const creada = respuestas.find((r) => r.status === 201).cuerpo;
+    expect(perfiles.resultados[0].id).toBe(creada.colaboradoraId);
+  });
+
   test('con datos inválidos responde 400 y no crea nada', async () => {
     const { status, cuerpo } = await registrarColaboradora({ password: 'corta' });
 
