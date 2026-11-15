@@ -34,6 +34,7 @@ describe('errorHandler con errores de validación (ZodError)', () => {
 
     expect(codigo).toBe(400);
     expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.codigo).toBe('DATOS_INVALIDOS');
     expect(new Date(cuerpo.timestamp).toISOString()).toBe(cuerpo.timestamp);
   });
 
@@ -83,6 +84,7 @@ describe('errorHandler con errores de negocio (AppError)', () => {
 
     expect(codigo).toBe(404);
     expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.codigo).toBe('NO_ENCONTRADO');
     expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
     expect(new Date(cuerpo.timestamp).toISOString()).toBe(cuerpo.timestamp);
   });
@@ -94,17 +96,24 @@ describe('errorHandler con errores de negocio (AppError)', () => {
 
     expect(codigo).toBe(422);
     expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.codigo).toBe('REFERENCIA_INEXISTENTE');
     expect(cuerpo.message).toBe('No existe el proyecto con el id 99');
   });
 
   test.each([
-    [new NoAutenticadoError(), 401, 'Tenés que iniciar sesión para acceder a este recurso'],
-    [new SinPermisoError(), 403, 'No tenés permiso para realizar esta acción'],
-  ])('%p responde %i con status fail', (error, codigoEsperado, mensaje) => {
+    [
+      new NoAutenticadoError(),
+      401,
+      'NO_AUTENTICADO',
+      'Tenés que iniciar sesión para acceder a este recurso',
+    ],
+    [new SinPermisoError(), 403, 'SIN_PERMISO', 'No tenés permiso para realizar esta acción'],
+  ])('%p responde %i con status fail', (error, statusEsperado, codigoEsperado, mensaje) => {
     const { codigo, cuerpo } = responderA(error);
 
-    expect(codigo).toBe(codigoEsperado);
+    expect(codigo).toBe(statusEsperado);
     expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.codigo).toBe(codigoEsperado);
     expect(cuerpo.message).toBe(mensaje);
   });
 
@@ -140,6 +149,19 @@ describe('errorHandler con errores HTTP de librerías', () => {
 
     expect(codigo).toBe(400);
     expect(cuerpo.status).toBe('fail');
+    expect(cuerpo.codigo).toBe('JSON_INVALIDO');
+  });
+
+  test('otro error HTTP de una librería responde con el código genérico del pedido', () => {
+    const error = Object.assign(new Error('request entity too large'), {
+      status: 413,
+      type: 'entity.too.large',
+    });
+
+    const { codigo, cuerpo } = responderA(error);
+
+    expect(codigo).toBe(413);
+    expect(cuerpo.codigo).toBe('PEDIDO_INVALIDO');
   });
 });
 
@@ -153,6 +175,7 @@ describe('errorHandler con errores inesperados', () => {
 
     expect(codigo).toBe(500);
     expect(cuerpo.status).toBe('error');
+    expect(cuerpo.codigo).toBe('ERROR_INTERNO');
   });
 
   test('no revela el mensaje ni el stack del error original', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { swaggerSpec } from '../../src/docs/swagger.js';
+import { Codigo } from '../../src/errors/codigos.js';
 
 // swagger-jsdoc descarta en silencio un bloque @openapi con YAML inválido: el endpoint desaparece
 // del documento sin que falle nada. Estos tests detectan ese caso y los $ref rotos.
@@ -57,5 +58,13 @@ describe('documentación Swagger generada', () => {
     expect(properties).toHaveProperty('aceptaNotificacionesExternas');
     expect(properties).toHaveProperty('medioPreferido');
     expect(properties).not.toHaveProperty('datoContacto');
+  });
+});
+
+describe('códigos de error en la documentación', () => {
+  test('error_respuesta lista exactamente los códigos del catálogo', () => {
+    const { codigo } = swaggerSpec.components.schemas.error_respuesta.properties;
+
+    expect([...codigo.enum].sort()).toEqual(Object.values(Codigo).sort());
   });
 });

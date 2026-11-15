@@ -1,11 +1,12 @@
 import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
-  findAll: jest.fn(),
+  findAllParticipaciones: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
   save: jest.fn(),
   crearPostulacion: jest.fn(),
+  deleteById: jest.fn(),
   guardarTransicion: jest.fn(),
   guardarTransiciones: jest.fn(),
   aceptarPendiente: jest.fn(),
@@ -126,6 +127,39 @@ describe('postular', () => {
     }
     return colaboracion;
   };
+
+  describe('si el proyecto se finaliza mientras se crea la postulación', () => {
+    test('vuelve a leer el proyecto después de crearla y, si sigue activo, la deja', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      expect(proyectoService.obtenerProyecto).toHaveBeenCalledTimes(2);
+      expect(colaboracionesRepo.deleteById).not.toHaveBeenCalled();
+    });
+
+    test('si ya está finalizado, borra la postulación recién creada y responde ProyectoFinalizadoError', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+      proyectoService.obtenerProyecto
+        .mockResolvedValueOnce(crearProyecto())
+        .mockResolvedValueOnce(crearProyecto({ estado: Estado.FINALIZADO }));
+
+      await expect(postular()).rejects.toThrow(ProyectoFinalizadoError);
+
+      const [creada] = colaboracionesRepo.crearPostulacion.mock.calls[0];
+      expect(colaboracionesRepo.deleteById).toHaveBeenCalledWith(creada.id);
+    });
+
+    test('la segunda lectura es posterior al alta de la postulación', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      const alta = colaboracionesRepo.crearPostulacion.mock.invocationCallOrder[0];
+      const relectura = proyectoService.obtenerProyecto.mock.invocationCallOrder[1];
+      expect(alta).toBeLessThan(relectura);
+    });
+  });
 
   test('crea la postulación pendiente, sin inicio, y la guarda', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
@@ -663,5 +697,62 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
 
       expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
     });
+  });
+});
+
+describe('colaboraciones públicas', () => {
+  const enEstado = (llevar) => {
+    const colaboracion = new Colaboracion({ proyecto: {}, perfil: {}, colaboradora: {} });
+    llevar(colaboracion);
+    return colaboracion;
+  };
+
+  test('el listado pide solo las participaciones', async () => {
+    const participaciones = [enEstado((c) => c.aceptar())];
+    colaboracionesRepo.findAllParticipaciones.mockResolvedValue(participaciones);
+
+    expect(await colaboracionService.listarColaboraciones()).toBe(participaciones);
+  });
+
+  test.each([
+    ['aceptada', (c) => c.aceptar()],
+    [
+      'finalizada',
+      (c) => {
+        c.aceptar();
+        c.finalizar({ origen: OrigenBaja.COLECTIVO });
+      },
+    ],
+  ])('por id devuelve una %s', async (_estado, llevar) => {
+    const colaboracion = enEstado(llevar);
+    colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+    expect(await colaboracionService.obtenerColaboracionPublica(colaboracion.id)).toBe(
+      colaboracion
+    );
+  });
+
+  test.each([
+    ['pendiente', () => {}],
+    ['rechazada', (c) => c.rechazar()],
+    ['cancelada', (c) => c.cancelar()],
+  ])(
+    'por id, una postulación %s responde NotFoundError, como si no existiera',
+    async (_e, llevar) => {
+      const colaboracion = enEstado(llevar);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(colaboracionService.obtenerColaboracionPublica(colaboracion.id)).rejects.toThrow(
+        NotFoundError
+      );
+    }
+  );
+
+  test('por id, una inexistente responde NotFoundError', async () => {
+    colaboracionesRepo.findById.mockResolvedValue(null);
+
+    await expect(colaboracionService.obtenerColaboracionPublica('x')).rejects.toThrow(
+      NotFoundError
+    );
   });
 });

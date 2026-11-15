@@ -42,6 +42,7 @@ export const aEntidad = (doc) =>
     enlaceCodigoFuente: doc.enlaceCodigoFuente,
     busquedaAbierta: doc.busquedaAbierta,
     busquedaHasta: doc.busquedaHasta,
+    version: doc.version ?? 0,
     perfiles: doc.perfiles.map(
       (p) =>
         new Perfil({

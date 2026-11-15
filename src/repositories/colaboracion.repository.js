@@ -17,11 +17,6 @@ const POBLAR = [
   { path: 'colaboradora', populate: 'habilidades' },
 ];
 
-export const findAll = async () => {
-  const docs = await ColaboracionModel.find().populate(POBLAR);
-  return docs.map(aEntidad);
-};
-
 export const findById = async (id) => {
   const doc = await ColaboracionModel.findOne({ id }).populate(POBLAR);
   return doc ? aEntidad(doc) : null;
@@ -62,6 +57,8 @@ const findParticipaciones = async (filtro) => {
     .populate(POBLAR);
   return docs.map(aEntidad);
 };
+
+export const findAllParticipaciones = () => findParticipaciones({});
 
 export const findParticipacionesDeProyectos = (proyectoIds) =>
   findParticipaciones({ proyectoId: { $in: proyectoIds } });
@@ -165,6 +162,11 @@ export const aceptarPendiente = async (colaboracion, cupo) => {
     }
   }
   return ResultadoAceptacion.SIN_LUGAR;
+};
+
+// Deshace el alta de una postulación que no debió quedar (ver colaboracion.service#postular)
+export const deleteById = async (id) => {
+  await ColaboracionModel.deleteOne({ id });
 };
 
 export const _reset = async () => ColaboracionModel.deleteMany({});

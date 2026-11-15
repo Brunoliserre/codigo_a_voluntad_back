@@ -17,6 +17,12 @@ export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) =>
 // Cuántos colectivos cumplen el filtro en total, sin paginar
 export const count = async (filtros = {}) => ColectivoModel.countDocuments(filtroDe(filtros));
 
+// Para completar datos de muchos colectivos de una vez, sin una consulta por cada uno
+export const findByIds = async (ids) => {
+  const docs = await ColectivoModel.find({ id: { $in: ids } });
+  return docs.map(aEntidad);
+};
+
 export const findById = async (id) => {
   const doc = await ColectivoModel.findOne({ id });
   return doc ? aEntidad(doc) : null;

@@ -26,6 +26,7 @@ const { TipoMedioDeContacto } =
   await import('../../src/domain/colaboradora/tipo-medio-de-contacto.js');
 
 const { Colaboracion } = await import('../../src/domain/colaboracion/colaboracion.js');
+const { Proyecto } = await import('../../src/domain/proyecto/proyecto.js');
 const { OrigenBaja } = await import('../../src/domain/colaboracion/estado-colaboracion.js');
 
 const { NotFoundError } = await import('../../src/errors/NotFoundError.js');
@@ -318,10 +319,16 @@ const COLECTIVO_ID = 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b000000';
 const OTRO_COLECTIVO_ID = 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b111111';
 
 // Una colaboración de la colaboradora en un proyecto del colectivo indicado, llevada al estado pedido
-const colaboracionEn = (colectivoId, estado, extra = {}) => {
+const colaboracionEn = (colectivoId, estado, extra = {}, estadoDelProyecto = undefined) => {
   const perfil = { id: 'perfil-1', descripcion: 'Frontend' };
   const colaboracion = new Colaboracion({
-    proyecto: { id: `p-${colectivoId}`, titulo: 'Sitio web', colectivoId, perfiles: [perfil] },
+    proyecto: new Proyecto({
+      id: `p-${colectivoId}`,
+      titulo: 'Sitio web',
+      colectivoId,
+      perfiles: [perfil],
+      estado: estadoDelProyecto,
+    }),
     perfil,
     colaboradora: crearColaboradora(),
     ...extra,
@@ -384,6 +391,10 @@ describe('obtenerContacto', () => {
       [colaboracionEn(OTRO_COLECTIVO_ID, 'ACEPTADA')],
     ],
     ['no tiene ninguna colaboración con ella', []],
+    [
+      'la aceptada quedó abierta en un proyecto ya finalizado (cierre a medias)',
+      [colaboracionEn(COLECTIVO_ID, 'ACEPTADA', {}, 'FINALIZADO')],
+    ],
   ])('un colectivo recibe SinPermisoError si %s', async (_caso, colaboraciones) => {
     dadaLaColaboradora(crearColaboradora());
     colaboracionesRepo.findByColaboradora.mockResolvedValue(colaboraciones);

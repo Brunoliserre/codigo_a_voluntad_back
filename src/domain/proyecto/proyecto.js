@@ -18,6 +18,7 @@ export class Proyecto {
     enlaceCodigoFuente = null,
     busquedaAbierta = true,
     busquedaHasta = null,
+    version = 0,
   }) {
     this.id = id;
     this.titulo = titulo;
@@ -26,11 +27,20 @@ export class Proyecto {
     this.perfiles = perfiles;
     this.colectivoId = colectivoId;
     this.colaboraciones = colaboraciones;
+    // Se completa al leer (no se persiste): el colectivo dueño, para mostrar su nombre
+    this.colectivo = null;
     this.logros = logros;
     this.enlaceSistema = enlaceSistema;
     this.enlaceCodigoFuente = enlaceCodigoFuente;
     this.busquedaAbierta = busquedaAbierta;
     this.busquedaHasta = busquedaHasta;
+    // Cuántas veces se guardó (0 si todavía no). La usa el repositorio para no pisar el cambio de
+    // otro pedido que guardó el proyecto mientras tanto
+    this.version = version;
+  }
+
+  cargarColectivo(colectivo) {
+    this.colectivo = colectivo;
   }
 
   cargarColaboracion(colaboracion) {

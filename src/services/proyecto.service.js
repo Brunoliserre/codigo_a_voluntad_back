@@ -14,6 +14,16 @@ import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { FechaDeCierreVencidaError } from '../errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../errors/CupoMenorQueAceptadasError.js';
+import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
+import { ProyectoModificadoError } from '../errors/ProyectoModificadoError.js';
+
+// Guarda el proyecto o, si otro pedido lo guardó desde que este lo leyó, responde 409 sin pisar ese
+// cambio (proyecto.repository#save). Así una edición que llega junto con la finalización no puede
+// volver a ACTIVO un proyecto ya finalizado
+const guardarProyecto = async (proyecto) => {
+  if (!(await proyectosRepo.save(proyecto))) throw new ProyectoModificadoError(proyecto.id);
+  return proyecto;
+};
 
 const perfilDe = (proyecto, perfilId) => {
   const perfil = proyecto.buscarPerfil(perfilId);
@@ -70,6 +80,22 @@ const conColaboraciones = async (proyectos) => {
   return proyectos;
 };
 
+// Completa el colectivo dueño de cada proyecto con una sola consulta, para que la respuesta traiga
+// su nombre y el front no tenga que pedir cada colectivo aparte
+const conColectivos = async (proyectos) => {
+  const ids = [...new Set(proyectos.map((p) => p.colectivoId).filter(Boolean))];
+  const colectivos = new Map(
+    (await colectivoService.obtenerColectivosPorIds(ids)).map((c) => [c.id, c])
+  );
+  for (const proyecto of proyectos) {
+    const colectivo = colectivos.get(proyecto.colectivoId);
+    if (colectivo) proyecto.cargarColectivo(colectivo);
+  }
+  return proyectos;
+};
+
+const completar = async (proyectos) => conColectivos(await conColaboraciones(proyectos));
+
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({
   q,
@@ -91,7 +117,7 @@ export const listarProyectos = async ({
     proyectosRepo.findAll({ ...filtros, pagina, limite, orden }),
     proyectosRepo.count(filtros),
   ]);
-  return { resultados: await conColaboraciones(resultados), pagina, limite, total };
+  return { resultados: await completar(resultados), pagina, limite, total };
 };
 
 // Los proyectos de un colectivo, con los mismos filtros y paginación que el listado general.
@@ -107,8 +133,11 @@ export const obtenerProyecto = async (id) => {
   return proyecto;
 };
 
+export const obtenerProyectosPorIds = async (ids) =>
+  ids.length === 0 ? [] : proyectosRepo.findByIds(ids);
+
 export const obtenerProyectoConColaboraciones = async (id) => {
-  const [proyecto] = await conColaboraciones([await obtenerProyecto(id)]);
+  const [proyecto] = await completar([await obtenerProyecto(id)]);
   return proyecto;
 };
 
@@ -140,33 +169,58 @@ export const crearProyecto = async ({
     colectivoId: colectivo.id,
   });
 
-  return proyectosRepo.save(proyecto);
+  proyecto.cargarColectivo(colectivo);
+  return guardarProyecto(proyecto);
 };
 
-export const finalizarProyecto = async (id) => {
-  const proyecto = await obtenerProyecto(id);
+const MAX_INTENTOS_DE_CIERRE = 5;
 
-  if (proyecto.estaFinalizado()) {
-    throw new ProyectoFinalizadoError(id, `El proyecto con el id ${id} ya está finalizado`);
+const cerrarColaboraciones = async (proyectoId) => {
+  for (let intento = 0; intento < MAX_INTENTOS_DE_CIERRE; intento += 1) {
+    const activas = (await colaboracionesRepo.findByProyectoId(proyectoId)).filter((c) =>
+      c.estaActiva()
+    );
+    const fecha = new Date();
+    const cambios = activas.map((colaboracion) => {
+      const estadoAnterior = colaboracion.estado;
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+      return { colaboracion, estadoAnterior };
+    });
+    if (await colaboracionesRepo.guardarTransiciones(cambios)) return;
   }
-
-  proyecto.finalizar();
-  await proyectosRepo.save(proyecto);
-  const [finalizado] = await conColaboraciones([proyecto]);
-  return finalizado;
+  throw new ColaboracionModificadaError();
 };
 
 // El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
-// finaliza. Un proyecto finalizado no se edita más, ni siquiera para volver a finalizarlo (409).
+// finaliza. Un proyecto finalizado no se edita más (409). Volver a finalizarlo, sin otros cambios,
+// devuelve el proyecto como está y completa un cierre que haya quedado a medias.
 // La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
-// venció con el tiempo igual puede cambiar su título
+// venció con el tiempo igual puede cambiar su título.
+// Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
+// nuevas) y después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las
+// pendientes, CANCELADAS
 export const actualizarProyecto = async (
   id,
   { estado, busquedaAbierta, busquedaHasta, ...datos }
 ) => {
   const proyecto = await obtenerProyecto(id);
+  const finaliza = estado === Estado.FINALIZADO;
 
   if (proyecto.estaFinalizado()) {
+    // Si el cierre de las colaboraciones falló después de guardar el proyecto (un error de Mongo,
+    // reintentos agotados), quedan aceptadas o pendientes en pie que ningún otro pedido puede
+    // cerrar. Volver a finalizar las cierra; si no quedó nada en pie, no cambia nada. Responde 200
+    // porque el proyecto ya está como se pidió
+    const soloFinaliza =
+      finaliza &&
+      busquedaAbierta === undefined &&
+      busquedaHasta === undefined &&
+      Object.keys(datos).length === 0;
+    if (soloFinaliza) {
+      await cerrarColaboraciones(id);
+      const [finalizado] = await completar([proyecto]);
+      return finalizado;
+    }
     throw new ProyectoFinalizadoError(
       id,
       `El proyecto con el id ${id} está finalizado y no se puede modificar`
@@ -180,12 +234,16 @@ export const actualizarProyecto = async (
     if (proyecto.busquedaVencida()) throw new FechaDeCierreVencidaError(id);
   }
 
-  if (estado === Estado.FINALIZADO) proyecto.finalizar();
+  if (finaliza) proyecto.finalizar();
 
-  await proyectosRepo.save(proyecto);
-  const [actualizado] = await conColaboraciones([proyecto]);
+  await guardarProyecto(proyecto);
+  if (finaliza) await cerrarColaboraciones(id);
+  const [actualizado] = await completar([proyecto]);
   return actualizado;
 };
+
+// Finalizar sin otros cambios (lo usan la seed y los tests): es el mismo camino que el PATCH
+export const finalizarProyecto = (id) => actualizarProyecto(id, { estado: Estado.FINALIZADO });
 
 // --- Perfiles ---
 
@@ -198,7 +256,7 @@ export const agregarPerfil = async (proyectoId, datosPerfil) => {
 
   const perfil = await construirPerfil(datosPerfil);
   proyecto.cargarPerfil(perfil);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 
   return perfil;
 };
@@ -256,7 +314,7 @@ export const actualizarPerfil = async (
     perfil.cambiarCupo(cupo);
   }
 
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
   return perfil;
 };
 
@@ -271,7 +329,7 @@ export const quitarPerfil = async (proyectoId, perfilId) => {
   }
 
   proyecto.quitarPerfil(perfilId);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 };
 
 export const listarPerfiles = async (proyectoId) => {
@@ -286,7 +344,7 @@ export const agregarLogro = async (proyectoId, { descripcion, porcentajeConcreci
 
   const logro = new Logro({ descripcion, porcentajeConcrecion, fecha });
   proyecto.cargarLogro(logro);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 
   return logro;
 };
@@ -320,7 +378,7 @@ export const actualizarLogro = async (
     logro.cambiarFecha(fecha);
   }
 
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
   return logro;
 };
 
@@ -329,7 +387,7 @@ export const quitarLogro = async (proyectoId, logroId) => {
   logroDe(proyecto, logroId);
 
   proyecto.quitarLogro(logroId);
-  await proyectosRepo.save(proyecto);
+  await guardarProyecto(proyecto);
 };
 
-export const guardar = async (proyecto) => proyectosRepo.save(proyecto);
+export const guardar = (proyecto) => guardarProyecto(proyecto);

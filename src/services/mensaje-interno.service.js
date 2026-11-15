@@ -1,6 +1,7 @@
 import * as mensajesRepo from '../repositories/mensaje-interno.repository.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import * as proyectoService from './proyecto.service.js';
+import * as colectivoService from './colectivo.service.js';
 import * as notificacionService from './notificacion.service.js';
 import { comoReferencia } from './referencia.js';
 import { MensajeInterno } from '../domain/mensajeria/mensaje-interno.js';
@@ -11,6 +12,25 @@ import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.j
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
 import { SinPermisoError } from '../errors/SinPermisoError.js';
 import { Rol } from '../domain/usuario/rol.js';
+
+// Completa a qué colectivo y proyecto pertenece cada mensaje con una consulta por tipo (no una por
+// mensaje). Si alguno ya no existe, el mensaje queda sin ese dato en vez de fallar.
+const conContexto = async (mensajes) => {
+  const unicos = (campo) => [...new Set(mensajes.map((m) => m[campo]).filter(Boolean))];
+  const [colectivos, proyectos] = await Promise.all([
+    colectivoService.obtenerColectivosPorIds(unicos('colectivoId')),
+    proyectoService.obtenerProyectosPorIds(unicos('proyectoId')),
+  ]);
+  const colectivoPorId = new Map(colectivos.map((c) => [c.id, c]));
+  const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
+  for (const mensaje of mensajes) {
+    mensaje.cargarContexto({
+      colectivo: colectivoPorId.get(mensaje.colectivoId),
+      proyecto: proyectoPorId.get(mensaje.proyectoId),
+    });
+  }
+  return mensajes;
+};
 
 export const enviarMensaje = async (
   colaboradoraId,
@@ -66,7 +86,8 @@ export const enviarMensaje = async (
     await notificacionService.replicarPorMedioExterno(colaboradora, mensaje);
   }
 
-  return mensajesRepo.save(mensaje);
+  const [guardado] = await conContexto([await mensajesRepo.save(mensaje)]);
+  return guardado;
 };
 
 // Devuelve una página de resultados junto con el total, igual que el resto de los listados
@@ -75,11 +96,11 @@ export const listarMensajes = async (
   { leido, pagina = 1, limite = 10, orden } = {}
 ) => {
   await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  const [resultados, total] = await Promise.all([
+  const [mensajes, total] = await Promise.all([
     mensajesRepo.findByColaboradoraId(colaboradoraId, { leido, pagina, limite, orden }),
     mensajesRepo.countByColaboradoraId(colaboradoraId, { leido }),
   ]);
-  return { resultados, pagina, limite, total };
+  return { resultados: await conContexto(mensajes), pagina, limite, total };
 };
 
 export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
@@ -93,5 +114,6 @@ export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
   }
 
   mensaje.marcarLeido();
-  return mensajesRepo.save(mensaje);
+  const [actualizado] = await conContexto([await mensajesRepo.save(mensaje)]);
+  return actualizado;
 };

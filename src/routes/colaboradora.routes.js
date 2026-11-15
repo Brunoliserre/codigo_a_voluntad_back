@@ -199,9 +199,9 @@ router
  *     summary: Obtiene los datos de contacto de una colaboradora
  *     description: El perfil (GET /colaboradoras/{id}) es público y solo muestra el tipo de cada
  *       medio; acá viene también su valor. Lo puede ver la propia colaboradora o el colectivo dueño de
- *       un proyecto en el que ella tiene una postulación ACEPTADA. Mientras está pendiente todavía
- *       no, y después de una baja (FINALIZADA) ya no. Otra colaboradora, un colectivo sin acceso o un
- *       admin reciben 403.
+ *       un proyecto en el que ella tiene una postulación ACEPTADA, mientras el proyecto no esté
+ *       finalizado. Mientras está pendiente todavía no, y después de una baja (FINALIZADA) o del fin
+ *       del proyecto ya no. Otra colaboradora, un colectivo sin acceso o un admin reciben 403.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     security:

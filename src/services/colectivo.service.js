@@ -27,6 +27,10 @@ export const obtenerColectivo = async (id) => {
   return colectivo;
 };
 
+// Los que existen: un id que no está simplemente no figura en el resultado
+export const obtenerColectivosPorIds = async (ids) =>
+  ids.length === 0 ? [] : colectivosRepo.findByIds(ids);
+
 export const obtenerColectivoConUbicacion = async (id) =>
   conUbicacionCompleta(await obtenerColectivo(id));
 
