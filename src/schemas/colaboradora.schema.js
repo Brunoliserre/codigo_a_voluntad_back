@@ -17,6 +17,25 @@ const medioDeContactoSchema = z.strictObject({
   valor: textoRequerido(),
 });
 
+// A lo sumo un medio de cada tipo (decisión 58 del front): con dos emails, el preferido y el envío
+// externo no sabrían cuál usar. Es una regla del body mismo (no depende de lo guardado), así que es
+// un 400 de validación, en el registro y al editar. El error señala el segundo medio repetido
+const mediosDeContactoSchema = z
+  .array(medioDeContactoSchema, 'Debe ser una lista')
+  .superRefine((medios, ctx) => {
+    const vistos = new Set();
+    medios.forEach((medio, i) => {
+      if (vistos.has(medio.tipo)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [i, 'tipo'],
+          message: `Ya hay un medio de contacto de tipo ${medio.tipo}: se admite uno por tipo`,
+        });
+      }
+      vistos.add(medio.tipo);
+    });
+  });
+
 const pronombreSchema = z.strictObject({
   pronombre: enumDe(TipoPronombre),
   otroPronombre: textoOpcional(),
@@ -30,7 +49,7 @@ export const crearColaboradoraSchema = z
     cuentaGithub: textoOpcional(),
     cuentaGitlab: textoOpcional(),
     presentacion: textoOpcional(),
-    mediosDeContacto: z.array(medioDeContactoSchema).default([]),
+    mediosDeContacto: mediosDeContactoSchema.default([]),
     aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
     aceptaNotificacionesExternas: z.boolean({ error: 'Debe ser verdadero o falso' }).default(false),
     medioPreferido: enumDe(TipoMedioDeContacto).optional(),
@@ -103,7 +122,7 @@ export const actualizarColaboradoraSchema = z
     cuentaGithub: textoBorrable(),
     cuentaGitlab: textoBorrable(),
     presentacion: textoBorrable(),
-    mediosDeContacto: z.array(medioDeContactoSchema, 'Debe ser una lista').optional(),
+    mediosDeContacto: mediosDeContactoSchema.optional(),
     pronombres: z.array(pronombreSchema, 'Debe ser una lista').optional(),
     habilidadIds: listaDeIds().optional(),
     aceptaMensajesInternos: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),

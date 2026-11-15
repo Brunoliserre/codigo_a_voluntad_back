@@ -255,12 +255,12 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
   Si ese cierre queda a medias (un error de Mongo), el colectivo igual pierde el acceso al
   contacto, y volver a finalizar (`PATCH` con solo `estado: FINALIZADO`) cierra lo que haya
   quedado en pie y responde `200`. Con cualquier otro cambio, un proyecto finalizado responde `409`.
-- El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
-  la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
-  presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
-  o `FINALIZADA`. Ya aceptada la ve aunque sea anónima: `anonima` solo oculta la identidad en lo
-  público. Hasta aceptar, las postulaciones pendientes, rechazadas o canceladas muestran
-  `colaboradora: null`.
+- Quién se postula lo decide la persona: en `GET /proyectos/:id/postulaciones` (y en la respuesta de
+  sus cambios de estado) cada una trae `postulante` con las habilidades y la presentación, y
+  `colaboradora` (id y nombre visible) **desde que se postula si no es anónima**. Si es anónima, el
+  colectivo la evalúa **a ciegas**: `colaboradora: null` mientras está pendiente, rechazada o
+  cancelada, y la ve recién al aceptarla (también después de la baja). En lo público, `anonima`
+  oculta la identidad siempre. El contacto llega solo al aceptar, sea anónima o no.
 - La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
   proyecto o de la colaboradora de la URL responde `404`.
 - Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier

@@ -84,6 +84,16 @@ describe('PATCH /colaboradoras/:id con los datos del perfil', () => {
     ['una habilidad inexistente', { habilidadIds: [ID_INEXISTENTE] }, 400],
     ['un campo desconocido', { email: 'otra@mail.com' }, 400],
     ['un medio de contacto inválido', { mediosDeContacto: [{ tipo: 'FAX', valor: '1' }] }, 400],
+    [
+      'dos medios de contacto del mismo tipo',
+      {
+        mediosDeContacto: [
+          { tipo: 'EMAIL', valor: 'a@mail.com' },
+          { tipo: 'EMAIL', valor: 'b@mail.com' },
+        ],
+      },
+      400,
+    ],
   ])('con %s responde %i y no cambia nada', async (_caso, body, status) => {
     const respuesta = await actualizar(body);
 

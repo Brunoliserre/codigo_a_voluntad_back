@@ -95,8 +95,18 @@ describe('colaboracion.dto vista del colectivo', () => {
     return colaboracion;
   };
 
-  test('una pendiente no dice quién es, pero muestra habilidades y presentación', () => {
+  test('una pendiente no anónima dice quién es, además de habilidades y presentación', () => {
     const vista = colaboracionDTO.desdeParaElColectivo(postulacion());
+
+    expect(vista.colaboradora).toEqual({
+      id: '65f0a1b2-c3d4-4e5f-a607-182930000000',
+      nombreVisible: 'superDev123',
+    });
+    expect(vista.postulante.presentacion).toBe('Hago frontend hace tres años');
+  });
+
+  test('una pendiente anónima no dice quién es, pero muestra habilidades y presentación', () => {
+    const vista = colaboracionDTO.desdeParaElColectivo(postulacion(true));
 
     expect(vista.colaboradora).toBeNull();
     expect(vista.postulante).toEqual({
@@ -114,8 +124,8 @@ describe('colaboracion.dto vista del colectivo', () => {
     expect(JSON.stringify(vista)).not.toContain('65f0a1b2-c3d4-4e5f-a607-182930000000');
   });
 
-  test('una rechazada sigue sin decir quién es', () => {
-    const colaboracion = postulacion();
+  test('una anónima rechazada sigue sin decir quién es', () => {
+    const colaboracion = postulacion(true);
     colaboracion.rechazar();
 
     expect(colaboracionDTO.desdeParaElColectivo(colaboracion).colaboradora).toBeNull();
