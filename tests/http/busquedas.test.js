@@ -12,7 +12,7 @@ beforeAll(async () => {
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}`;
+  baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
 
 afterAll(async () => {
@@ -30,6 +30,15 @@ describe('búsqueda por habilidades en query params', () => {
     ['proyectos con habilidades que no son una lista', `/proyectos?${habilidades('react')}`],
     ['colaboradoras con una lista vacía', `/colaboradoras?${habilidades([])}`],
     ['proyectos con un estado inválido', '/proyectos?estado=INVENTADO'],
+    ['proyectos con aceptaPostulaciones inválido', '/proyectos?aceptaPostulaciones=si'],
+    ['proyectos con q vacío', '/proyectos?q='],
+    ['colaboradoras con q de solo espacios', '/colaboradoras?q=%20%20'],
+    ['colectivos con q vacío', '/colectivos?q='],
+    ['colectivos con un parámetro desconocido', '/colectivos?desconocido=1'],
+    ['colectivos con la página en 0', '/colectivos?pagina=0'],
+    ['colectivos con un orden inválido', '/colectivos?orden=alfabetico'],
+    ['proyectos con un orden inválido', '/proyectos?orden=alfabetico'],
+    ['colaboradoras con un orden inválido', '/colaboradoras?orden=alfabetico'],
     ['colaboradoras con la página en 0', '/colaboradoras?pagina=0'],
     ['proyectos con un límite que no es número', '/proyectos?limite=diez'],
     ['proyectos con un límite mayor a 50', '/proyectos?limite=51'],

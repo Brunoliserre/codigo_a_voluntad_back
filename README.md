@@ -6,7 +6,7 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
-**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api-docs/api-docs)
+**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api/docs)
 
 > Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
 > tarda cerca de un minuto mientras el servicio levanta.
@@ -31,10 +31,11 @@ personas colaboradoras del ámbito del desarrollo.
 ### Con Docker (recomendado)
 
 ```bash
+cp .env.example .env        # completar JWT_SECRET (ver abajo): sin él, el compose no arranca
 docker compose up --build
 ```
 
-Levanta la API en `http://localhost:3000` y MongoDB. Los datos persisten en el volumen
+Levanta la API en `http://localhost:3000/api` y MongoDB. Los datos persisten en el volumen
 `mongo-data`.
 
 ### Local
@@ -44,13 +45,39 @@ puerto 27018:
 
 ```bash
 docker compose up -d mongo
-cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN
+cp .env.example .env        # PORT, MONGO_URI, GEO_API_URL, NOTIFICADOR_FALLAN, CORS_ORIGIN, JWT_SECRET
 npm install
 npm run dev
 ```
 
-La API queda en `http://localhost:3000`. El endpoint `/healthcheck` verifica que el servicio esté
-operativo.
+`JWT_SECRET` viene vacío en `.env.example` y hay que completarlo: firma los tokens de sesión y sin él
+el login falla. Para generar uno:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+La API queda en `http://localhost:3000/api`. El endpoint `/api/healthcheck` verifica que el servicio
+esté operativo.
+
+### Front servido por el backend
+
+En producción el mismo servidor expone la API y el front compilado, así que comparten origen:
+
+- Todo lo que empieza con `/api` es la API. Una ruta de API inexistente responde `404` en JSON.
+- Si existe la carpeta `FRONT_DIST` (por defecto `public/`) con un `index.html`, se sirven sus
+  archivos, y cualquier otro `GET` devuelve el `index.html` para que React Router resuelva la
+  página. Sin esa carpeta el backend funciona solo como API.
+- CORS se activa únicamente si se define `CORS_ORIGIN`. Hace falta en desarrollo cuando el front
+  (Vite, `localhost:5173`) llama directo a este puerto; en producción no se define.
+
+### Autenticación
+
+- `POST /api/auth/registro` crea la cuenta junto con su perfil (colectivo o colaboradora).
+- `POST /api/auth/login` deja la sesión en una cookie httpOnly (`token`, un JWT); `GET /api/auth/yo`
+  devuelve el usuario logueado y `POST /api/auth/logout` la borra.
+- Las lecturas son públicas. Modificar datos pide sesión (`401` si no hay) y permiso: el colectivo
+  dueño del proyecto, la colaboradora misma o el rol ADMIN (`403` si no corresponde).
 
 ### Datos de prueba (seed)
 
@@ -66,48 +93,94 @@ Los colectivos usan la API de Geo Information, alojada en el plan gratuito de Re
 inactiva, la primera llamada tarda hasta un minuto y la seed puede fallar con `502`. Conviene
 despertarla antes (abrir `GEO_API_URL` en el navegador) y reintentar.
 
+La seed crea una cuenta por cada perfil, todas con la contraseña `demo1234`:
+
+| Rol          | Email                         | Perfil                                       |
+| ------------ | ----------------------------- | -------------------------------------------- |
+| ADMIN        | `admin@codigoavoluntad.org`   | Carga habilidades y perfiles a mano          |
+| COLECTIVO    | `laura@comedoralegre.org`     | Comedor Alegre (dueño de 2 proyectos)        |
+| COLECTIVO    | `marcos@comedoralegre.org`    | Comedor Alegre (segunda cuenta)              |
+| COLECTIVO    | `equipo@almascaritativas.org` | Almas Caritativas (dueño de 1 proyecto)      |
+| COLABORADORA | `devanonima@mail.com`         | devAnonima: acepta mensajes y notificaciones |
+| COLABORADORA | `ana.perez@mail.com`          | Ana Pérez: no acepta mensajes                |
+| COLABORADORA | `solointerna@mail.com`        | devSoloInterna: solo mensajes internos       |
+| COLABORADORA | `lucia.gomez@mail.com`        | Lucía Gómez: React y Node                    |
+| COLABORADORA | `martin.ruiz@mail.com`        | Martín Ruiz: Python y React                  |
+
+También deja postulaciones y colaboraciones en todos los estados, creadas con las mismas reglas que
+la API:
+
+| Proyecto (colectivo)                           | Perfil              | Colaboradora     | Estado                         |
+| ---------------------------------------------- | ------------------- | ---------------- | ------------------------------ |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | devAnonima       | ACEPTADA, anónima              |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | Lucía Gómez      | PENDIENTE                      |
+| Sitio web institucional (Comedor Alegre)       | Frontend            | Martín Ruiz      | RECHAZADA                      |
+| Sistema de gestión de donaciones (Almas)       | Tester (cupo 2)     | devSoloInterna   | ACEPTADA                       |
+| Sistema de gestión de donaciones (Almas)       | Tester (cupo 2)     | Lucía Gómez      | FINALIZADA (se dio de baja)    |
+| Sistema de gestión de donaciones (Almas)       | Analista de datos   | Ana Pérez        | PENDIENTE                      |
+| Sistema de gestión de donaciones (Almas)       | Analista de datos   | Martín Ruiz      | CANCELADA                      |
+
+El proyecto finalizado (App de inscripciones) no tiene colaboraciones.
+
+Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
+con ellas.
+
 ## Despliegue
 
-| Componente    | Dónde                                                              |
-| ------------- | ------------------------------------------------------------------ |
-| API           | Render, Web Service con la imagen del `Dockerfile` del repositorio |
-| Base de datos | MongoDB Atlas (cluster M0, AWS São Paulo)                          |
+Un único servidor en **DigitalOcean** con Docker, como propone el enunciado. Se levanta con
+`docker-compose.prod.yml`:
 
-La base de datos no es el contenedor de `docker-compose`: ese es solo para
-desarrollo local, y tiene que sobrevivir al ciclo de vida del contenedor de la
-aplicación.
+| Servicio  | Qué hace                                                                     |
+| --------- | ---------------------------------------------------------------------------- |
+| `nginx`   | Única entrada desde afuera (80 y 443): HTTPS, sirve el front y pasa `/api`   |
+| `app`     | La imagen del `Dockerfile`: la API (`/api`)                                  |
+| `mongo`   | MongoDB con los datos en el volumen `mongo-data`. Sin puertos hacia afuera   |
+| `certbot` | Renueva solo el certificado de Let's Encrypt                                 |
+
+NGINX es el proxy reverso: maneja HTTPS (la cookie de sesión es `secure` y el navegador solo la
+guarda por `https://`), sirve directo el bundle del front (`dist` de `vite build`, copiado en
+`public/` del servidor) y le pasa a Express solo lo que empieza con `/api`.
+
+La guía paso a paso (crear el servidor, dominio, certificado, variables, subir el front, seed, backups y
+qué hacer si algo falla) está en [`docs/despliegue-digitalocean.md`](docs/despliegue-digitalocean.md).
 
 ### Configuración
 
-Las variables se cargan desde el panel de Render, no desde el repositorio:
+Las variables van en el `.env` del servidor, nunca en el repositorio:
 
-| Variable      | Valor                                                    |
-| ------------- | -------------------------------------------------------- |
-| `MONGO_URI`   | la cadena de conexión de Atlas, con el nombre de la base |
-| `GEO_API_URL` | `https://geo-information.onrender.com`                   |
+| Variable     | Valor                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| `DOMINIO`    | el dominio del servidor (sin dominio propio: `IP-con-guiones.sslip.io`) |
+| `JWT_SECRET` | un texto largo y aleatorio, distinto del de desarrollo                   |
 
-El health check apunta a `/healthcheck`.
+`NODE_ENV=production` y la conexión a Mongo ya están en `docker-compose.prod.yml`. `CORS_ORIGIN` no
+se define: el front y la API comparten origen. El health check es `/api/healthcheck`.
 
 ### Redesplegar
 
-Render está conectado al repositorio y despliega automáticamente con cada push a
-la rama `dev`. Para ver el estado de un despliegue o forzar uno manual, el panel
-del servicio en Render.
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
 ### Datos iniciales
 
-La seed en producción se corre a mano, desde una máquina local apuntando a Atlas, y
-**siempre `npm run seed`, nunca `seed:reset`** — el flag de limpieza borra la base.
+La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
+`seed:reset`**: el flag de limpieza borra la base.
+
+```bash
+docker compose -f docker-compose.prod.yml exec app npm run seed
+```
 
 ### Antes de una demo
 
-Tanto la API como la de Geo Information se duermen por inactividad. Conviene
-despertar las dos unos minutos antes.
+La API de Geo Information está en el plan gratuito de Render y se duerme por inactividad. Conviene
+despertarla unos minutos antes (abrir `https://geo-information.onrender.com`).
 
 ## Documentación de la API
 
 La documentación se genera con `swagger-jsdoc` a partir de anotaciones `@openapi` sobre cada ruta
-y está disponible, con el proyecto corriendo, en `http://localhost:3000/api-docs`. Es la fuente de
+y está disponible, con el proyecto corriendo, en `http://localhost:3000/api/docs`. Es la fuente de
 verdad de cada endpoint: sus bodies, respuestas y códigos de error.
 
 Tests automáticos evitan que se desactualice: los ejemplos de body se validan contra los schemas
@@ -119,16 +192,21 @@ incluyendo los casos de error.
 
 ### Endpoints
 
+Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
+
 | Recurso        | Endpoints                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------- |
-| Colectivos     | `GET` y `POST /colectivos`, `GET /colectivos/:id`                                                   |
+| Colectivos     | `GET` y `POST /colectivos`, `GET` y `PATCH /colectivos/:id`, `GET /colectivos/:id/proyectos`        |
 | Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
 | Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
+| Contacto       | `GET /colaboradoras/:id/contacto`                                                                   |
 | Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId`          |
 | Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
-| Colaboraciones | `GET` y `POST /colaboraciones`, `GET /colaboraciones/:id`                                           |
+| Colaboraciones | `GET /colaboraciones`, `GET /colaboraciones/:id` (el alta es una postulación)                       |
+| Postulaciones  | `GET` y `POST /proyectos/:id/postulaciones`, `PATCH /proyectos/:id/postulaciones/:postulacionId`, `GET /colaboradoras/:id/postulaciones`, `PATCH /colaboradoras/:id/postulaciones/:postulacionId` |
+| Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo
@@ -145,12 +223,74 @@ validaciones que al crear; un body sin campos es un `400`.
 | `400`               | Datos inválidos, campos desconocidos o ids mal formados                                                                                                        |
 | `404`               | No existe el recurso de la URL                                                                                                                                 |
 | `405`               | El método no está permitido en esa ruta; el header `Allow` lista los válidos                                                                                   |
-| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada, perfil con colaboraciones                                                                       |
+| `409`               | Conflicto de estado: proyecto finalizado, habilidad duplicada, perfil con colaboraciones, o el proyecto cambió por otro pedido mientras se procesaba este      |
 | `422`               | La petición está bien formada pero no se puede procesar: un id del body no existe, la colaboradora no cubre el perfil o los consentimientos son inconsistentes |
 | `502`               | Falló la API externa de Geo                                                                                                                                    |
 | `503`               | El snapshot de Geo todavía no se cargó (Geo estaba caído al arrancar)                                                                                          |
 
 Un id inexistente en la URL es un `404`; en el body, un `422`.
+
+### Postulaciones
+
+Una postulación es una `Colaboracion` con estado: nace `PENDIENTE` y termina en uno de los estados
+finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según quién los pida:
+
+| Quién         | Ruta                                              | `estado` admitido                |
+| ------------- | ------------------------------------------------- | -------------------------------- |
+| Colaboradora  | `POST /proyectos/:id/postulaciones`               | (crea la postulación `PENDIENTE`) |
+| Colectivo     | `PATCH /proyectos/:id/postulaciones/:postulacionId` | `ACEPTADA`, `RECHAZADA`, `FINALIZADA` |
+| Colaboradora  | `PATCH /colaboradoras/:id/postulaciones/:postulacionId` | `CANCELADA`, `FINALIZADA`    |
+
+- `ACEPTADA` respeta el cupo del perfil (si está completo, `409`). La verificación es segura ante
+  aceptaciones simultáneas: el cupo nunca se supera.
+- `RECHAZADA` y `FINALIZADA` son permanentes: la persona no puede volver a postularse al proyecto.
+  `CANCELADA` (retirar una pendiente) sí lo permite.
+- `FINALIZADA` es la desanotación y vale para los dos lados (`bajaPor` dice cuál). Sirve sobre una
+  aceptada, acepta un `motivo` opcional, libera el cupo, quita el acceso al contacto y cancela las
+  otras postulaciones pendientes de la persona en ese proyecto.
+- Finalizar el proyecto (`PATCH /proyectos/:id` con `FINALIZADO`) cierra lo que seguía en pie, con
+  `bajaPor: CIERRE_DEL_PROYECTO`: las aceptadas quedan `FINALIZADA` (siguen figurando como
+  participación y el colectivo pierde el acceso al contacto) y las pendientes, `CANCELADA` (no
+  `RECHAZADA`: nadie las evaluó).
+  Si ese cierre queda a medias (un error de Mongo), el colectivo igual pierde el acceso al
+  contacto, y volver a finalizar (`PATCH` con solo `estado: FINALIZADO`) cierra lo que haya
+  quedado en pie y responde `200`. Con cualquier otro cambio, un proyecto finalizado responde `409`.
+- El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
+  la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
+  presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
+  o `FINALIZADA`. Ya aceptada la ve aunque sea anónima: `anonima` solo oculta la identidad en lo
+  público. Hasta aceptar, las postulaciones pendientes, rechazadas o canceladas muestran
+  `colaboradora: null`.
+- La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
+  proyecto o de la colaboradora de la URL responde `404`.
+- Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier
+  colaboradora ya aceptada, sin pasar por el colectivo, y con eso le daba acceso a su contacto.
+
+### Colaboraciones públicas y datos de contacto
+
+`GET /proyectos/:id` y `GET /colaboradoras/:id` (y sus listados) traen `colaboraciones`: las de
+quienes participan (`ACEPTADA`) o participaron (`FINALIZADA`). Las postulaciones pendientes,
+rechazadas o canceladas quedan entre la persona y el colectivo.
+
+- En el **proyecto**, una colaboración anónima figura igual que las demás, con `colaboradora: null`.
+- En el **perfil de la colaboradora**, las anónimas no figuran: ahí dirían justamente quién la hizo.
+  Ella las ve todas en `GET /colaboradoras/:id/postulaciones`.
+- `GET /colaboraciones` y `GET /colaboraciones/:id` siguen el mismo criterio: solo participaciones,
+  las anónimas con `colaboradora: null` y sin `motivoBaja` ni `bajaPor`. Una postulación por id
+  responde `404`, igual que una inexistente.
+
+El perfil es público y de los medios de contacto solo muestra el tipo. El valor está en
+`GET /colaboradoras/:id/contacto`, que pide sesión (`401`) y solo responde a:
+
+| Quién                                                                      | Respuesta |
+| -------------------------------------------------------------------------- | --------- |
+| La propia colaboradora                                                     | `200`     |
+| El colectivo dueño de un proyecto en curso donde ella tiene una `ACEPTADA` | `200`     |
+| Ese colectivo con la postulación pendiente, rechazada o ya finalizada      | `403`     |
+| Ese colectivo, si el proyecto ya está finalizado                           | `403`     |
+| Otra colaboradora, otro colectivo o un admin                               | `403`     |
+
+Una colaboradora inexistente es un `404` (antes que el `403`: los perfiles son públicos).
 
 Las búsquedas son filtros de la colección por habilidades, que se envían como una lista JSON de
 códigos:
@@ -165,7 +305,12 @@ códigos:
 
 Un código que no existe no es un error: simplemente no coincide con nada.
 
-Los dos listados se paginan con `pagina` y `limite`, por ejemplo
+Los proyectos de un colectivo (la pantalla "Mis proyectos") se piden con
+`GET /colectivos/:id/proyectos`, que admite los mismos filtros y la misma paginación que
+`GET /proyectos`. Es pública como el resto
+de las lecturas; un colectivo inexistente es un `404` y uno sin proyectos, una página vacía.
+
+Los listados se paginan con `pagina` y `limite`, por ejemplo
 `GET /proyectos?habilidades=["desarrollo_web_react"]&pagina=2&limite=5`. Si no se envían, se
 devuelve la primera página de 10. El límite máximo es 50.
 
@@ -302,10 +447,29 @@ Los controllers validan la entrada con Zod. Los services lanzan errores
 tipificados (subclases de `AppError`) que no conocen códigos HTTP.
 Un único middleware traduce cada error a una respuesta con el formato:
 
-    { "status": "fail", "message": "...", "timestamp": "..." }
+    { "status": "fail", "codigo": "CUPO_COMPLETO", "message": "...", "timestamp": "..." }
 
 `status` vale `fail` para errores 4xx y `error` para 5xx. Los errores de
 validación agregan `errores[]` con el detalle de cada campo.
+
+`codigo` es el identificador estable del error: el cliente decide por él y no por el texto de
+`message`, que puede cambiar. Los códigos están en `src/errors/codigos.js` y cada clase de error
+declara el suyo. Cambiar o borrar uno rompe el contrato con el front.
+
+- `400`: `DATOS_INVALIDOS`, `JSON_INVALIDO`, `PEDIDO_INVALIDO`
+- `401`: `NO_AUTENTICADO`, `CREDENCIALES_INVALIDAS`
+- `403`: `SIN_PERMISO`
+- `404`: `NO_ENCONTRADO`
+- `405`: `METODO_NO_PERMITIDO`
+- `409`: `PROYECTO_FINALIZADO`, `BUSQUEDA_CERRADA`, `CUPO_COMPLETO`, `CUPO_MENOR_QUE_ACEPTADAS`,
+  `PERFIL_CON_COLABORACIONES`, `EMAIL_EN_USO`, `HABILIDAD_DUPLICADA`,
+  `ESTADO_COLABORACION_INVALIDO`, `COLABORACION_MODIFICADA`, `PROYECTO_MODIFICADO`
+- `409` (postulación no permitida, según el motivo): `POSTULACION_EN_CURSO`,
+  `POSTULACION_RECHAZADA`, `POSTULACION_DADA_DE_BAJA`
+- `422`: `HABILIDAD_INCOMPATIBLE`, `REFERENCIA_INEXISTENTE`, `FECHA_DE_CIERRE_VENCIDA`,
+  `MENSAJERIA_NO_ACEPTADA`, `MEDIO_PREFERIDO_NO_REGISTRADO`, `SIN_MEDIOS_DE_CONTACTO`,
+  `SIN_IDENTIFICACION`, `CONSENTIMIENTO_INCONSISTENTE`
+- `5xx`: `SERVICIO_EXTERNO`, `SNAPSHOT_NO_DISPONIBLE`, `ERROR_INTERNO`
 
 ### Flujo asíncrono
 
@@ -712,8 +876,6 @@ embebidos y **nunca guardan el valor del medio de contacto**, solo su tipo.
   y mensajes), que hoy devuelven la colección completa.
 - **Errores con `application/problem+json`** (RFC 9457): hoy tienen un formato propio
   (`status`, `message`, `timestamp`).
-- **Medios de contacto en las respuestas:** los DTOs de colaboradoras y de colaboraciones
-  devuelven el valor de los medios de contacto, que según el dominio son privados (#16).
 - **Reglas del proyecto:** al quitar un perfil no se valida que quede al menos uno, y se pueden
   cargar o editar logros en un proyecto finalizado.
 - **Formato:** unos 28 archivos de la base no cumplen `npm run format:check`.

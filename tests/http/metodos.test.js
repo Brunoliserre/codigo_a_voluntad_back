@@ -15,7 +15,7 @@ beforeAll(async () => {
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}`;
+  baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
 
 afterAll(async () => {
@@ -28,13 +28,15 @@ const pedir = (metodo, ruta) => fetch(`${baseUrl}${ruta}`, { method: metodo });
 describe('método no permitido', () => {
   test.each([
     ['DELETE', '/colectivos', 'GET, HEAD, OPTIONS, POST'],
-    ['PUT', `/colectivos/${ID}`, 'GET, HEAD, OPTIONS'],
+    ['PUT', `/colectivos/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
+    ['POST', `/colectivos/${ID}/proyectos`, 'GET, HEAD, OPTIONS'],
     ['POST', `/proyectos/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
     ['PATCH', `/proyectos/${ID}/perfiles`, 'GET, HEAD, OPTIONS, POST'],
     ['PUT', `/proyectos/${ID}/perfiles/${ID}`, 'DELETE, GET, HEAD, OPTIONS, PATCH'],
     ['PUT', `/proyectos/${ID}/logros/${ID}`, 'DELETE, GET, HEAD, OPTIONS, PATCH'],
     ['PUT', `/colaboradoras/${ID}`, 'GET, HEAD, OPTIONS, PATCH'],
     ['DELETE', '/habilidades', 'GET, HEAD, OPTIONS, POST'],
+    ['POST', '/colaboraciones', 'GET, HEAD, OPTIONS'],
     ['PATCH', `/colaboraciones/${ID}`, 'GET, HEAD, OPTIONS'],
     ['PUT', `/colaboradoras/${ID}/mensajes`, 'GET, HEAD, OPTIONS, POST'],
     ['DELETE', `/colaboradoras/${ID}/mensajes/${ID}`, 'OPTIONS, PATCH'],

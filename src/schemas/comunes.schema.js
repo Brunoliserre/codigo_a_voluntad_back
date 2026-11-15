@@ -16,6 +16,14 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
+// Texto libre de búsqueda (?q=). Se recorta; el escape y los acentos los resuelve el repository
+export const textoDeBusqueda = () =>
+  z
+    .string({ error: 'Debe ser un texto' })
+    .trim()
+    .min(1, 'No puede estar vacío')
+    .max(100, 'Debe tener como máximo 100 caracteres');
+
 // Fecha opcional en formato ISO 8601 con hora (ej: 2026-10-01T12:00:00Z), como la documenta Swagger.
 // No se usa z.coerce.date() porque convierte null, true o 0 en 1970-01-01 sin dar error.
 const MENSAJE_FECHA = 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z';
@@ -81,8 +89,14 @@ export const paginacionQuery = {
   limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
 };
 
-export const geoId = () => {
-  return z
-    .string({ error: 'Debe ser un texto' })
-    .regex(/^\d+$/, 'Debe ser un id de localidad válido');
+// Orden de los listados: ?orden=recientes (por defecto, lo último que se dio de alta primero) o
+// ?orden=antiguos. Es el orden de alta, no un campo que elija quien consulta.
+export const ORDENES = { RECIENTES: 'recientes', ANTIGUOS: 'antiguos' };
+
+export const ordenQuery = {
+  orden: enumDe(ORDENES).default(ORDENES.RECIENTES),
+};
+
+export const geoId = (mensaje = 'Debe ser un id de localidad válido') => {
+  return z.string({ error: 'Debe ser un texto' }).regex(/^\d+$/, mensaje);
 };

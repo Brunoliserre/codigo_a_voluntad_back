@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
-import app from '../../src/app.js';
+import { appConSesion, comoUsuario } from '../helpers/sesion.js';
 import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 
 // Un id inexistente en la URL es un 404 (el recurso pedido no está). Un id inexistente dentro del body
@@ -13,9 +13,9 @@ let baseUrl;
 beforeAll(async () => {
   await iniciarMongo();
   await new Promise((resolver) => {
-    servidor = app.listen(0, resolver);
+    servidor = appConSesion().listen(0, resolver);
   });
-  baseUrl = `http://localhost:${servidor.address().port}`;
+  baseUrl = `http://localhost:${servidor.address().port}/api`;
 });
 
 afterAll(async () => {
@@ -23,36 +23,35 @@ afterAll(async () => {
   await cerrarMongo();
 });
 
+// Las rutas que crean proyectos o envían mensajes piden un colectivo con sesión
+const COLECTIVO = { id: 'u1', rol: 'COLECTIVO', colectivoId: ID };
+
 const enviar = (metodo, ruta, body) =>
   fetch(`${baseUrl}${ruta}`, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...comoUsuario(COLECTIVO) },
     body: JSON.stringify(body),
   });
-
-const proyectoNuevo = {
-  titulo: 'Sitio web',
-  descripcion: 'Una web',
-  colectivoId: ID,
-  perfiles: [
-    {
-      descripcion: 'Dev',
-      compromiso: { unidad: 'HORAS_MENSUALES', cantidad: 5 },
-      modalidades: ['GRATUITA'],
-      habilidadesRequeridasIds: [ID],
-    },
-  ],
-};
 
 describe('referencias inexistentes en el body', () => {
   test.each([
     [
-      'POST /colaboraciones',
+      'POST /proyectos con referencias inexistentes',
       'POST',
-      '/colaboraciones',
-      { proyectoId: ID, perfilId: ID, colaboradoraId: ID },
+      '/proyectos',
+      {
+        titulo: 'Sitio web',
+        descripcion: 'Una web para la causa',
+        perfiles: [
+          {
+            descripcion: 'Frontend',
+            compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+            modalidades: ['GRATUITA'],
+            habilidadesRequeridasIds: [ID],
+          },
+        ],
+      },
     ],
-    ['POST /proyectos', 'POST', '/proyectos', proyectoNuevo],
   ])('%s responde 422', async (_nombre, metodo, ruta, body) => {
     const respuesta = await enviar(metodo, ruta, body);
 

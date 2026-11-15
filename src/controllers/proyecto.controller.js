@@ -18,22 +18,24 @@ export const listar = async (req, res) => {
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const proyecto = await proyectoService.obtenerProyecto(id);
+  const proyecto = await proyectoService.obtenerProyectoConColaboraciones(id);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 
 export const crear = async (req, res) => {
   const datosProyecto = crearProyectoSchema.parse(req.body);
-  const proyecto = await proyectoService.crearProyecto(datosProyecto);
+  // El colectivo dueño es el de la sesión: no se acepta en el body (requiereRol garantiza que hay uno)
+  const proyecto = await proyectoService.crearProyecto({
+    ...datosProyecto,
+    colectivoId: req.usuario.colectivoId,
+  });
   res.status(201).json(proyectoDTO.desde(proyecto));
 };
 
 export const actualizar = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  // Por ahora la única actualización admitida es { estado: 'FINALIZADO' }
-  actualizarProyectoSchema.parse(req.body);
-
-  const proyecto = await proyectoService.finalizarProyecto(id);
+  const cambios = actualizarProyectoSchema.parse(req.body);
+  const proyecto = await proyectoService.actualizarProyecto(id, cambios);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 

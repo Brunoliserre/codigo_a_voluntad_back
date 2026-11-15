@@ -8,7 +8,12 @@ export const aDocumento = (colaboracion) => ({
   proyectoId: colaboracion.proyecto.id,
   perfilId: colaboracion.perfil.id,
   colaboradoraId: colaboracion.colaboradora.id,
+  estado: colaboracion.estado,
+  fechaPostulacion: colaboracion.fechaPostulacion,
   fechaInicio: colaboracion.fechaInicio,
+  fechaFin: colaboracion.fechaFin,
+  motivoBaja: colaboracion.motivoBaja,
+  bajaPor: colaboracion.bajaPor,
   anonima: colaboracion.anonima,
 });
 
@@ -26,7 +31,13 @@ export const aEntidad = (doc) => {
     proyecto,
     perfil,
     colaboradora,
+    estado: doc.estado,
+    // en las colaboraciones viejas la postulación y el inicio fueron el mismo momento
+    fechaPostulacion: doc.fechaPostulacion ?? doc.fechaInicio,
     fechaInicio: doc.fechaInicio,
+    fechaFin: doc.fechaFin,
+    motivoBaja: doc.motivoBaja,
+    bajaPor: doc.bajaPor,
     anonima: doc.anonima,
   });
 };

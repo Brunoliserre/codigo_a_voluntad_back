@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import * as habilidadController from '../controllers/habilidad.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -27,7 +29,8 @@ const router = Router();
  *     tags:
  *     - Habilidades
  *     summary: Crea una nueva habilidad
- *     description: El código se genera a partir del título normalizado en snake case.
+ *     description: Requiere sesión con rol ADMIN. El código se genera a partir del título
+ *       normalizado en snake case.
  *     requestBody:
  *       required: true
  *       content:
@@ -40,6 +43,8 @@ const router = Router();
  *               value:
  *                 titulo: Testing E2E con Cypress
  *                 descripcion: Pruebas end to end automatizadas
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Habilidad creada
@@ -49,6 +54,10 @@ const router = Router();
  *               $ref: '#/components/schemas/habilidades_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       409:
  *         description: Ya existe una habilidad con el mismo código (el título normalizado)
  *         content:
@@ -81,7 +90,7 @@ const router = Router();
 router
   .route('/')
   .get(habilidadController.listar)
-  .post(habilidadController.crear)
+  .post(requiereRol(Rol.ADMIN), habilidadController.crear)
   .all(metodoNoPermitido);
 router.route('/:id').get(habilidadController.obtener).all(metodoNoPermitido);
 

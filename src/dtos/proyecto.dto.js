@@ -1,5 +1,6 @@
 // src/dtos/proyecto.dto.js
 import * as habilidadDTO from './habilidad.dto.js';
+import { ubicacionADTO } from './colectivo.dto.js';
 
 const perfilADTO = (perfil) => ({
   id: perfil.id,
@@ -9,6 +10,7 @@ const perfilADTO = (perfil) => ({
     cantidad: perfil.compromiso.cantidad,
   },
   modalidades: perfil.modalidades,
+  cupo: perfil.cupo,
   habilidadesRequeridas: habilidadDTO.desdeLista(perfil.habilidadesRequeridas),
   habilidadesOpcionales: habilidadDTO.desdeLista(perfil.habilidadesOpcionales),
 });
@@ -20,24 +22,43 @@ const logroADTO = (logro) => ({
   fecha: logro.fecha.toISOString(),
 });
 
+// Resumen del colectivo dueño. ubicacion es null si es de alcance nacional (no está en una provincia)
+const colectivoADTO = (colectivo) => ({
+  id: colectivo.id,
+  nombre: colectivo.nombre,
+  ubicacion:
+    colectivo.ubicacion && !colectivo.ubicacion.esNacional()
+      ? ubicacionADTO(colectivo.ubicacion)
+      : null,
+});
+
 export const desde = (proyecto) => ({
   id: proyecto.id,
   titulo: proyecto.titulo,
   descripcion: proyecto.descripcion,
   estado: proyecto.estado,
   colectivoId: proyecto.colectivoId,
+  colectivo: proyecto.colectivo ? colectivoADTO(proyecto.colectivo) : null,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
+  busquedaAbierta: proyecto.busquedaAbierta,
+  busquedaHasta: proyecto.busquedaHasta?.toISOString() ?? null,
+  aceptaPostulaciones: proyecto.aceptaPostulaciones(),
   porcentajeActual: proyecto.porcentajeActual(),
   perfiles: proyecto.perfiles.map(perfilADTO),
   logros: proyecto.logros.map(logroADTO),
+  // Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA). De una anónima se
+  // muestra la contribución pero no quién la hizo
   colaboraciones: proyecto.colaboraciones.map((c) => ({
     id: c.id,
+    estado: c.estado,
     perfilId: c.perfil?.id ?? null,
+    anonima: c.anonima,
     colaboradora: c.anonima
       ? null
       : { id: c.colaboradora.id, nombreVisible: c.colaboradora.nombreVisible },
-    fechaInicio: c.fechaInicio.toISOString(),
+    fechaInicio: c.fechaInicio?.toISOString() ?? null,
+    fechaFin: c.fechaFin?.toISOString() ?? null,
   })),
 });
 

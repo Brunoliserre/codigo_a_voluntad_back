@@ -1,12 +1,19 @@
 import { describe, expect, test } from '@jest/globals';
 import { swaggerSpec } from '../../src/docs/swagger.js';
-import { crearColectivoSchema } from '../../src/schemas/colectivo.schema.js';
+import {
+  actualizarColectivoSchema,
+  crearColectivoSchema,
+} from '../../src/schemas/colectivo.schema.js';
 import { crearHabilidadSchema } from '../../src/schemas/habilidad.schema.js';
 import {
   crearColaboradoraSchema,
   actualizarColaboradoraSchema,
 } from '../../src/schemas/colaboradora.schema.js';
-import { crearColaboracionSchema } from '../../src/schemas/colaboracion.schema.js';
+import {
+  postularseSchema,
+  resolverPostulacionSchema,
+  resolverPostulacionPropiaSchema,
+} from '../../src/schemas/colaboracion.schema.js';
 import {
   crearProyectoSchema,
   actualizarProyectoSchema,
@@ -17,6 +24,7 @@ import {
   enviarMensajeSchema,
   marcarLeidoSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
+import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
 
 // Los ejemplos de body del Swagger se prueban contra el schema Zod que valida la API de verdad:
 // si el documento y el código se desfasan (como pasó con ubicacion -> localidadId), falla acá.
@@ -24,10 +32,10 @@ import {
 
 const VALIDADORES = [
   ['/colectivos', 'post', crearColectivoSchema],
+  ['/colectivos/{id}', 'patch', actualizarColectivoSchema],
   ['/habilidades', 'post', crearHabilidadSchema],
   ['/colaboradoras', 'post', crearColaboradoraSchema],
   ['/colaboradoras/{id}', 'patch', actualizarColaboradoraSchema],
-  ['/colaboraciones', 'post', crearColaboracionSchema],
   ['/proyectos', 'post', crearProyectoSchema],
   ['/proyectos/{id}', 'patch', actualizarProyectoSchema],
   ['/proyectos/{id}/perfiles', 'post', crearPerfilSchema],
@@ -36,6 +44,11 @@ const VALIDADORES = [
   ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
   ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
+  ['/proyectos/{id}/postulaciones', 'post', postularseSchema],
+  ['/proyectos/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionSchema],
+  ['/colaboradoras/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionPropiaSchema],
+  ['/auth/registro', 'post', registroSchema],
+  ['/auth/login', 'post', loginSchema],
 ];
 
 const ejemplosDe = (ruta, metodo) =>

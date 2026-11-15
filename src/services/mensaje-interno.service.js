@@ -1,6 +1,7 @@
 import * as mensajesRepo from '../repositories/mensaje-interno.repository.js';
 import * as colaboradoraService from './colaboradora.service.js';
 import * as proyectoService from './proyecto.service.js';
+import * as colectivoService from './colectivo.service.js';
 import * as notificacionService from './notificacion.service.js';
 import { comoReferencia } from './referencia.js';
 import { MensajeInterno } from '../domain/mensajeria/mensaje-interno.js';
@@ -9,12 +10,45 @@ import { ReferenciaInexistenteError } from '../errors/ReferenciaInexistenteError
 import { ProyectoFinalizadoError } from '../errors/ProyectoFinalizadoError.js';
 import { MensajeriaNoAceptadaError } from '../errors/MensajeriaNoAceptadaError.js';
 import { SinMediosDeContactoError } from '../errors/SinMediosDeContactoError.js';
+import { SinPermisoError } from '../errors/SinPermisoError.js';
+import { Rol } from '../domain/usuario/rol.js';
 
-export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = null, contenido }) => {
+// Completa a qué colectivo y proyecto pertenece cada mensaje con una consulta por tipo (no una por
+// mensaje). Si alguno ya no existe, el mensaje queda sin ese dato en vez de fallar.
+const conContexto = async (mensajes) => {
+  const unicos = (campo) => [...new Set(mensajes.map((m) => m[campo]).filter(Boolean))];
+  const [colectivos, proyectos] = await Promise.all([
+    colectivoService.obtenerColectivosPorIds(unicos('colectivoId')),
+    proyectoService.obtenerProyectosPorIds(unicos('proyectoId')),
+  ]);
+  const colectivoPorId = new Map(colectivos.map((c) => [c.id, c]));
+  const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
+  for (const mensaje of mensajes) {
+    mensaje.cargarContexto({
+      colectivo: colectivoPorId.get(mensaje.colectivoId),
+      proyecto: proyectoPorId.get(mensaje.proyectoId),
+    });
+  }
+  return mensajes;
+};
+
+export const enviarMensaje = async (
+  colaboradoraId,
+  { proyectoId, perfilId = null, contenido },
+  remitente
+) => {
   // En secuencia (y no con Promise.all): si no existen ni la colaboradora ni el proyecto,
   // siempre se informa primero la colaboradora, sin depender del timing.
   const colaboradora = await colaboradoraService.obtenerColaboradora(colaboradoraId);
   const proyecto = await comoReferencia(() => proyectoService.obtenerProyecto(proyectoId));
+
+  const esDelColectivoDueno =
+    remitente?.rol === Rol.COLECTIVO && remitente.colectivoId === proyecto.colectivoId;
+  if (!esDelColectivoDueno) {
+    throw new SinPermisoError(
+      'Solo una cuenta del colectivo dueño del proyecto puede enviar mensajes desde él'
+    );
+  }
 
   if (perfilId && !proyecto.buscarPerfil(perfilId)) {
     throw new ReferenciaInexistenteError(
@@ -38,10 +72,11 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
   }
 
   const mensaje = new MensajeInterno({
-    colectivoId: proyecto.colectivoId,
+    colectivoId: remitente.colectivoId,
     colaboradoraId: colaboradora.id,
     proyectoId: proyecto.id,
     perfilId,
+    enviadoPorId: remitente.id,
     contenido,
   });
 
@@ -51,12 +86,21 @@ export const enviarMensaje = async (colaboradoraId, { proyectoId, perfilId = nul
     await notificacionService.replicarPorMedioExterno(colaboradora, mensaje);
   }
 
-  return mensajesRepo.save(mensaje);
+  const [guardado] = await conContexto([await mensajesRepo.save(mensaje)]);
+  return guardado;
 };
 
-export const listarMensajes = async (colaboradoraId, filtros = {}) => {
+// Devuelve una página de resultados junto con el total, igual que el resto de los listados
+export const listarMensajes = async (
+  colaboradoraId,
+  { leido, pagina = 1, limite = 10, orden } = {}
+) => {
   await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  return mensajesRepo.findByColaboradoraId(colaboradoraId, filtros);
+  const [mensajes, total] = await Promise.all([
+    mensajesRepo.findByColaboradoraId(colaboradoraId, { leido, pagina, limite, orden }),
+    mensajesRepo.countByColaboradoraId(colaboradoraId, { leido }),
+  ]);
+  return { resultados: await conContexto(mensajes), pagina, limite, total };
 };
 
 export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
@@ -70,5 +114,6 @@ export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
   }
 
   mensaje.marcarLeido();
-  return mensajesRepo.save(mensaje);
+  const [actualizado] = await conContexto([await mensajesRepo.save(mensaje)]);
+  return actualizado;
 };

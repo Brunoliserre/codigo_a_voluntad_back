@@ -1,8 +1,31 @@
 import { ColectivoModel } from './schemas/colectivo.schema.js';
 import { aDocumento, aEntidad } from './mappers/colectivo.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
+import { contieneTexto } from './texto.js';
 
-export const findAll = async () => {
-  const docs = await ColectivoModel.find();
+const filtroDe = ({ q } = {}) => (q ? contieneTexto(['nombre'], q) : {});
+
+// Con q, solo los que tienen ese texto en el nombre. Con limite devuelve solo esa página
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const consulta = paginar(ColectivoModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }), {
+    pagina,
+    limite,
+  });
+  return (await consulta).map(aEntidad);
+};
+
+// Cuántos colectivos cumplen el filtro en total, sin paginar
+export const count = async (filtros = {}) => ColectivoModel.countDocuments(filtroDe(filtros));
+
+// Los ids de los colectivos que actúan en una provincia: los de esa provincia y los de alcance
+// nacional (sin provincia), que actúan en todas. Solo mira los ids guardados: no necesita el snapshot
+// de Geo. `null` en $in también encuentra los documentos sin ubicación.
+export const findIdsByProvincia = async (provinciaId) =>
+  ColectivoModel.distinct('id', { 'ubicacion.provinciaId': { $in: [null, provinciaId] } });
+
+// Para completar datos de muchos colectivos de una vez, sin una consulta por cada uno
+export const findByIds = async (ids) => {
+  const docs = await ColectivoModel.find({ id: { $in: ids } });
   return docs.map(aEntidad);
 };
 

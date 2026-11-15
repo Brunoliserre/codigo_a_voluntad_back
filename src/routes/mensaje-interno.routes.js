@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import * as mensajeController from '../controllers/mensaje-interno.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { esLaColaboradora, requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 // mergeParams: el :id de la colaboradora viene de la ruta padre (/colaboradoras/:id/mensajes)
 const router = Router({ mergeParams: true });
@@ -12,8 +14,9 @@ const router = Router({ mergeParams: true });
  *     tags:
  *     - Mensajes
  *     summary: Lista la bandeja de mensajes internos de una colaboradora
- *     description: 'Del más nuevo al más viejo. Devuelve la colección completa: todavía no hay paginación
- *       (mejora pendiente).'
+ *     description: Requiere sesión de la colaboradora misma. Devuelve los resultados paginados con
+ *       pagina y limite (por defecto, la primera página de 10, del más nuevo al más viejo; con
+ *       orden=antiguos, al revés), junto con el total de mensajes y de páginas.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - name: leido
@@ -25,17 +28,31 @@ const router = Router({ mergeParams: true });
  *         enum:
  *         - 'true'
  *         - 'false'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Mensajes de la colaboradora
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/mensajes_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe la colaboradora
  *         content:
@@ -48,7 +65,9 @@ const router = Router({ mergeParams: true });
  *     tags:
  *     - Mensajes
  *     summary: Envía un mensaje interno a una colaboradora
- *     description: El remitente es el colectivo dueño del proyecto indicado. La colaboradora tiene que
+ *     description: Requiere login con rol COLECTIVO. El remitente es el usuario logueado, que
+ *       tiene que ser una cuenta
+ *       del colectivo dueño del proyecto indicado (queda registrado en enviadoPorId). La colaboradora tiene que
  *       haber aceptado recibir mensajes internos. Si además aceptó notificaciones externas, el mensaje
  *       se replica por su medio de contacto preferido y, si ese envío falla, por los demás medios que
  *       tenga registrados, de a uno. El mensaje interno se guarda aunque fallen todos; el resultado
@@ -68,6 +87,8 @@ const router = Router({ mergeParams: true });
  *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
  *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
  *                 contenido: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Mensaje enviado
@@ -77,6 +98,14 @@ const router = Router({ mergeParams: true });
  *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         description: El usuario logueado no tiene rol COLECTIVO, o no es del colectivo dueño del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
  *       404:
  *         description: No existe la colaboradora
  *         content:
@@ -103,6 +132,7 @@ const router = Router({ mergeParams: true });
  *     tags:
  *     - Mensajes
  *     summary: Marca un mensaje como leído
+ *     description: Requiere sesión de la colaboradora misma.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/mensajeId'
@@ -117,6 +147,8 @@ const router = Router({ mergeParams: true });
  *               summary: Ejemplo válido
  *               value:
  *                 leido: true
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Mensaje marcado como leído
@@ -130,6 +162,10 @@ const router = Router({ mergeParams: true });
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el mensaje, o no es de esta colaboradora
  *         content:
@@ -141,9 +177,12 @@ const router = Router({ mergeParams: true });
  */
 router
   .route('/')
-  .get(mensajeController.listar)
-  .post(mensajeController.enviar)
+  .get(esLaColaboradora, mensajeController.listar)
+  .post(requiereRol(Rol.COLECTIVO), mensajeController.enviar)
   .all(metodoNoPermitido);
-router.route('/:mensajeId').patch(mensajeController.marcarLeido).all(metodoNoPermitido);
+router
+  .route('/:mensajeId')
+  .patch(esLaColaboradora, mensajeController.marcarLeido)
+  .all(metodoNoPermitido);
 
 export default router;

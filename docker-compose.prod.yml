@@ -1,0 +1,80 @@
+# Producción en un servidor propio (DigitalOcean): una imagen para la API, otra para Mongo, y NGINX
+# adelante con HTTPS, que además sirve el front compilado. Más la renovación del certificado. Se usa con: docker compose -f docker-compose.prod.yml up -d --build
+# Las variables (DOMINIO, JWT_SECRET...) salen del .env del servidor. La guía completa está en
+# docs/despliegue-digitalocean.md
+#
+# A diferencia de docker-compose.yml (desarrollo), acá ni la API ni Mongo publican puertos: desde
+# afuera solo se llega a NGINX (80 y 443), que le pasa los pedidos a la API por la red interna.
+
+services:
+  app:
+    build: .
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongo:27017/codigo-a-voluntad
+      - GEO_API_URL=https://geo-information.onrender.com
+      - NOTIFICADOR_FALLAN=
+      - JWT_SECRET=${JWT_SECRET:?Definí JWT_SECRET en el .env}
+    volumes:
+      # Respaldo del snapshot de Geo
+      - ./data:/app/data
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/healthcheck']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: always
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      - DOMINIO=${DOMINIO:?Definí DOMINIO en el .env}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # Front compilado (el dist de vite build): NGINX lo sirve directo, sin pasar por Express
+      - ./public:/usr/share/nginx/html:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    # Recarga la configuración cada 6 horas para tomar el certificado renovado sin reiniciar
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - "(while :; do sleep 6h; nginx -s reload; done) & exec /docker-entrypoint.sh nginx -g 'daemon off;'"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: always
+
+  # Renueva el certificado de Let's Encrypt (dura 90 días). Prueba cada 12 horas y solo lo renueva
+  # cuando le faltan menos de 30 días
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
+    restart: always
+
+volumes:
+  mongo-data:

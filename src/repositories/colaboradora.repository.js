@@ -1,26 +1,33 @@
 import { ColaboradoraModel } from './schemas/colaboradora.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboradora.mapper.js';
 import { aEntidadesEnOrden as habilidadesAEntidades } from './mappers/habilidad.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
+import { contieneTexto } from './texto.js';
 
 const construir = (doc) => aEntidad(doc, habilidadesAEntidades(doc.habilidadIds, doc.habilidades));
 
-// Con habilidadIds se quedan solo las que tienen al menos una de esas habilidades.
-const filtroDe = ({ habilidadIds } = {}) =>
-  habilidadIds ? { habilidadIds: { $in: habilidadIds } } : {};
+// Con habilidadIds se quedan solo las que tienen al menos una de esas habilidades. Con q, las que
+// tienen ese texto en el nickname, el nombre, el apellido o la presentación
+const filtroDe = ({ q, habilidadIds } = {}) => {
+  const condiciones = [];
+  if (q) condiciones.push(contieneTexto(['nickname', 'nombre', 'apellido', 'presentacion'], q));
+  if (habilidadIds) condiciones.push({ habilidadIds: { $in: habilidadIds } });
+  return condiciones.length > 0 ? { $and: condiciones } : {};
+};
 
-// Con limite devuelve solo esa página. Se ordena por _id (orden de alta, interno de Mongo) para que
-// las páginas no se mezclen: nunca sale de esta capa.
-export const findAll = async ({ habilidadIds, pagina = 1, limite } = {}) => {
-  let consulta = ColaboradoraModel.find(filtroDe({ habilidadIds })).sort({ _id: 1 });
-  if (limite) consulta = consulta.skip((pagina - 1) * limite).limit(limite);
+// Con limite devuelve solo esa página. Se ordena por _id según `orden` (ver paginacion.js).
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const consulta = paginar(
+    ColaboradoraModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }),
+    { pagina, limite }
+  );
 
   const docs = await consulta.populate('habilidades');
   return docs.map(construir);
 };
 
 // Cuántas colaboradoras cumplen el filtro en total, sin paginar
-export const count = async ({ habilidadIds } = {}) =>
-  ColaboradoraModel.countDocuments(filtroDe({ habilidadIds }));
+export const count = async (filtros = {}) => ColaboradoraModel.countDocuments(filtroDe(filtros));
 
 export const findById = async (id) => {
   const doc = await ColaboradoraModel.findOne({ id }).populate('habilidades');

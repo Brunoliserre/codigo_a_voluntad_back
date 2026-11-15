@@ -1,16 +1,15 @@
-import { HabilidadModel } from "./schemas/habilidad.schema.js";
-import { aDocumento, aEntidad } from "./mappers/habilidad.mapper.js";
+import { HabilidadModel } from './schemas/habilidad.schema.js';
+import { aDocumento, aEntidad } from './mappers/habilidad.mapper.js';
 
 export const findAll = async () => {
-  const docs = await HabilidadModel.find()
-  return docs.map(aEntidad)
+  const docs = await HabilidadModel.find();
+  return docs.map(aEntidad);
 };
 
 export const findById = async (id) => {
-  const doc = await HabilidadModel.findOne({ id })
-  return doc ? aEntidad(doc) : null
-}
-
+  const doc = await HabilidadModel.findOne({ id });
+  return doc ? aEntidad(doc) : null;
+};
 
 export const findByIds = async (ids) => {
   const docs = await HabilidadModel.find({ id: { $in: ids } });

@@ -141,3 +141,9 @@ vite.config.ts.timestamp-*
 
 # Respaldo local del snapshot de Geo
 data/
+
+# Front compilado que sirve Express (FRONT_DIST): se genera en el build, no se versiona
+public/
+
+# Certificados de Let's Encrypt del servidor de producción: nunca van al repo
+certbot/

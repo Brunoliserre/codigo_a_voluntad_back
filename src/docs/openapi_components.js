@@ -8,6 +8,13 @@
 /**
  * @openapi
  * components:
+ *   securitySchemes:
+ *     cookieSesion:
+ *       type: apiKey
+ *       in: cookie
+ *       name: token
+ *       description: JWT que deja POST /auth/login en una cookie httpOnly. El navegador la manda sola
+ *         en cada request, así que en esta página alcanza con hacer login con Try it out.
  *   parameters:
  *     id:
  *       name: id
@@ -15,6 +22,18 @@
  *       required: true
  *       schema:
  *         $ref: '#/components/schemas/id'
+ *     q:
+ *       name: q
+ *       in: query
+ *       description: Texto a buscar, sin distinguir mayúsculas ni acentos y en cualquier parte del
+ *         campo. En proyectos busca en el título y la descripción; en colaboradoras, en el nickname,
+ *         el nombre, el apellido y la presentación; en colectivos, en el nombre. Entre 1 y 100
+ *         caracteres.
+ *       schema:
+ *         type: string
+ *         minLength: 1
+ *         maxLength: 100
+ *       example: comedor
  *     pagina:
  *       name: pagina
  *       in: query
@@ -32,6 +51,17 @@
  *         minimum: 1
  *         maximum: 50
  *         default: 10
+ *     orden:
+ *       name: orden
+ *       in: query
+ *       description: Orden de alta de los resultados. recientes (por defecto) devuelve primero lo
+ *         último que se dio de alta; antiguos, lo primero.
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - recientes
+ *         - antiguos
+ *         default: recientes
  *     perfilId:
  *       name: perfilId
  *       in: path
@@ -40,6 +70,12 @@
  *         $ref: '#/components/schemas/id'
  *     logroId:
  *       name: logroId
+ *       in: path
+ *       required: true
+ *       schema:
+ *         $ref: '#/components/schemas/id'
+ *     postulacionId:
+ *       name: postulacionId
  *       in: path
  *       required: true
  *       schema:
@@ -53,6 +89,13 @@
  *   responses:
  *     ErrorValidacion:
  *       description: Datos inválidos, campos desconocidos o ids mal formados
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     ProyectoModificado:
+ *       description: Otro pedido guardó el proyecto mientras se procesaba este (por ejemplo, lo
+ *         finalizó). No se pisa ese cambio; hay que volver a cargar el proyecto y reintentar
  *       content:
  *         application/json:
  *           schema:
@@ -81,6 +124,31 @@
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/error_respuesta'
+ *     ServicioNoDisponible:
+ *       description: El snapshot de Geo todavía no está cargado (la API lo reintenta sola)
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     NoAutenticado:
+ *       description: No mandó el token (cookie "token"), o el token es inválido o venció
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     SinPermiso:
+ *       description: Hay sesión, pero el usuario no es el dueño del recurso o su rol no alcanza
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *   headers:
+ *     CookieConToken:
+ *       description: 'Cookie httpOnly "token" con el JWT firmado (vence en 1 hora). El navegador la manda
+ *         sola en cada request y JavaScript no la puede leer'
+ *       schema:
+ *         type: string
+ *         example: token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax
  */
 
 /**
@@ -121,6 +189,45 @@
  *           type: string
  *           description: fail para los 4xx y error para los 5xx
  *           enum: [fail, error]
+ *         codigo:
+ *           type: string
+ *           description: >
+ *             Identificador estable del error. Es lo que el cliente tiene que usar para decidir
+ *             qué hacer: el texto de message puede cambiar, el código no.
+ *           enum:
+ *             - DATOS_INVALIDOS
+ *             - JSON_INVALIDO
+ *             - PEDIDO_INVALIDO
+ *             - NO_AUTENTICADO
+ *             - CREDENCIALES_INVALIDAS
+ *             - SIN_PERMISO
+ *             - NO_ENCONTRADO
+ *             - METODO_NO_PERMITIDO
+ *             - PROYECTO_FINALIZADO
+ *             - BUSQUEDA_CERRADA
+ *             - CUPO_COMPLETO
+ *             - CUPO_MENOR_QUE_ACEPTADAS
+ *             - PERFIL_CON_COLABORACIONES
+ *             - EMAIL_EN_USO
+ *             - HABILIDAD_DUPLICADA
+ *             - ESTADO_COLABORACION_INVALIDO
+ *             - COLABORACION_MODIFICADA
+ *             - PROYECTO_MODIFICADO
+ *             - POSTULACION_EN_CURSO
+ *             - POSTULACION_RECHAZADA
+ *             - POSTULACION_DADA_DE_BAJA
+ *             - HABILIDAD_INCOMPATIBLE
+ *             - REFERENCIA_INEXISTENTE
+ *             - FECHA_DE_CIERRE_VENCIDA
+ *             - MENSAJERIA_NO_ACEPTADA
+ *             - MEDIO_PREFERIDO_NO_REGISTRADO
+ *             - SIN_MEDIOS_DE_CONTACTO
+ *             - SIN_IDENTIFICACION
+ *             - CONSENTIMIENTO_INCONSISTENTE
+ *             - SERVICIO_EXTERNO
+ *             - SNAPSHOT_NO_DISPONIBLE
+ *             - ERROR_INTERNO
+ *           example: CUPO_COMPLETO
  *         message:
  *           type: string
  *           example: "Error en el campo 'nombre': Es obligatorio"
@@ -155,6 +262,26 @@
  *           description: >
  *             Id de localidad de la API de Geo Information. Es opcional: sin ella el colectivo
  *             es de alcance nacional. Si la localidad no existe responde 400.
+ *           example: '1401401002'
+ *         tipoColectivo:
+ *           type: string
+ *           enum: [FUNDACION, ASOCIACION_BARRIAL, ONG, ASAMBLEA]
+ *           example: ASOCIACION_BARRIAL
+ *     colectivos_actualizar_body:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         nombre:
+ *           type: string
+ *           example: Comedor Alegre
+ *         descripcion:
+ *           type: string
+ *           example: Comedor infantil y merendero del barrio de Liniers
+ *         localidadId:
+ *           type: string
+ *           nullable: true
+ *           pattern: '^\d+$'
+ *           description: Id de localidad de Geo. Con null se borra la ubicación (alcance nacional).
  *           example: '1401401002'
  *         tipoColectivo:
  *           type: string
@@ -280,6 +407,11 @@
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           description: Límite de colaboraciones del perfil. Si se omite, no hay límite
+ *           example: 2
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -323,6 +455,12 @@
  *           description: Con una lista vacía se quitan todas las opcionales
  *           items:
  *             $ref: '#/components/schemas/id'
+ *         cupo:
+ *           type: integer
+ *           minimum: 1
+ *           nullable: true
+ *           description: Con null se quita el límite
+ *           example: 3
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -341,7 +479,7 @@
  *           format: date-time
  *     proyectos_body:
  *       type: object
- *       required: [titulo, descripcion, perfiles, colectivoId]
+ *       required: [titulo, descripcion, perfiles]
  *       properties:
  *         titulo:
  *           type: string
@@ -360,37 +498,89 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
- *         colectivoId:
- *           $ref: '#/components/schemas/id'
- *     proyectos_estado_body:
+ *         busquedaAbierta:
+ *           type: boolean
+ *           default: true
+ *           description: Si el proyecto recibe postulaciones. Si se omite, la búsqueda nace abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
+ *     proyectos_actualizar_body:
  *       type: object
- *       required: [estado]
+ *       minProperties: 1
  *       properties:
+ *         titulo:
+ *           type: string
+ *           example: Sitio web del comedor
+ *         descripcion:
+ *           type: string
+ *           example: Necesitamos una web para difundir la causa
+ *         enlaceSistema:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
+ *         enlaceCodigoFuente:
+ *           type: string
+ *           format: uri
+ *           nullable: true
+ *           description: Con null se borra
  *         estado:
  *           type: string
- *           description: Es la única transición admitida
+ *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
- *     colaboraciones_body:
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Abre o cierra la convocatoria
+ *           example: false
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha de cierre de la convocatoria; con null queda sin fecha
+ *           example: '2026-12-31T23:59:59Z'
+ *     postulaciones_body:
  *       type: object
- *       required: [proyectoId, perfilId, colaboradoraId]
+ *       required: [perfilId]
  *       properties:
- *         proyectoId:
- *           $ref: '#/components/schemas/id'
  *         perfilId:
- *           $ref: '#/components/schemas/id'
- *         colaboradoraId:
  *           $ref: '#/components/schemas/id'
  *         anonima:
  *           type: boolean
  *           default: false
  *           description: Si es true la contribución figura en la plataforma sin indicar quién la hizo
+ *     postulaciones_cambio_colectivo_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [ACEPTADA, RECHAZADA, FINALIZADA]
+ *           description: ACEPTADA y RECHAZADA resuelven una postulación pendiente. FINALIZADA da de
+ *             baja a una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
+ *     postulaciones_cambio_colaboradora_body:
+ *       type: object
+ *       required: [estado]
+ *       properties:
+ *         estado:
+ *           type: string
+ *           enum: [CANCELADA, FINALIZADA]
+ *           description: CANCELADA retira una postulación pendiente. FINALIZADA es la desanotación
+ *             de una aceptada.
+ *         motivo:
+ *           type: string
+ *           description: Solo con FINALIZADA, opcional
  *     mensajes_body:
  *       type: object
  *       required: [proyectoId, contenido]
  *       properties:
  *         proyectoId:
  *           type: string
- *           description: Proyecto desde el cual se envía; su colectivo es el remitente
+ *           description: Proyecto desde el cual se envía; tiene que ser de un colectivo del usuario logueado
  *           example: 6ac69263-c572-4246-a614-386fa9000000
  *         perfilId:
  *           type: string
@@ -408,10 +598,80 @@
  *           type: boolean
  *           enum: [true]
  *           example: true
- *     colaboradoras_preferencias_body:
+ *     auth_registro_body:
+ *       type: object
+ *       required: [tipo, email, password]
+ *       description: 'Con tipo COLABORADORA se envía "colaboradora"; con tipo COLECTIVO, "colectivo"'
+ *       properties:
+ *         tipo:
+ *           type: string
+ *           enum: [COLABORADORA, COLECTIVO]
+ *           example: COLABORADORA
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: ana@mail.com
+ *         password:
+ *           type: string
+ *           minLength: 8
+ *           maxLength: 128
+ *           example: unaClaveSegura
+ *         colaboradora:
+ *           $ref: '#/components/schemas/colaboradoras_body'
+ *         colectivo:
+ *           $ref: '#/components/schemas/colectivos_body'
+ *     auth_login_body:
+ *       type: object
+ *       required: [email, password]
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: ana@mail.com
+ *         password:
+ *           type: string
+ *           example: unaClaveSegura
+ *     colaboradoras_actualizar_body:
  *       type: object
  *       minProperties: 1
+ *       description: >
+ *         Solo se cambian los campos enviados. Los textos con null se borran y las listas se
+ *         reemplazan enteras ([] las vacía). Las reglas del alta se validan sobre el resultado.
  *       properties:
+ *         nickname:
+ *           type: string
+ *           nullable: true
+ *           example: superDev123
+ *         nombre:
+ *           type: string
+ *           nullable: true
+ *           example: Ana
+ *         apellido:
+ *           type: string
+ *           nullable: true
+ *           example: Pérez
+ *         cuentaGithub:
+ *           type: string
+ *           nullable: true
+ *         cuentaGitlab:
+ *           type: string
+ *           nullable: true
+ *         presentacion:
+ *           type: string
+ *           nullable: true
+ *           example: Desarrolladora backend con ganas de ayudar
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_medio_de_contacto'
+ *         pronombres:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/colaboradoras_pronombres'
+ *         habilidadIds:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/id'
  *         aceptaMensajesInternos:
  *           type: boolean
  *           example: true
@@ -443,6 +703,36 @@
  *           example: desarrollo_web_react
  *         descripcion:
  *           type: string
+ *     provincias_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: '14'
+ *         nombre:
+ *           type: string
+ *           example: Córdoba
+ *     localidades_respuesta:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: El localidadId que se manda al registrar un colectivo
+ *           example: '1401401002'
+ *         nombre:
+ *           type: string
+ *           example: La Floresta
+ *         municipio:
+ *           type: object
+ *           nullable: true
+ *           description: null si la localidad no pertenece a ningún municipio
+ *           properties:
+ *             id:
+ *               type: string
+ *               example: '140077'
+ *             nombre:
+ *               type: string
+ *               example: Córdoba
  *     colectivos_respuesta:
  *       type: object
  *       properties:
@@ -498,6 +788,10 @@
  *           items:
  *             type: string
  *             enum: [GRATUITA, CON_INCENTIVO, CONTRATACION_EVENTUAL]
+ *         cupo:
+ *           type: integer
+ *           nullable: true
+ *           description: Límite de colaboraciones del perfil, null si no tiene
  *         habilidadesRequeridas:
  *           type: array
  *           items:
@@ -532,12 +826,62 @@
  *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *         colectivoId:
  *           $ref: '#/components/schemas/id'
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo dueño, para no tener que pedirlo aparte
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/id'
+ *             nombre:
+ *               type: string
+ *             ubicacion:
+ *               type: object
+ *               nullable: true
+ *               description: null si el colectivo es de alcance nacional. Si el servicio de Geo no
+ *                 está disponible, los nombres vienen en null y los ids se mantienen
+ *               properties:
+ *                 provincia:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 municipio:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 localidad:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
  *         enlaceSistema:
  *           type: string
  *           nullable: true
  *         enlaceCodigoFuente:
  *           type: string
  *           nullable: true
+ *         busquedaAbierta:
+ *           type: boolean
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha límite de la búsqueda, null si no tiene
+ *         aceptaPostulaciones:
+ *           type: boolean
+ *           description: true si el proyecto está activo, con la búsqueda abierta y dentro de la fecha
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto
@@ -551,14 +895,22 @@
  *             $ref: '#/components/schemas/logros_respuesta'
  *         colaboraciones:
  *           type: array
+ *           description: Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA) del
+ *             proyecto. Las anónimas figuran, pero sin decir quién las hizo. Las postulaciones
+ *             pendientes, rechazadas o canceladas no son públicas.
  *           items:
  *             type: object
  *             properties:
  *               id:
  *                 $ref: '#/components/schemas/id'
+ *               estado:
+ *                 type: string
+ *                 enum: [ACEPTADA, FINALIZADA]
  *               perfilId:
  *                 type: string
  *                 nullable: true
+ *               anonima:
+ *                 type: boolean
  *               colaboradora:
  *                 type: object
  *                 nullable: true
@@ -571,6 +923,11 @@
  *               fechaInicio:
  *                 type: string
  *                 format: date-time
+ *                 nullable: true
+ *               fechaFin:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
  *     colaboradoras_respuesta:
  *       type: object
  *       description: >
@@ -620,11 +977,17 @@
  *             $ref: '#/components/schemas/habilidades_respuesta'
  *         colaboraciones:
  *           type: array
+ *           description: Su historial público, los proyectos en los que participa (ACEPTADA) o participó
+ *             (FINALIZADA). Las colaboraciones anónimas no figuran acá, porque dirían quién las hizo; la
+ *             colaboradora las ve en GET /colaboradoras/{id}/postulaciones.
  *           items:
  *             type: object
  *             properties:
  *               id:
  *                 $ref: '#/components/schemas/id'
+ *               estado:
+ *                 type: string
+ *                 enum: [ACEPTADA, FINALIZADA]
  *               proyectoId:
  *                 $ref: '#/components/schemas/id'
  *               proyectoTitulo:
@@ -632,19 +995,68 @@
  *               perfilDescripcion:
  *                 type: string
  *                 nullable: true
- *               anonima:
- *                 type: boolean
  *               fechaInicio:
  *                 type: string
  *                 format: date-time
+ *                 nullable: true
+ *               fechaFin:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
+ *     contacto_respuesta:
+ *       type: object
+ *       description: Los datos de contacto completos, con el valor de cada medio. Solo para quien tiene
+ *         acceso (ver GET /colaboradoras/{id}/contacto).
+ *       properties:
+ *         colaboradoraId:
+ *           $ref: '#/components/schemas/id'
+ *         nombreVisible:
+ *           type: string
+ *         medioPreferido:
+ *           type: string
+ *           enum: [EMAIL, WHATSAPP, SMS]
+ *           nullable: true
+ *         mediosDeContacto:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               tipo:
+ *                 type: string
+ *                 enum: [EMAIL, WHATSAPP, SMS]
+ *               valor:
+ *                 type: string
+ *                 example: ana@mail.com
  *     colaboraciones_respuesta:
  *       type: object
  *       properties:
  *         id:
  *           $ref: '#/components/schemas/id'
+ *         estado:
+ *           type: string
+ *           enum: [PENDIENTE, ACEPTADA, RECHAZADA, FINALIZADA, CANCELADA]
+ *         fechaPostulacion:
+ *           type: string
+ *           format: date-time
  *         fechaInicio:
  *           type: string
  *           format: date-time
+ *           nullable: true
+ *           description: Cuándo fue aceptada, null mientras no lo esté
+ *         fechaFin:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Cuándo se rechazó, canceló o dio de baja, null si sigue en pie
+ *         motivoBaja:
+ *           type: string
+ *           nullable: true
+ *         bajaPor:
+ *           type: string
+ *           nullable: true
+ *           enum: [COLECTIVO, COLABORADORA, CIERRE_DEL_PROYECTO]
+ *           description: Quién cerró la colaboración. CIERRE_DEL_PROYECTO cuando se finalizó el
+ *             proyecto, que deja FINALIZADAS las aceptadas y CANCELADAS las pendientes
  *         anonima:
  *           type: boolean
  *         proyecto:
@@ -680,6 +1092,59 @@
  *               $ref: '#/components/schemas/id'
  *             nombreVisible:
  *               type: string
+ *     postulaciones_colectivo_respuesta:
+ *       description: Vista del colectivo dueño del proyecto. Evalúa la postulación a ciegas, con las
+ *         habilidades y la presentación de la persona (postulante), y recién al aceptarla ve quién
+ *         es (colaboradora). Ya aceptada la ve aunque la postulación sea anónima, porque anonima solo
+ *         oculta la identidad en lo público.
+ *       allOf:
+ *       - $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       - type: object
+ *         properties:
+ *           colaboradora:
+ *             type: object
+ *             nullable: true
+ *             description: null mientras la postulación no fue aceptada (PENDIENTE, RECHAZADA o
+ *               CANCELADA); con valor si es ACEPTADA o FINALIZADA
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/id'
+ *               nombreVisible:
+ *                 type: string
+ *           postulante:
+ *             type: object
+ *             description: Lo que el colectivo ve para evaluar, sin datos que identifiquen
+ *             properties:
+ *               habilidades:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/habilidades_respuesta'
+ *               presentacion:
+ *                 type: string
+ *                 nullable: true
+ *     usuarios_respuesta:
+ *       type: object
+ *       description: Nunca incluye la contraseña. Solo uno de colectivoId y colaboradoraId tiene valor (ninguno si es ADMIN)
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         email:
+ *           type: string
+ *           example: ana@mail.com
+ *         rol:
+ *           type: string
+ *           enum: [COLECTIVO, COLABORADORA, ADMIN]
+ *           example: COLABORADORA
+ *         colectivoId:
+ *           type: string
+ *           nullable: true
+ *           example: null
+ *         colaboradoraId:
+ *           type: string
+ *           nullable: true
+ *           example: 6ac69263c572246614386fa9
  *     mensajes_intento_de_envio:
  *       type: object
  *       description: Un intento de replicar el mensaje por un medio externo. Nunca incluye el valor del contacto
@@ -711,6 +1176,38 @@
  *           type: string
  *           nullable: true
  *           example: 6ac69263-c572-4246-a614-386fb1000000
+ *         enviadoPorId:
+ *           type: string
+ *           nullable: true
+ *           description: Usuario del colectivo que envió el mensaje (null en mensajes anteriores al login)
+ *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo que envió el mensaje
+ *           properties:
+ *             id:
+ *               type: string
+ *             nombre:
+ *               type: string
+ *         proyecto:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del proyecto desde el que se envió (null si ya no existe)
+ *           properties:
+ *             id:
+ *               type: string
+ *             titulo:
+ *               type: string
+ *         perfil:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del perfil al que apunta el mensaje (null si no apunta a ninguno)
+ *           properties:
+ *             id:
+ *               type: string
+ *             descripcion:
+ *               type: string
  *         contenido:
  *           type: string
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?

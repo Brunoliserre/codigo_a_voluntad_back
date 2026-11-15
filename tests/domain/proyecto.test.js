@@ -63,11 +63,13 @@ describe('Proyecto', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const proyecto = new Proyecto(datosProyecto());
 
-      expect(proyecto.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(proyecto.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((new Proyecto(datosProyecto())).id).not.toBe((new Proyecto(datosProyecto())).id);
+      expect(new Proyecto(datosProyecto()).id).not.toBe(new Proyecto(datosProyecto()).id);
     });
   });
 
@@ -188,5 +190,172 @@ describe('Proyecto', () => {
 
       expect(proyecto.porcentajeActual()).toBe(65);
     });
+  });
+
+  describe('convocatoria', () => {
+    const hoy = new Date('2026-11-10T12:00:00Z');
+
+    test('nace con la búsqueda abierta y sin fecha de cierre', () => {
+      const proyecto = new Proyecto(datosProyecto());
+
+      expect(proyecto.busquedaAbierta).toBe(true);
+      expect(proyecto.busquedaHasta).toBeNull();
+    });
+
+    test('acepta postulaciones si está activo, con la búsqueda abierta y sin fecha de cierre', () => {
+      expect(new Proyecto(datosProyecto()).aceptaPostulaciones(hoy)).toBe(true);
+    });
+
+    test('no acepta postulaciones con la búsqueda cerrada', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaAbierta: false }));
+
+      expect(proyecto.aceptaPostulaciones(hoy)).toBe(false);
+    });
+
+    test('acepta postulaciones hasta la fecha de cierre inclusive', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaHasta: hoy }));
+
+      expect(proyecto.aceptaPostulaciones(hoy)).toBe(true);
+      expect(proyecto.aceptaPostulaciones(new Date('2026-11-10T11:00:00Z'))).toBe(true);
+    });
+
+    test('no acepta postulaciones después de la fecha de cierre', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaHasta: hoy }));
+
+      expect(proyecto.aceptaPostulaciones(new Date('2026-11-10T12:00:01Z'))).toBe(false);
+    });
+
+    test.each([Estado.FINALIZADO, Estado.PAUSADO, Estado.CANCELADO])(
+      'no acepta postulaciones si el proyecto está %s, aunque la búsqueda esté abierta',
+      (estado) => {
+        const proyecto = new Proyecto(datosProyecto({ estado }));
+
+        expect(proyecto.aceptaPostulaciones(hoy)).toBe(false);
+      }
+    );
+
+    test('cerrar la búsqueda conserva la fecha de cierre', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaHasta: hoy }));
+
+      proyecto.cerrarBusqueda();
+
+      expect(proyecto.busquedaAbierta).toBe(false);
+      expect(proyecto.busquedaHasta).toEqual(hoy);
+    });
+
+    test('abrir la búsqueda sin fecha quita la fecha de cierre anterior', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaAbierta: false, busquedaHasta: hoy }));
+
+      proyecto.abrirBusqueda();
+
+      expect(proyecto.busquedaAbierta).toBe(true);
+      expect(proyecto.busquedaHasta).toBeNull();
+    });
+
+    test('abrir la búsqueda con fecha la fija como nuevo cierre', () => {
+      const proyecto = new Proyecto(datosProyecto({ busquedaAbierta: false }));
+
+      proyecto.abrirBusqueda(hoy);
+
+      expect(proyecto.busquedaAbierta).toBe(true);
+      expect(proyecto.busquedaHasta).toEqual(hoy);
+    });
+  });
+});
+
+describe('cambiarDatos', () => {
+  test('cambia solo los campos presentes y null borra un enlace', () => {
+    const proyecto = new Proyecto(
+      datosProyecto({ enlaceSistema: 'https://a.org', enlaceCodigoFuente: 'https://git.org' })
+    );
+
+    proyecto.cambiarDatos({ titulo: 'Huerta', enlaceCodigoFuente: null });
+
+    expect(proyecto.titulo).toBe('Huerta');
+    expect(proyecto.enlaceCodigoFuente).toBeNull();
+    expect(proyecto.enlaceSistema).toBe('https://a.org');
+    expect(proyecto.descripcion).toBe('Necesitamos una web para difundir la causa');
+  });
+
+  test('ignora los campos que no son datos editables', () => {
+    const proyecto = new Proyecto(datosProyecto());
+
+    proyecto.cambiarDatos({
+      estado: Estado.FINALIZADO,
+      colectivoId: 'otro',
+      busquedaAbierta: false,
+    });
+
+    expect(proyecto.estado).toBe(Estado.ACTIVO);
+    expect(proyecto.colectivoId).toBeNull();
+    expect(proyecto.busquedaAbierta).toBe(true);
+  });
+});
+
+describe('cambiarBusqueda', () => {
+  const HASTA = new Date('2026-12-31T23:59:59Z');
+  const OTRA = new Date('2027-06-30T23:59:59Z');
+  const conBusqueda = (abierta) =>
+    new Proyecto(datosProyecto({ busquedaAbierta: abierta, busquedaHasta: HASTA }));
+
+  test('cerrar conserva la fecha', () => {
+    const proyecto = conBusqueda(true);
+
+    proyecto.cambiarBusqueda({ abierta: false });
+
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.busquedaHasta).toEqual(HASTA);
+  });
+
+  test('reabrir sin fecha conserva la guardada', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ abierta: true });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toEqual(HASTA);
+  });
+
+  test('reabrir con hasta en null la deja sin fecha', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ abierta: true, hasta: null });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toBeNull();
+  });
+
+  test('cambiar solo la fecha no abre una convocatoria cerrada', () => {
+    const proyecto = conBusqueda(false);
+
+    proyecto.cambiarBusqueda({ hasta: OTRA });
+
+    expect(proyecto.busquedaAbierta).toBe(false);
+    expect(proyecto.busquedaHasta).toEqual(OTRA);
+  });
+
+  test('cambiar solo la fecha de una abierta la deja abierta', () => {
+    const proyecto = conBusqueda(true);
+
+    proyecto.cambiarBusqueda({ hasta: OTRA });
+
+    expect(proyecto.busquedaAbierta).toBe(true);
+    expect(proyecto.busquedaHasta).toEqual(OTRA);
+  });
+});
+
+describe('busquedaVencida', () => {
+  const HOY = new Date('2026-11-10T12:00:00Z');
+  const proyectoCon = (busquedaAbierta, busquedaHasta) =>
+    new Proyecto(datosProyecto({ busquedaAbierta, busquedaHasta }));
+
+  test.each([
+    ['abierta con la fecha pasada', true, new Date('2026-11-09T00:00:00Z'), true],
+    ['abierta con la fecha justo hoy', true, HOY, false],
+    ['abierta con la fecha por venir', true, new Date('2026-12-31T00:00:00Z'), false],
+    ['abierta sin fecha', true, null, false],
+    ['cerrada con la fecha pasada', false, new Date('2026-11-09T00:00:00Z'), false],
+  ])('%s: %s', (_caso, abierta, hasta, esperado) => {
+    expect(proyectoCon(abierta, hasta).busquedaVencida(HOY)).toBe(esperado);
   });
 });

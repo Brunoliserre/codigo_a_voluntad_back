@@ -18,6 +18,7 @@ const perfilSchema = new mongoose.Schema(
     modalidades: { type: [String], default: [] },
     habilidadesRequeridasIds: { type: [String], default: [] },
     habilidadesOpcionalesIds: { type: [String], default: [] },
+    cupo: { type: Number, default: null },
   },
   { _id: false }
 );
@@ -53,8 +54,11 @@ const proyectoSchema = new mongoose.Schema({
   colectivoId: { type: String, required: true },
   enlaceSistema: { type: String, default: null },
   enlaceCodigoFuente: { type: String, default: null },
+  busquedaAbierta: { type: Boolean, default: true },
+  busquedaHasta: { type: Date, default: null },
   perfiles: { type: [perfilSchema], default: [] },
   logros: { type: [logroSchema], default: [] },
+  version: { type: Number, default: 0 },
 });
 
 export const ProyectoModel = mongoose.model('Proyecto', proyectoSchema, 'proyectos');

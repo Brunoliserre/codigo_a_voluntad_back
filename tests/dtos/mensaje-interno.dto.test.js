@@ -1,6 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 import * as mensajeDTO from '../../src/dtos/mensaje-interno.dto.js';
 import { MensajeInterno } from '../../src/domain/mensajeria/mensaje-interno.js';
+import { Proyecto } from '../../src/domain/proyecto/proyecto.js';
+import { Perfil } from '../../src/domain/perfil/perfil.js';
 import { IntentoDeEnvio } from '../../src/domain/mensajeria/intento-de-envio.js';
 import { EstadoDeEnvio } from '../../src/domain/mensajeria/estado-de-envio.js';
 import { EstadoEntregaExterna } from '../../src/domain/mensajeria/estado-entrega-externa.js';
@@ -24,16 +26,61 @@ const intento = (tipoMedio, estado, fecha = new Date('2026-05-01T10:00:01.000Z')
 
 describe('desde', () => {
   test('devuelve los campos del mensaje con la fecha en formato ISO', () => {
-    expect(mensajeDTO.desde(crearMensaje({ perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000' }))).toEqual({
+    expect(
+      mensajeDTO.desde(crearMensaje({ perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000' }))
+    ).toEqual({
       id: '6ac8368e-b9e0-4b81-a2ef-cc0001000000',
       colectivoId: '507f1f77-bcf8-46cd-a799-439011000000',
       proyectoId: '507f191e-810c-4197-a29d-e860ea000000',
       perfilId: '65f0a1b2-c3d4-4e5f-a607-182931000000',
+      enviadoPorId: null,
+      colectivo: null,
+      proyecto: null,
+      perfil: null,
       contenido: 'Hola, ¿te sumás?',
       fecha: '2026-05-01T10:00:00.000Z',
       leido: false,
       envioExterno: { estado: EstadoEntregaExterna.NO_APLICA, intentos: [] },
     });
+  });
+
+  test('embebe un resumen del colectivo, el proyecto y el perfil sin perder los ids planos', () => {
+    const PERFIL_ID = '65f0a1b2-c3d4-4e5f-a607-182931000000';
+    const mensaje = crearMensaje({ perfilId: PERFIL_ID });
+    mensaje.cargarContexto({
+      colectivo: { id: mensaje.colectivoId, nombre: 'Manos a la obra', descripcion: 'x' },
+      proyecto: new Proyecto({
+        id: mensaje.proyectoId,
+        titulo: 'Sistema de turnos',
+        descripcion: 'Para el centro de salud',
+        perfiles: [
+          new Perfil({
+            id: PERFIL_ID,
+            descripcion: 'Frontend',
+            habilidadesRequeridas: [],
+            habilidadesOpcionales: [],
+          }),
+        ],
+      }),
+    });
+
+    const dto = mensajeDTO.desde(mensaje);
+
+    expect(dto.colectivo).toEqual({ id: mensaje.colectivoId, nombre: 'Manos a la obra' });
+    expect(dto.proyecto).toEqual({ id: mensaje.proyectoId, titulo: 'Sistema de turnos' });
+    expect(dto.perfil).toEqual({ id: PERFIL_ID, descripcion: 'Frontend' });
+    expect(dto.colectivoId).toBe(mensaje.colectivoId);
+    expect(dto.proyectoId).toBe(mensaje.proyectoId);
+  });
+
+  test('un perfil que ya no está en el proyecto sale como null', () => {
+    const mensaje = crearMensaje({ perfilId: '65f0a1b2-c3d4-4e5f-a607-182932000000' });
+    mensaje.cargarContexto({
+      colectivo: null,
+      proyecto: new Proyecto({ id: mensaje.proyectoId, titulo: 'T', descripcion: 'D' }),
+    });
+
+    expect(mensajeDTO.desde(mensaje).perfil).toBeNull();
   });
 
   test('no expone el id de la colaboradora: es siempre el de la URL', () => {

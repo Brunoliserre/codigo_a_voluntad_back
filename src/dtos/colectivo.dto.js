@@ -1,4 +1,4 @@
-const ubicacionADTO = (ubicacion) => ({
+export const ubicacionADTO = (ubicacion) => ({
   provincia: { id: ubicacion.provinciaId, nombre: ubicacion.provinciaNombre },
   municipio: ubicacion.municipioId
     ? { id: ubicacion.municipioId, nombre: ubicacion.municipioNombre }

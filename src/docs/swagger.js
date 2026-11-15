@@ -8,17 +8,19 @@ const options = {
       description:
         'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
         'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
-        'Los listados de colaboradoras y proyectos se paginan con pagina y limite; el resto devuelve la colección completa.',
+        'Los listados de colectivos, colaboradoras, proyectos, mensajes y postulaciones se paginan con pagina y limite, y se ordenan con orden (recientes por defecto); ' +
+        'los demás devuelven la colección completa.',
       version: '2.0.0',
     },
     servers: [
-  {
-    url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com',
-    description: 'Producción (Render)',
-  },
-  { url: 'http://localhost:3000', description: 'Entorno local' },
-],
+      {
+        url: 'https://ddsw-martes-2c2026-backend-group-7.onrender.com/api',
+        description: 'Producción (Render)',
+      },
+      { url: 'http://localhost:3000/api', description: 'Entorno local' },
+    ],
     tags: [
+      { name: 'Auth', description: 'Registro, login y sesión (cookie httpOnly)' },
       { name: 'Colectivos', description: 'Organizaciones que llevan adelante una causa' },
       { name: 'Proyectos', description: 'Proyectos cargados por los colectivos' },
       {
@@ -33,8 +35,16 @@ const options = {
       { name: 'Logros', description: 'Hitos de avance cargados en un proyecto' },
       { name: 'Colaboraciones', description: 'Anotación de personas colaboradoras a proyectos' },
       {
+        name: 'Postulaciones',
+        description: 'Postularse a un perfil, aceptar o rechazar, cancelar y desanotarse',
+      },
+      {
         name: 'Mensajes',
         description: 'Mensajes internos de los colectivos a colaboradoras que aceptaron recibirlos',
+      },
+      {
+        name: 'Ubicaciones',
+        description: 'Provincias y localidades del snapshot de Geo, para elegir la ubicación',
       },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],

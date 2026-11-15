@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idRequerido, textoRequerido } from './comunes.schema.js';
+import { idRequerido, ordenQuery, paginacionQuery, textoRequerido } from './comunes.schema.js';
 
 export const LARGO_MAXIMO_MENSAJE = 1000;
 
@@ -7,7 +7,7 @@ export const mensajesParamsSchema = z.object({ id: idRequerido() });
 
 export const mensajeParamsSchema = z.object({ id: idRequerido(), mensajeId: idRequerido() });
 
-// El remitente no se envía: sale del colectivo dueño del proyecto
+// El remitente no se envía: es el usuario del token, que tiene que ser del colectivo dueño del proyecto
 export const enviarMensajeSchema = z.strictObject({
   proyectoId: idRequerido(),
   perfilId: idRequerido().optional(),
@@ -23,6 +23,8 @@ export const listarMensajesQuerySchema = z.strictObject({
     .enum(['true', 'false'], { error: 'Debe ser true o false' })
     .transform((valor) => valor === 'true')
     .optional(),
+  ...paginacionQuery,
+  ...ordenQuery,
 });
 
 // Solo existe la transición a leído: no hay "marcar como no leído"

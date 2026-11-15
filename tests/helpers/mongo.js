@@ -6,6 +6,8 @@ let mongod = null;
 export const iniciarMongo = async () => {
   mongod = await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
+  // Los índices únicos se crean en segundo plano: se espera a que existan antes de probar
+  await Promise.all(Object.values(mongoose.models).map((modelo) => modelo.init()));
 };
 
 export const limpiarColecciones = async () => {

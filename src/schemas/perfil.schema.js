@@ -25,6 +25,14 @@ const compromisoSchema = z.strictObject(
 const modalidadesSchema = () =>
   z.array(enumDe(Modalidad), 'Debe ser una lista').min(1, 'Debe indicar al menos una');
 
+const cupoSchema = () =>
+  z
+    .number({
+      error: (issue) => (issue.input === undefined ? 'Es obligatorio' : 'Debe ser un número'),
+    })
+    .int('Debe ser un número entero')
+    .min(1, 'Debe ser 1 o más');
+
 const habilidadesRequeridasSchema = () => listaDeIds().min(1, 'Debe indicar al menos una');
 
 export const crearPerfilSchema = z.strictObject({
@@ -33,6 +41,8 @@ export const crearPerfilSchema = z.strictObject({
   modalidades: modalidadesSchema(),
   habilidadesRequeridasIds: habilidadesRequeridasSchema(),
   habilidadesOpcionalesIds: listaDeIds().default([]),
+  // Sin cupo no hay límite de colaboraciones para el perfil
+  cupo: cupoSchema().optional(),
 });
 
 export const actualizarPerfilSchema = z
@@ -42,6 +52,8 @@ export const actualizarPerfilSchema = z
     modalidades: modalidadesSchema().optional(),
     habilidadesRequeridasIds: habilidadesRequeridasSchema().optional(),
     habilidadesOpcionalesIds: listaDeIds().optional(),
+    // null quita el límite
+    cupo: cupoSchema().nullable().optional(),
   })
   .refine((datos) => Object.keys(datos).length > 0, {
     message: 'Se debe indicar al menos un campo',

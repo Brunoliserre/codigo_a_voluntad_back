@@ -106,3 +106,15 @@ describe('cargarRespaldo', () => {
     jest.restoreAllMocks();
   });
 });
+
+describe('listarLocalidades', () => {
+  test('falla si el snapshot no está cargado', () => {
+    expect(() => snapshot.listarLocalidades()).toThrow(SnapshotNoDisponibleError);
+  });
+
+  test('devuelve todas las localidades del snapshot', async () => {
+    await snapshot.guardar(new Map([[LA_FLORESTA, laFloresta]]));
+
+    expect(snapshot.listarLocalidades()).toEqual([laFloresta]);
+  });
+});

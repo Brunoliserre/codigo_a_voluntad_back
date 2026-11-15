@@ -52,11 +52,13 @@ describe('MensajeInterno', () => {
     test('se genera un UUID al crearse, sin depender de la persistencia', () => {
       const mensaje = nuevoMensaje();
 
-      expect(mensaje.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(mensaje.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
     });
 
     test('cada instancia tiene un id distinto', () => {
-      expect((nuevoMensaje()).id).not.toBe((nuevoMensaje()).id);
+      expect(nuevoMensaje().id).not.toBe(nuevoMensaje().id);
     });
   });
 

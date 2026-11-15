@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import * as proyectoController from '../controllers/proyecto.controller.js';
+import * as colaboracionController from '../controllers/colaboracion.controller.js';
 import { metodoNoPermitido } from '../middlewares/metodo-no-permitido.js';
+import { esDuenoDelProyecto, requiereRol } from '../middlewares/autorizacion.js';
+import { Rol } from '../domain/usuario/rol.js';
 
 const router = Router();
 
@@ -10,12 +13,14 @@ const router = Router();
  *   get:
  *     tags:
  *     - Proyectos
- *     summary: Lista los proyectos, opcionalmente filtrados por habilidades y estado
+ *     summary: Lista los proyectos, opcionalmente filtrados por texto, habilidades, estado y convocatoria
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
- *       página de 10, ordenada por id), junto con el total de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el total
+ *       de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
  *       devuelven los que requieren al menos una en algún perfil. Un código inexistente no es error,
  *       no coincide con nada.
  *     parameters:
+ *     - $ref: '#/components/parameters/q'
  *     - name: habilidades
  *       in: query
  *       description: Lista JSON de códigos de habilidad
@@ -27,8 +32,24 @@ const router = Router();
  *       schema:
  *         type: string
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
+ *     - name: aceptaPostulaciones
+ *       in: query
+ *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
+ *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       schema:
+ *         type: string
+ *         enum: ['true', 'false']
+ *     - name: provincia
+ *       in: query
+ *       description: Id de la provincia (el de GET /provincias). Devuelve los proyectos de colectivos
+ *         de esa provincia y los de alcance nacional, que actúan en todas. Una provincia sin
+ *         colectivos propios devuelve solo los nacionales.
+ *       schema:
+ *         type: string
+ *       example: '14'
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de proyectos
@@ -51,7 +72,8 @@ const router = Router();
  *     tags:
  *     - Proyectos
  *     summary: Crea un nuevo proyecto con al menos un perfil
- *     description: Los ids de habilidades de los perfiles que no corresponden a ninguna habilidad se
+ *     description: Requiere sesión con rol COLECTIVO. El proyecto queda a nombre del colectivo
+ *       logueado. Los ids de habilidades de los perfiles que no corresponden a ninguna habilidad se
  *       ignoran.
  *     requestBody:
  *       required: true
@@ -75,9 +97,13 @@ const router = Router();
  *                   habilidadesRequeridasIds:
  *                   - 6ac69263-c572-4246-a614-386fd3000000
  *                   habilidadesOpcionalesIds: []
+ *                   cupo: 2
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
- *                 colectivoId: 6ac69263-c572-4246-a614-386fa8000000
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: "2026-12-31T23:59:59Z"
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Proyecto creado
@@ -87,6 +113,10 @@ const router = Router();
  *               $ref: '#/components/schemas/proyectos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       422:
  *         $ref: '#/components/responses/ReferenciaInexistente'
  *       405:
@@ -114,9 +144,19 @@ const router = Router();
  *   patch:
  *     tags:
  *     - Proyectos
- *     summary: Finaliza un proyecto
- *     description: Es la única actualización admitida. Una vez finalizado, no se pueden anotar nuevas
- *       personas colaboradoras.
+ *     summary: Actualiza los datos de un proyecto o lo finaliza
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados; los enlaces con null se borran. busquedaAbierta abre o cierra la convocatoria
+ *       y busquedaHasta cambia su fecha de cierre (null la deja sin fecha); cambiar solo la fecha no
+ *       abre una convocatoria cerrada. Si la convocatoria queda abierta con una fecha que ya pasó
+ *       responde 422. Con estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
+ *       pedido que una edición. Al finalizarlo, lo que seguía en pie se cierra con bajaPor
+ *       CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan FINALIZADAS, figuran como
+ *       participación y el colectivo pierde el acceso al contacto. Las pendientes quedan
+ *       CANCELADAS. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
+ *       colaboraciones. Volver a finalizarlo, con solo estado FINALIZADO en el body, responde 200 y
+ *       cierra lo que haya quedado en pie si un cierre anterior quedó a medias; con cualquier otro
+ *       cambio responde 409.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -124,25 +164,49 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/proyectos_estado_body'
+ *             $ref: '#/components/schemas/proyectos_actualizar_body'
  *           examples:
  *             ejemplo:
  *               summary: Ejemplo válido
  *               value:
  *                 estado: FINALIZADO
+ *             editar:
+ *               summary: Editar el título y borrar un enlace
+ *               value:
+ *                 titulo: Sitio web del comedor
+ *                 enlaceCodigoFuente: null
+ *             convocatoria:
+ *               summary: Reabrir la convocatoria hasta fin de año
+ *               value:
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: '2099-12-31T23:59:59Z'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
- *         description: Proyecto finalizado
+ *         description: Proyecto actualizado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/proyectos_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto ya estaba finalizado
+ *         description: El proyecto está finalizado y no se puede modificar, otro pedido lo guardó
+ *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban (el
+ *           proyecto ya quedó finalizado y volver a finalizarlo completa el cierre)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: La convocatoria quedaría abierta con una fecha de cierre que ya pasó
  *         content:
  *           application/json:
  *             schema:
@@ -175,6 +239,7 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Agrega un perfil a un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -196,6 +261,8 @@ const router = Router();
  *                 habilidadesRequeridasIds:
  *                 - 6ac69263-c572-4246-a614-386fd3000000
  *                 habilidadesOpcionalesIds: []
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Perfil agregado
@@ -205,10 +272,15 @@ const router = Router();
  *               $ref: '#/components/schemas/perfiles_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -244,7 +316,8 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Actualiza un perfil de un proyecto
- *     description: Solo se cambian los campos enviados, con las mismas reglas que al crear el perfil.
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados, con las mismas reglas que al crear el perfil.
  *       El compromiso, las modalidades y las listas de habilidades se reemplazan enteros. No se puede
  *       editar un perfil de un proyecto finalizado.
  *     parameters:
@@ -267,6 +340,8 @@ const router = Router();
  *             invalidoVacio:
  *               summary: Body sin campos (400)
  *               value: {}
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Perfil actualizado
@@ -281,6 +356,10 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el perfil dentro del proyecto
  *         content:
@@ -288,7 +367,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -299,16 +379,23 @@ const router = Router();
  *     tags:
  *     - Perfiles
  *     summary: Quita un perfil de un proyecto
- *     description: No se puede quitar un perfil que tenga colaboraciones. No valida que quede al menos
+ *     description: Requiere sesión del colectivo dueño del proyecto. No se puede quitar un perfil
+ *       que tenga colaboraciones. No valida que quede al menos
  *       un perfil.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/perfilId'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       204:
  *         description: Perfil quitado
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el perfil dentro del proyecto
  *         content:
@@ -316,7 +403,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El perfil tiene colaboraciones registradas
+ *         description: El perfil tiene colaboraciones registradas, u otro pedido guardó el proyecto
+ *           mientras se procesaba este
  *         content:
  *           application/json:
  *             schema:
@@ -349,7 +437,7 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Carga un logro en un proyecto
- *     description: No valida que el proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. No valida que el proyecto
  *       esté activo.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -365,6 +453,8 @@ const router = Router();
  *               value:
  *                 descripcion: Primer prototipo funcionando
  *                 porcentajeConcrecion: 30
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       201:
  *         description: Logro cargado
@@ -374,8 +464,14 @@ const router = Router();
  *               $ref: '#/components/schemas/logros_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /proyectos/{id}/logros/{logroId}:
@@ -407,7 +503,8 @@ const router = Router();
  *     tags:
  *     - Logros
  *     summary: Actualiza un logro de un proyecto
- *     description: Solo se cambian los campos enviados, con las mismas reglas que al cargar el logro.
+ *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
+ *       enviados, con las mismas reglas que al cargar el logro.
  *       Igual que la carga, no valida que el proyecto esté activo.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -427,6 +524,8 @@ const router = Router();
  *               summary: Porcentaje mayor a 100 (400)
  *               value:
  *                 porcentajeConcrecion: 120
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       200:
  *         description: Logro actualizado
@@ -440,28 +539,250 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el logro dentro del proyecto
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
  *     tags:
  *     - Logros
  *     summary: Quita un logro de un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/logroId'
+ *     security:
+ *     - cookieSesion: []
  *     responses:
  *       204:
  *         description: Logro quitado
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         description: No existe el proyecto, o el logro dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ */
+router
+  .route('/')
+  .get(proyectoController.listar)
+  .post(requiereRol(Rol.COLECTIVO), proyectoController.crear)
+  .all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(proyectoController.obtener)
+  .patch(esDuenoDelProyecto, proyectoController.actualizar)
+  .all(metodoNoPermitido);
+
+// Rutas de perfiles
+router
+  .route('/:id/perfiles')
+  .get(proyectoController.listarPerfiles)
+  .post(esDuenoDelProyecto, proyectoController.agregarPerfil)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/perfiles/:perfilId')
+  .get(proyectoController.obtenerPerfil)
+  .patch(esDuenoDelProyecto, proyectoController.actualizarPerfil)
+  .delete(esDuenoDelProyecto, proyectoController.eliminarPerfil)
+  .all(metodoNoPermitido);
+
+// Rutas de logros
+router
+  .route('/:id/logros')
+  .get(proyectoController.listarLogros)
+  .post(esDuenoDelProyecto, proyectoController.agregarLogro)
+  .all(metodoNoPermitido);
+router
+  .route('/:id/logros/:logroId')
+  .get(proyectoController.obtenerLogro)
+  .patch(esDuenoDelProyecto, proyectoController.actualizarLogro)
+  .delete(esDuenoDelProyecto, proyectoController.eliminarLogro)
+  .all(metodoNoPermitido);
+
+// Rutas de postulaciones
+/**
+ * @openapi
+ * /proyectos/{id}/postulaciones:
+ *   get:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Lista las postulaciones de un proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
+ *       estado. El colectivo las evalúa a ciegas, con las habilidades y la presentación de la
+ *       persona (postulante), y recién al aceptar ve quién es (colaboradora), aunque sea anónima.
+ *       Se pagina con pagina y limite (por defecto, la primera página de 10, de la más nueva a la
+ *       más vieja; con orden=antiguos, al revés).
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulaciones del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   post:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Se postula a un perfil del proyecto
+ *     description: Requiere sesión de una colaboradora, que es quien se postula. La postulación
+ *       nace PENDIENTE hasta que el colectivo la resuelva. No se puede postular si el proyecto
+ *       no recibe postulaciones (finalizado, pausado, cancelado, búsqueda cerrada o vencida), si
+ *       no cubre las habilidades requeridas del perfil, si ya tiene una postulación en curso para
+ *       ese perfil o si fue rechazada o dada de baja en el proyecto.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/postulaciones_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
+ *                 anonima: false
+ *             invalidoSinPerfil:
+ *               summary: Falta el perfil (400)
+ *               value: {}
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       201:
+ *         description: Postulación creada, en estado PENDIENTE
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         description: El proyecto no recibe postulaciones, o la colaboradora ya tiene una en
+ *           curso para el perfil, o fue rechazada o dada de baja del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: La colaboradora no cubre las habilidades requeridas del perfil, o el
+ *           perfil no pertenece al proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /proyectos/{id}/postulaciones/{postulacionId}:
+ *   patch:
+ *     tags:
+ *     - Postulaciones
+ *     summary: Cambia el estado de una postulación del proyecto
+ *     description: Requiere sesión del colectivo dueño del proyecto. ACEPTADA respeta el cupo del
+ *       perfil. FINALIZADA da de baja a la persona de todo el proyecto, libera el cupo, le quita el
+ *       acceso al contacto, cancela sus otras postulaciones pendientes y le impide volver a
+ *       postularse. Rechazar y dar de baja también son permanentes.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/postulacionId'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/postulaciones_cambio_colectivo_body'
+ *           examples:
+ *             aceptar:
+ *               summary: Aceptar una postulación pendiente
+ *               value:
+ *                 estado: ACEPTADA
+ *             rechazar:
+ *               summary: Rechazar una postulación pendiente
+ *               value:
+ *                 estado: RECHAZADA
+ *             baja:
+ *               summary: Dar de baja a una colaboradora aceptada
+ *               value:
+ *                 estado: FINALIZADA
+ *                 motivo: Dejó de responder los mensajes
+ *             invalidoCancelada:
+ *               summary: El colectivo no puede cancelar (400)
+ *               value:
+ *                 estado: CANCELADA
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Postulación actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         description: No existe el proyecto, o la postulación dentro del proyecto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         description: El perfil ya completó su cupo, la postulación no está en un estado que
+ *           admita el cambio, o el proyecto está finalizado
  *         content:
  *           application/json:
  *             schema:
@@ -470,40 +791,13 @@ const router = Router();
  *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router
-  .route('/')
-  .get(proyectoController.listar)
-  .post(proyectoController.crear)
+  .route('/:id/postulaciones')
+  .get(esDuenoDelProyecto, colaboracionController.listarDelProyecto)
+  .post(requiereRol(Rol.COLABORADORA), colaboracionController.postular)
   .all(metodoNoPermitido);
 router
-  .route('/:id')
-  .get(proyectoController.obtener)
-  .patch(proyectoController.actualizar)
-  .all(metodoNoPermitido);
-
-// Rutas de perfiles
-router
-  .route('/:id/perfiles')
-  .get(proyectoController.listarPerfiles)
-  .post(proyectoController.agregarPerfil)
-  .all(metodoNoPermitido);
-router
-  .route('/:id/perfiles/:perfilId')
-  .get(proyectoController.obtenerPerfil)
-  .patch(proyectoController.actualizarPerfil)
-  .delete(proyectoController.eliminarPerfil)
-  .all(metodoNoPermitido);
-
-// Rutas de logros
-router
-  .route('/:id/logros')
-  .get(proyectoController.listarLogros)
-  .post(proyectoController.agregarLogro)
-  .all(metodoNoPermitido);
-router
-  .route('/:id/logros/:logroId')
-  .get(proyectoController.obtenerLogro)
-  .patch(proyectoController.actualizarLogro)
-  .delete(proyectoController.eliminarLogro)
+  .route('/:id/postulaciones/:postulacionId')
+  .patch(esDuenoDelProyecto, colaboracionController.resolverDelProyecto)
   .all(metodoNoPermitido);
 
 export default router;

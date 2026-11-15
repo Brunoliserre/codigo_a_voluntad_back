@@ -1,5 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
-import { crearProyectoSchema } from '../../src/schemas/proyecto.schema.js';
+import {
+  actualizarProyectoSchema,
+  buscarProyectosQuerySchema,
+  crearProyectoSchema,
+} from '../../src/schemas/proyecto.schema.js';
 
 const ID_A = '507f1f77-bcf8-46cd-a799-439011000000';
 const ID_B = '507f191e-810c-4197-a29d-e860ea000000';
@@ -16,7 +20,6 @@ const datosPerfil = (extra = {}) => ({
 const datosProyecto = (extra = {}) => ({
   titulo: 'Sitio web institucional',
   descripcion: 'Necesitamos una web para difundir la causa',
-  colectivoId: ID_B,
   perfiles: [datosPerfil()],
   ...extra,
 });
@@ -29,7 +32,45 @@ const erroresDe = (datos) =>
 
 describe('crearProyectoSchema', () => {
   test('acepta un proyecto con un perfil', () => {
-    expect(crearProyectoSchema.parse(datosProyecto())).toEqual(datosProyecto());
+    expect(crearProyectoSchema.parse(datosProyecto())).toEqual({
+      ...datosProyecto(),
+      busquedaAbierta: true,
+    });
+  });
+
+  describe('convocatoria', () => {
+    test('si no se indica, la búsqueda nace abierta y sin fecha de cierre', () => {
+      const proyecto = crearProyectoSchema.parse(datosProyecto());
+
+      expect(proyecto.busquedaAbierta).toBe(true);
+      expect(proyecto.busquedaHasta).toBeUndefined();
+    });
+
+    test('acepta la búsqueda cerrada', () => {
+      const proyecto = crearProyectoSchema.parse(datosProyecto({ busquedaAbierta: false }));
+
+      expect(proyecto.busquedaAbierta).toBe(false);
+    });
+
+    test('convierte la fecha de cierre ISO en una fecha', () => {
+      const proyecto = crearProyectoSchema.parse(
+        datosProyecto({ busquedaHasta: '2026-12-31T23:59:59Z' })
+      );
+
+      expect(proyecto.busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+    });
+
+    test('falla si busquedaAbierta no es un booleano', () => {
+      expect(erroresDe(datosProyecto({ busquedaAbierta: 'si' }))).toEqual([
+        ['busquedaAbierta', 'Debe ser verdadero o falso'],
+      ]);
+    });
+
+    test('falla si la fecha de cierre no es una fecha ISO', () => {
+      expect(erroresDe(datosProyecto({ busquedaHasta: 'mañana' }))).toEqual([
+        ['busquedaHasta', 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z'],
+      ]);
+    });
   });
 
   test('acepta un proyecto con varios perfiles', () => {
@@ -46,7 +87,7 @@ describe('crearProyectoSchema', () => {
       enlaceCodigoFuente: 'https://github.com/ejemplo/turnos',
     });
 
-    expect(crearProyectoSchema.parse(datos)).toEqual(datos);
+    expect(crearProyectoSchema.parse(datos)).toEqual({ ...datos, busquedaAbierta: true });
   });
 
   test('los enlaces son opcionales', () => {
@@ -92,16 +133,11 @@ describe('crearProyectoSchema', () => {
     expect(erroresDe(datos)).toEqual([['perfiles.1.compromiso.cantidad', 'Debe ser mayor a 0']]);
   });
 
-  test('falla si falta el colectivo', () => {
-    expect(erroresDe(datosProyecto({ colectivoId: undefined }))).toEqual([
-      ['colectivoId', 'Es obligatorio'],
-    ]);
-  });
+  test('rechaza que el cliente envíe el colectivo, porque el dueño es el de la sesión', () => {
+    const resultado = crearProyectoSchema.safeParse(datosProyecto({ colectivoId: ID_B }));
 
-  test('falla si el colectivo no es un id válido', () => {
-    expect(erroresDe(datosProyecto({ colectivoId: '1' }))).toEqual([
-      ['colectivoId', 'Debe ser un id válido'],
-    ]);
+    expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    expect(resultado.error.issues[0].keys).toEqual(['colectivoId']);
   });
 
   test('informa todos los errores juntos, no solo el primero', () => {
@@ -109,7 +145,6 @@ describe('crearProyectoSchema', () => {
       ['titulo', 'Es obligatorio'],
       ['descripcion', 'Es obligatorio'],
       ['perfiles', 'Debe ser una lista'],
-      ['colectivoId', 'Es obligatorio'],
     ]);
   });
 
@@ -118,5 +153,137 @@ describe('crearProyectoSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['estado']);
+  });
+});
+
+describe('actualizarProyectoSchema', () => {
+  test.each([
+    { titulo: 'Sitio web del comedor' },
+    { descripcion: 'Otra descripción' },
+    { enlaceSistema: 'https://comedor.org' },
+    { enlaceSistema: null },
+    { enlaceCodigoFuente: null },
+    { estado: 'FINALIZADO' },
+    { titulo: 'Último cambio', estado: 'FINALIZADO' },
+  ])('acepta %j', (cambios) => {
+    expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('recorta los espacios de los textos', () => {
+    expect(actualizarProyectoSchema.parse({ titulo: '  Huerta  ' }).titulo).toBe('Huerta');
+  });
+
+  test('rechaza un body vacío', () => {
+    const resultado = actualizarProyectoSchema.safeParse({});
+
+    expect(resultado.error.issues[0].message).toBe('Se debe indicar al menos un campo');
+  });
+
+  test.each([
+    { estado: 'ACTIVO' },
+    { titulo: '   ' },
+    { titulo: null },
+    { descripcion: 7 },
+    { enlaceSistema: 'no-es-una-url' },
+    { enlaceCodigoFuente: 3 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+
+  test.each([{ colectivoId: 'otro' }, { perfiles: [] }])(
+    'rechaza el campo %j, que este endpoint no modifica',
+    (cambios) => {
+      const resultado = actualizarProyectoSchema.safeParse({ titulo: 'Huerta', ...cambios });
+
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    }
+  );
+});
+
+describe('actualizarProyectoSchema: convocatoria', () => {
+  test.each([{ busquedaAbierta: true }, { busquedaAbierta: false }, { busquedaHasta: null }])(
+    'acepta %j',
+    (cambios) => {
+      expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+    }
+  );
+
+  test('convierte busquedaHasta en fecha', () => {
+    const { busquedaHasta } = actualizarProyectoSchema.parse({
+      busquedaHasta: '2026-12-31T23:59:59Z',
+    });
+
+    expect(busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+  });
+
+  test('una fecha pasada pasa el schema: la rechaza el service según lo guardado', () => {
+    expect(
+      actualizarProyectoSchema.safeParse({ busquedaHasta: '2020-01-01T00:00:00Z' }).success
+    ).toBe(true);
+  });
+
+  test.each([
+    { busquedaAbierta: 'si' },
+    { busquedaHasta: '31/12/2026' },
+    { busquedaHasta: '2026-12-31' },
+    { busquedaHasta: 0 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
+  });
+});
+
+describe('buscarProyectosQuerySchema: aceptaPostulaciones', () => {
+  test.each([
+    ['true', true],
+    ['false', false],
+  ])('convierte %s en %s', (texto, valor) => {
+    expect(buscarProyectosQuerySchema.parse({ aceptaPostulaciones: texto })).toMatchObject({
+      aceptaPostulaciones: valor,
+    });
+  });
+
+  test('sin el parámetro no filtra', () => {
+    expect(buscarProyectosQuerySchema.parse({}).aceptaPostulaciones).toBeUndefined();
+  });
+
+  test.each(['si', 'TRUE', '1'])('rechaza %s', (texto) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ aceptaPostulaciones: texto });
+
+    expect(resultado.error.issues[0].message).toBe('Debe ser true o false');
+  });
+});
+
+describe('buscarProyectosQuerySchema: q', () => {
+  test('recorta el texto', () => {
+    expect(buscarProyectosQuerySchema.parse({ q: '  comedor  ' }).q).toBe('comedor');
+  });
+
+  test.each([
+    ['vacío', ''],
+    ['con solo espacios', '   '],
+    ['de más de 100 caracteres', 'a'.repeat(101)],
+  ])('rechaza un texto %s', (_caso, q) => {
+    expect(buscarProyectosQuerySchema.safeParse({ q }).success).toBe(false);
+  });
+
+  test('acepta 100 caracteres', () => {
+    expect(buscarProyectosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
+  });
+});
+
+describe('buscarProyectosQuerySchema: provincia', () => {
+  test('acepta el id de una provincia', () => {
+    expect(buscarProyectosQuerySchema.parse({ provincia: '14' }).provincia).toBe('14');
+  });
+
+  test('es opcional', () => {
+    expect(buscarProyectosQuerySchema.parse({}).provincia).toBeUndefined();
+  });
+
+  test.each(['cordoba', '', '1 4', '-1', '14.5'])('rechaza %p', (provincia) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ provincia });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].message).toBe('Debe ser un id de provincia válido');
   });
 });

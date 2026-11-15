@@ -18,7 +18,9 @@ describe('crearHabilidad', () => {
       descripcion: 'Desarrollador especializado en backend',
     });
 
-    expect(habilidad.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(habilidad.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
     expect(habilidad.titulo).toBe('Desarrollador Backend');
   });
 
@@ -28,6 +30,17 @@ describe('crearHabilidad', () => {
     await expect(
       habilidadService.crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
     ).rejects.toThrow(HabilidadDuplicadaError);
+  });
+
+  test('el error de habilidad duplicada lleva su código de error y el de la habilidad por separado', async () => {
+    await habilidadService.crearHabilidad({ titulo: 'Desarrollo Web', descripcion: 'x' });
+
+    const error = await habilidadService
+      .crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
+      .catch((e) => e);
+
+    expect(error.codigo).toBe('HABILIDAD_DUPLICADA');
+    expect(error.codigoHabilidad).toBe('desarrollo_web');
   });
 
   test('obtengo la habilidad por id', async () => {

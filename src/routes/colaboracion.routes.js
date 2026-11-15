@@ -10,8 +10,12 @@ const router = Router();
  *   get:
  *     tags:
  *     - Colaboraciones
- *     summary: Lista todas las colaboraciones
- *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
+ *     summary: Lista las colaboraciones públicas
+ *     description: Devuelve las participaciones, es decir las colaboraciones ACEPTADAS (quienes
+ *       participan) y FINALIZADAS (quienes participaron), igual que la página de cada proyecto. Las
+ *       postulaciones pendientes, rechazadas o canceladas quedan entre la persona y el colectivo y
+ *       no figuran. Las anónimas figuran con colaboradora null. No incluye motivoBaja ni bajaPor.
+ *       Todavía no hay paginación (mejora pendiente).
  *     responses:
  *       200:
  *         description: Listado de colaboraciones
@@ -23,56 +27,14 @@ const router = Router();
  *                 $ref: '#/components/schemas/colaboraciones_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
- *   post:
- *     tags:
- *     - Colaboraciones
- *     summary: Anota una colaboradora a un perfil de un proyecto
- *     description: Con anonima en true la contribución figura en la plataforma sin indicar quién la
- *       hizo.
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/colaboraciones_body'
- *           examples:
- *             ejemplo:
- *               summary: Ejemplo válido
- *               value:
- *                 proyectoId: 6ac69263-c572-4246-a614-386fa9000000
- *                 perfilId: 6ac69263-c572-4246-a614-386fb1000000
- *                 colaboradoraId: 6ac69263-c572-4246-a614-386fc2000000
- *                 anonima: false
- *     responses:
- *       201:
- *         description: Colaboración establecida
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/colaboraciones_respuesta'
- *       400:
- *         $ref: '#/components/responses/ErrorValidacion'
- *       409:
- *         description: El proyecto está finalizado y ya no admite colaboradoras
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       422:
- *         description: Alguno de los ids del body no existe (proyecto, colaboradora o perfil dentro
- *           del proyecto), o la colaboradora no cuenta con ninguna de las habilidades requeridas por
- *           el perfil
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       405:
- *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboraciones/{id}:
  *   get:
  *     tags:
  *     - Colaboraciones
- *     summary: Obtiene una colaboración por id
+ *     summary: Obtiene una colaboración pública por id
+ *     description: Solo participaciones (ACEPTADA o FINALIZADA). Una postulación pendiente,
+ *       rechazada o cancelada responde 404, igual que una inexistente, para no revelar que existe.
+ *       No incluye motivoBaja ni bajaPor.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     responses:
@@ -92,7 +54,8 @@ const router = Router();
 router
   .route('/')
   .get(colaboracionController.listar)
-  .post(colaboracionController.crear)
+  // Ya no hay alta directa: una colaboración nace como postulación (POST /proyectos/:id/postulaciones)
+  // y solo el colectivo la acepta. Un POST acá responde 405
   .all(metodoNoPermitido);
 router.route('/:id').get(colaboracionController.obtener).all(metodoNoPermitido);
 
