@@ -1,6 +1,7 @@
 import { ColaboradoraModel } from './schemas/colaboradora.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboradora.mapper.js';
 import { aEntidadesEnOrden as habilidadesAEntidades } from './mappers/habilidad.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
 import { contieneTexto } from './texto.js';
 
 const construir = (doc) => aEntidad(doc, habilidadesAEntidades(doc.habilidadIds, doc.habilidades));
@@ -14,11 +15,12 @@ const filtroDe = ({ q, habilidadIds } = {}) => {
   return condiciones.length > 0 ? { $and: condiciones } : {};
 };
 
-// Con limite devuelve solo esa página. Se ordena por _id (orden de alta, interno de Mongo) para que
-// las páginas no se mezclen: nunca sale de esta capa.
-export const findAll = async ({ pagina = 1, limite, ...filtros } = {}) => {
-  let consulta = ColaboradoraModel.find(filtroDe(filtros)).sort({ _id: 1 });
-  if (limite) consulta = consulta.skip((pagina - 1) * limite).limit(limite);
+// Con limite devuelve solo esa página. Se ordena por _id según `orden` (ver paginacion.js).
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const consulta = paginar(
+    ColaboradoraModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }),
+    { pagina, limite }
+  );
 
   const docs = await consulta.populate('habilidades');
   return docs.map(construir);

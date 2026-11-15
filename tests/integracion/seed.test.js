@@ -48,8 +48,10 @@ beforeAll(async () => {
   // Por proyecto y no con listarColaboraciones: ese listado es público y solo muestra
   // participaciones (ACEPTADA y FINALIZADA), y acá hacen falta las de todos los estados
   colaboraciones = (
-    await Promise.all(proyectos.map((p) => colaboracionService.listarPorProyecto(p.id)))
-  ).flat();
+    await Promise.all(
+      proyectos.map((p) => colaboracionService.listarPorProyecto(p.id, { limite: 50 }))
+    )
+  ).flatMap((pagina) => pagina.resultados);
   ({ resultados: colaboradoras } = await colaboradoraService.listarColaboradoras({ limite: 50 }));
 });
 

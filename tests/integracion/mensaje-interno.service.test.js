@@ -102,7 +102,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     const mensaje = await enviar(colaboradora);
 
-    const [guardado] = await mensajeService.listarMensajes(colaboradora.id);
+    const [guardado] = (await mensajeService.listarMensajes(colaboradora.id)).resultados;
     expect(guardado.id).toBe(mensaje.id);
     expect(resumen(guardado)).toEqual([[WHATSAPP, EstadoDeEnvio.ENVIADO]]);
     expect(guardado.estadoEntregaExterna()).toBe(EstadoEntregaExterna.ENVIADA);
@@ -114,7 +114,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     await enviar(colaboradora);
 
-    const [guardado] = await mensajeService.listarMensajes(colaboradora.id);
+    const [guardado] = (await mensajeService.listarMensajes(colaboradora.id)).resultados;
     expect(resumen(guardado)).toEqual([
       [WHATSAPP, EstadoDeEnvio.FALLIDO],
       [EMAIL, EstadoDeEnvio.ENVIADO],
@@ -128,7 +128,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     await enviar(colaboradora);
 
-    const mensajes = await mensajeService.listarMensajes(colaboradora.id);
+    const { resultados: mensajes } = await mensajeService.listarMensajes(colaboradora.id);
     expect(mensajes).toHaveLength(1);
     expect(resumen(mensajes[0])).toEqual([
       [WHATSAPP, EstadoDeEnvio.FALLIDO],
@@ -142,7 +142,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     await enviar(colaboradora);
 
-    const [guardado] = await mensajeService.listarMensajes(colaboradora.id);
+    const [guardado] = (await mensajeService.listarMensajes(colaboradora.id)).resultados;
     expect(guardado.intentosDeEnvio).toEqual([]);
     expect(guardado.estadoEntregaExterna()).toBe(EstadoEntregaExterna.NO_APLICA);
   });
@@ -152,7 +152,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     await expect(enviar(colaboradora)).rejects.toThrow(SinMediosDeContactoError);
 
-    expect(await mensajeService.listarMensajes(colaboradora.id)).toEqual([]);
+    expect((await mensajeService.listarMensajes(colaboradora.id)).resultados).toEqual([]);
   });
 
   test('usa la prioridad fija cuando no hay medio preferido', async () => {
@@ -166,7 +166,7 @@ describe('enviarMensaje con notificaciones externas (de punta a punta)', () => {
 
     await enviar(colaboradora);
 
-    const [guardado] = await mensajeService.listarMensajes(colaboradora.id);
+    const [guardado] = (await mensajeService.listarMensajes(colaboradora.id)).resultados;
     expect(resumen(guardado)).toEqual([[EMAIL, EstadoDeEnvio.ENVIADO]]);
   });
 });

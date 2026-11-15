@@ -283,12 +283,24 @@ export const resolverPostulacionPropia = async ({ colaboradoraId, id, estado, mo
   }
 };
 
-export const listarPorProyecto = async (proyectoId) => {
+// Devuelven una página de resultados junto con el total, igual que el resto de los listados
+export const listarPorProyecto = async (proyectoId, { pagina = 1, limite = 10, orden } = {}) => {
   await proyectoService.obtenerProyecto(proyectoId);
-  return colaboracionesRepo.findByProyectoId(proyectoId);
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findByProyectoId(proyectoId, { pagina, limite, orden }),
+    colaboracionesRepo.countByProyectoId(proyectoId),
+  ]);
+  return { resultados, pagina, limite, total };
 };
 
-export const listarPorColaboradora = async (colaboradoraId) => {
+export const listarPorColaboradora = async (
+  colaboradoraId,
+  { pagina = 1, limite = 10, orden } = {}
+) => {
   await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  return colaboracionesRepo.findByColaboradora(colaboradoraId);
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findByColaboradora(colaboradoraId, { pagina, limite, orden }),
+    colaboracionesRepo.countByColaboradora(colaboradoraId),
+  ]);
+  return { resultados, pagina, limite, total };
 };

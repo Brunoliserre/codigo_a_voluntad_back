@@ -161,12 +161,30 @@ describe('buscarColectivosQuerySchema: q', () => {
     expect(buscarColectivosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
   });
 
-  test('sin parámetros no filtra', () => {
-    expect(buscarColectivosQuerySchema.parse({})).toEqual({});
+  test('sin parámetros no filtra y pide la primera página, la más reciente primero', () => {
+    expect(buscarColectivosQuerySchema.parse({})).toEqual({
+      pagina: 1,
+      limite: 10,
+      orden: 'recientes',
+    });
+  });
+
+  test('convierte la página y el límite a número y acepta el orden antiguos', () => {
+    expect(
+      buscarColectivosQuerySchema.parse({ pagina: '2', limite: '5', orden: 'antiguos' })
+    ).toEqual({ pagina: 2, limite: 5, orden: 'antiguos' });
+  });
+
+  test.each([
+    ['una página en 0', { pagina: '0' }],
+    ['un límite mayor a 50', { limite: '51' }],
+    ['un orden inventado', { orden: 'alfabetico' }],
+  ])('rechaza %s', (_caso, query) => {
+    expect(buscarColectivosQuerySchema.safeParse(query).success).toBe(false);
   });
 
   test('rechaza un parámetro desconocido, como los otros listados', () => {
-    const resultado = buscarColectivosQuerySchema.safeParse({ pagina: '2' });
+    const resultado = buscarColectivosQuerySchema.safeParse({ desconocido: '2' });
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
   });

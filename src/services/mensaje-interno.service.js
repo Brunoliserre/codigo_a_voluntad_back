@@ -90,9 +90,17 @@ export const enviarMensaje = async (
   return guardado;
 };
 
-export const listarMensajes = async (colaboradoraId, filtros = {}) => {
+// Devuelve una página de resultados junto con el total, igual que el resto de los listados
+export const listarMensajes = async (
+  colaboradoraId,
+  { leido, pagina = 1, limite = 10, orden } = {}
+) => {
   await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  return conContexto(await mensajesRepo.findByColaboradoraId(colaboradoraId, filtros));
+  const [mensajes, total] = await Promise.all([
+    mensajesRepo.findByColaboradoraId(colaboradoraId, { leido, pagina, limite, orden }),
+    mensajesRepo.countByColaboradoraId(colaboradoraId, { leido }),
+  ]);
+  return { resultados: await conContexto(mensajes), pagina, limite, total };
 };
 
 export const marcarComoLeido = async (colaboradoraId, mensajeId) => {

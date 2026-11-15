@@ -105,6 +105,7 @@ export const listarProyectos = async ({
   aceptaPostulaciones,
   pagina = 1,
   limite = 10,
+  orden,
 } = {}) => {
   const filtros = { q, estado, colectivoId, aceptaPostulaciones };
   if (habilidades) {
@@ -113,7 +114,7 @@ export const listarProyectos = async ({
   }
 
   const [resultados, total] = await Promise.all([
-    proyectosRepo.findAll({ ...filtros, pagina, limite }),
+    proyectosRepo.findAll({ ...filtros, pagina, limite, orden }),
     proyectosRepo.count(filtros),
   ]);
   return { resultados: await completar(resultados), pagina, limite, total };

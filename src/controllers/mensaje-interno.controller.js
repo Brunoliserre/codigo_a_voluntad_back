@@ -1,5 +1,6 @@
 import * as mensajeService from '../services/mensaje-interno.service.js';
 import * as mensajeDTO from '../dtos/mensaje-interno.dto.js';
+import { desdePagina } from '../dtos/pagina.dto.js';
 import {
   mensajesParamsSchema,
   mensajeParamsSchema,
@@ -19,8 +20,8 @@ export const enviar = async (req, res) => {
 export const listar = async (req, res) => {
   const { id } = mensajesParamsSchema.parse(req.params);
   const filtros = listarMensajesQuerySchema.parse(req.query);
-  const mensajes = await mensajeService.listarMensajes(id, filtros);
-  res.status(200).json(mensajeDTO.desdeLista(mensajes));
+  const pagina = await mensajeService.listarMensajes(id, filtros);
+  res.status(200).json(desdePagina(pagina, mensajeDTO.desde));
 };
 
 export const marcarLeido = async (req, res) => {

@@ -1,7 +1,9 @@
 import * as colaboracionService from '../services/colaboracion.service.js';
 import * as colaboracionDTO from '../dtos/colaboracion.dto.js';
 import { idParamsSchema, postulacionParamsSchema } from '../schemas/id.schema.js';
+import { desdePagina } from '../dtos/pagina.dto.js';
 import {
+  listarPostulacionesQuerySchema,
   postularseSchema,
   resolverPostulacionSchema,
   resolverPostulacionPropiaSchema,
@@ -34,8 +36,9 @@ export const postular = async (req, res) => {
 
 export const listarDelProyecto = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const postulaciones = await colaboracionService.listarPorProyecto(id);
-  res.status(200).json(colaboracionDTO.desdeListaParaElColectivo(postulaciones));
+  const paginacion = listarPostulacionesQuerySchema.parse(req.query);
+  const pagina = await colaboracionService.listarPorProyecto(id, paginacion);
+  res.status(200).json(desdePagina(pagina, colaboracionDTO.desdeParaElColectivo));
 };
 
 export const resolverDelProyecto = async (req, res) => {
@@ -51,8 +54,9 @@ export const resolverDelProyecto = async (req, res) => {
 
 export const listarDeLaColaboradora = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const postulaciones = await colaboracionService.listarPorColaboradora(id);
-  res.status(200).json(colaboracionDTO.desdeLista(postulaciones));
+  const paginacion = listarPostulacionesQuerySchema.parse(req.query);
+  const pagina = await colaboracionService.listarPorColaboradora(id, paginacion);
+  res.status(200).json(desdePagina(pagina, colaboracionDTO.desde));
 };
 
 export const resolverPropia = async (req, res) => {

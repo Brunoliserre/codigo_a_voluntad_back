@@ -126,8 +126,8 @@ describe('mensajes', () => {
     };
     expect(enviado.status).toBe(201);
     expect(enviado.cuerpo).toMatchObject(esperado);
-    expect(bandeja.cuerpo[0]).toMatchObject(esperado);
-    expect(bandeja.cuerpo[0].proyectoId).toBe(proyecto.id);
+    expect(bandeja.cuerpo.resultados[0]).toMatchObject(esperado);
+    expect(bandeja.cuerpo.resultados[0].proyectoId).toBe(proyecto.id);
   });
 
   test('un mensaje sin perfil trae perfil null y marcarlo leído conserva los resúmenes', async () => {

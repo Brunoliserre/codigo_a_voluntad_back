@@ -3,6 +3,7 @@ import {
   codigosEnQuery,
   enumDe,
   listaDeIds,
+  ordenQuery,
   paginacionQuery,
   textoDeBusqueda,
   textoOpcional,
@@ -86,6 +87,7 @@ export const buscarColaboradorasQuerySchema = z.strictObject({
   q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
   ...paginacionQuery,
+  ...ordenQuery,
 });
 
 // Los textos con null se borran y las listas se reemplazan enteras ([] las vacía). Las reglas que

@@ -172,7 +172,8 @@ describe('GET de postulaciones', () => {
     const ajeno = await pedir({ metodo: 'GET', ruta }, delColectivo(otroColectivo));
 
     expect(dueno.status).toBe(200);
-    expect(dueno.cuerpo).toHaveLength(1);
+    expect(dueno.cuerpo.resultados).toHaveLength(1);
+    expect(dueno.cuerpo.total).toBe(1);
     expect(ajeno.status).toBe(403);
     expect(ajeno.cuerpo.codigo).toBe('SIN_PERMISO');
     const anonimo = await pedir({ metodo: 'GET', ruta });
@@ -188,7 +189,8 @@ describe('GET de postulaciones', () => {
     const ajena = await pedir({ metodo: 'GET', ruta }, deLaColaboradora(beto));
 
     expect(propia.status).toBe(200);
-    expect(propia.cuerpo).toHaveLength(1);
+    expect(propia.cuerpo.resultados).toHaveLength(1);
+    expect(propia.cuerpo.total).toBe(1);
     expect(ajena.status).toBe(403);
   });
 });
@@ -216,7 +218,7 @@ describe('el colectivo evalúa las postulaciones a ciegas', () => {
     const { status, cuerpo } = await postulacionesDelProyecto();
 
     expect(status).toBe(200);
-    const [postulacion] = cuerpo;
+    const [postulacion] = cuerpo.resultados;
     expect(postulacion.colaboradora).toBeNull();
     expect(postulacion.postulante.presentacion).toBe('Hago frontend hace tres años');
     expect(postulacion.postulante.habilidades.map((h) => h.codigo)).toEqual([habilidad.codigo]);
@@ -232,8 +234,8 @@ describe('el colectivo evalúa las postulaciones a ciegas', () => {
 
     const identidad = { id: carla.id, nombreVisible: 'carla' };
     expect(aceptada.colaboradora).toEqual(identidad);
-    expect(listado[0].colaboradora).toEqual(identidad);
-    expect(listado[0].postulante.presentacion).toBe('Hago frontend hace tres años');
+    expect(listado.resultados[0].colaboradora).toEqual(identidad);
+    expect(listado.resultados[0].postulante.presentacion).toBe('Hago frontend hace tres años');
   });
 
   test('una anónima aceptada sigue sin identidad en la página pública del proyecto', async () => {
@@ -263,8 +265,8 @@ describe('el colectivo evalúa las postulaciones a ciegas', () => {
       deLaColaboradora(carla)
     );
 
-    expect(cuerpo[0].colaboradora).toEqual({ id: carla.id, nombreVisible: 'carla' });
-    expect(cuerpo[0]).not.toHaveProperty('postulante');
+    expect(cuerpo.resultados[0].colaboradora).toEqual({ id: carla.id, nombreVisible: 'carla' });
+    expect(cuerpo.resultados[0]).not.toHaveProperty('postulante');
   });
 });
 
@@ -443,7 +445,7 @@ describe('desanotación de todo el proyecto', () => {
       { metodo: 'GET', ruta: `/colaboradoras/${ana.id}/postulaciones` },
       deLaColaboradora(ana)
     );
-    const estados = Object.fromEntries(lista.map((p) => [p.id, p.estado]));
+    const estados = Object.fromEntries(lista.resultados.map((p) => [p.id, p.estado]));
     expect(estados[aceptada.id]).toBe('FINALIZADA');
     expect(estados[pendiente.id]).toBe('CANCELADA');
   });

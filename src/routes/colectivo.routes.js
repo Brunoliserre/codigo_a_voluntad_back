@@ -13,18 +13,30 @@ const router = Router();
  *     tags:
  *     - Colectivos
  *     summary: Lista los colectivos, opcionalmente filtrados por texto en el nombre
- *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
+ *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el
+ *       total de resultados y de páginas.
  *     parameters:
  *     - $ref: '#/components/parameters/q'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de colectivos
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colectivos_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colectivos_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:
@@ -164,6 +176,7 @@ const router = Router();
  *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Proyectos del colectivo

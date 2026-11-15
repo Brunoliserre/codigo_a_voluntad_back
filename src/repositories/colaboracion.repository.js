@@ -1,5 +1,6 @@
 import { ColaboracionModel } from './schemas/colaboracion.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
 import {
   EstadoColaboracion,
   ESTADOS_DE_PARTICIPACION,
@@ -21,15 +22,26 @@ export const findById = async (id) => {
   return doc ? aEntidad(doc) : null;
 };
 
-export const findByProyectoId = async (proyectoId) => {
-  const docs = await ColaboracionModel.find({ proyectoId }).populate(POBLAR);
+// Con limite devuelve solo esa página; sin limite, todas (lo usan las consultas internas)
+const findPaginado = async (filtro, { pagina = 1, limite, orden } = {}) => {
+  const consulta = paginar(ColaboracionModel.find(filtro).sort({ _id: sentidoDe(orden) }), {
+    pagina,
+    limite,
+  });
+  const docs = await consulta.populate(POBLAR);
   return docs.map(aEntidad);
 };
 
-export const findByColaboradora = async (colaboradoraId) => {
-  const docs = await ColaboracionModel.find({ colaboradoraId }).populate(POBLAR);
-  return docs.map(aEntidad);
-};
+export const findByProyectoId = (proyectoId, paginacion) =>
+  findPaginado({ proyectoId }, paginacion);
+
+export const findByColaboradora = (colaboradoraId, paginacion) =>
+  findPaginado({ colaboradoraId }, paginacion);
+
+export const countByProyectoId = (proyectoId) => ColaboracionModel.countDocuments({ proyectoId });
+
+export const countByColaboradora = (colaboradoraId) =>
+  ColaboracionModel.countDocuments({ colaboradoraId });
 
 export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) => {
   const docs = await ColaboracionModel.find({ proyectoId, colaboradoraId }).populate(POBLAR);

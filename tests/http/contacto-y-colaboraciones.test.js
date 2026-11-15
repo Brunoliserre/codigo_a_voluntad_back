@@ -278,7 +278,7 @@ describe('colaboraciones en el proyecto y en la colaboradora', () => {
     });
 
     expect(status).toBe(200);
-    expect(cuerpo).toEqual([
+    expect(cuerpo.resultados).toEqual([
       expect.objectContaining({ estado: 'CANCELADA', bajaPor: 'CIERRE_DEL_PROYECTO' }),
     ]);
   });

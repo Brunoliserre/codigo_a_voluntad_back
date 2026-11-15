@@ -13,8 +13,8 @@ import { buscarProyectosQuerySchema } from '../schemas/proyecto.schema.js';
 
 export const listar = async (req, res) => {
   const filtros = buscarColectivosQuerySchema.parse(req.query);
-  const colectivos = await colectivoService.listarColectivos(filtros);
-  res.status(200).json(colectivoDTO.desdeLista(colectivos));
+  const pagina = await colectivoService.listarColectivos(filtros);
+  res.status(200).json(desdePagina(pagina, colectivoDTO.desde));
 };
 
 export const obtener = async (req, res) => {
