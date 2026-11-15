@@ -854,6 +854,12 @@
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto
+ *         pendientes:
+ *           type: integer
+ *           minimum: 0
+ *           description: Postulaciones PENDIENTES esperando respuesta. Solo la ven el colectivo dueño
+ *             en GET /colectivos/{id}/proyectos y GET /proyectos/{id} (0 si no tiene, nunca null);
+ *             para cualquier otro, o sin sesión, el campo no existe
  *         perfiles:
  *           type: array
  *           items:

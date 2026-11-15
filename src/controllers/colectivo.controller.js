@@ -42,6 +42,6 @@ export const actualizar = async (req, res) => {
 export const listarProyectos = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
   const filtros = buscarProyectosQuerySchema.parse(req.query);
-  const pagina = await proyectoService.listarProyectosDeColectivo(id, filtros);
+  const pagina = await proyectoService.listarProyectosDeColectivo(id, filtros, req.usuario);
   res.status(200).json(desdePagina(pagina, proyectoDTO.desde));
 };
