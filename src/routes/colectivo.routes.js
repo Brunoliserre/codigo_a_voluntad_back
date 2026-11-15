@@ -151,7 +151,9 @@ const router = Router();
  *     summary: Lista los proyectos de un colectivo
  *     description: Pública, con los mismos filtros y paginación que GET /proyectos. Es la pantalla
  *       "mis proyectos" del colectivo logueado (su id sale de GET /auth/yo) y también la página
- *       pública de un colectivo. Si el colectivo existe pero no tiene proyectos, la página viene
+ *       pública de un colectivo. Si la pide el propio colectivo, cada proyecto trae además
+ *       pendientes (las postulaciones que esperan su respuesta); para los demás ese campo no
+ *       existe. Si el colectivo existe pero no tiene proyectos, la página viene
  *       vacía.
  *     parameters:
  *     - $ref: '#/components/parameters/id'

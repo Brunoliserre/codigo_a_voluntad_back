@@ -96,6 +96,19 @@ const conColectivos = async (proyectos) => {
 
 const completar = async (proyectos) => conColectivos(await conColaboraciones(proyectos));
 
+// Las postulaciones pendientes solo las ve el colectivo dueño: a los proyectos de otro colectivo (o
+// sin sesión) no se les carga y el DTO no incluye el campo. Un proyecto del dueño sin pendientes
+// informa 0, nunca null. usuario es el de la sesión (req.usuario) o undefined
+const conPendientes = async (proyectos, usuario) => {
+  const propios = proyectos.filter(
+    (p) => usuario?.colectivoId && p.colectivoId === usuario.colectivoId
+  );
+  if (propios.length === 0) return proyectos;
+  const cuentas = await colaboracionesRepo.contarPendientesDeProyectos(propios.map((p) => p.id));
+  for (const proyecto of propios) proyecto.cargarPendientes(cuentas.get(proyecto.id) ?? 0);
+  return proyectos;
+};
+
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({
   q,
@@ -129,9 +142,12 @@ export const listarProyectos = async ({
 
 // Los proyectos de un colectivo, con los mismos filtros y paginación que el listado general.
 // 404 si el colectivo no existe; si existe y no tiene proyectos, la página viene vacía.
-export const listarProyectosDeColectivo = async (colectivoId, filtros = {}) => {
+// Si lo pide el propio colectivo, cada proyecto trae cuántas postulaciones pendientes tiene.
+export const listarProyectosDeColectivo = async (colectivoId, filtros = {}, usuario) => {
   await colectivoService.obtenerColectivo(colectivoId);
-  return listarProyectos({ ...filtros, colectivoId });
+  const pagina = await listarProyectos({ ...filtros, colectivoId });
+  await conPendientes(pagina.resultados, usuario);
+  return pagina;
 };
 
 export const obtenerProyecto = async (id) => {
@@ -143,8 +159,8 @@ export const obtenerProyecto = async (id) => {
 export const obtenerProyectosPorIds = async (ids) =>
   ids.length === 0 ? [] : proyectosRepo.findByIds(ids);
 
-export const obtenerProyectoConColaboraciones = async (id) => {
-  const [proyecto] = await completar([await obtenerProyecto(id)]);
+export const obtenerProyectoConColaboraciones = async (id, usuario) => {
+  const [proyecto] = await conPendientes(await completar([await obtenerProyecto(id)]), usuario);
   return proyecto;
 };
 

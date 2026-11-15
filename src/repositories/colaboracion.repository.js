@@ -73,6 +73,16 @@ export const findParticipacionesDeProyectos = (proyectoIds) =>
 export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
   findParticipaciones({ colaboradoraId: { $in: colaboradoraIds } });
 
+// Cuántas postulaciones PENDIENTE tiene cada proyecto: Map proyectoId -> cantidad. Los proyectos sin
+// pendientes no figuran en el Map
+export const contarPendientesDeProyectos = async (proyectoIds) => {
+  const cuentas = await ColaboracionModel.aggregate([
+    { $match: { proyectoId: { $in: proyectoIds }, estado: EstadoColaboracion.PENDIENTE } },
+    { $group: { _id: '$proyectoId', cantidad: { $sum: 1 } } },
+  ]);
+  return new Map(cuentas.map((c) => [c._id, c.cantidad]));
+};
+
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
 

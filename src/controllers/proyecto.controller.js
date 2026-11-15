@@ -18,7 +18,7 @@ export const listar = async (req, res) => {
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const proyecto = await proyectoService.obtenerProyectoConColaboraciones(id);
+  const proyecto = await proyectoService.obtenerProyectoConColaboraciones(id, req.usuario);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 

@@ -126,6 +126,8 @@ const router = Router();
  *     tags:
  *     - Proyectos
  *     summary: Obtiene un proyecto por id
+ *     description: Público. Si lo pide el colectivo dueño, trae además pendientes (las postulaciones
+ *       que esperan su respuesta); para los demás ese campo no existe.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     responses:

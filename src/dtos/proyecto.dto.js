@@ -45,6 +45,8 @@ export const desde = (proyecto) => ({
   busquedaHasta: proyecto.busquedaHasta?.toISOString() ?? null,
   aceptaPostulaciones: proyecto.aceptaPostulaciones(),
   porcentajeActual: proyecto.porcentajeActual(),
+  // Solo lo ve el colectivo dueño: para cualquier otro la clave no existe
+  ...(proyecto.pendientes !== null && { pendientes: proyecto.pendientes }),
   perfiles: proyecto.perfiles.map(perfilADTO),
   logros: proyecto.logros.map(logroADTO),
   // Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA). De una anónima se

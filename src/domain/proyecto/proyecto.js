@@ -29,6 +29,9 @@ export class Proyecto {
     this.colaboraciones = colaboraciones;
     // Se completa al leer (no se persiste): el colectivo dueño, para mostrar su nombre
     this.colectivo = null;
+    // Se completa al leer, solo cuando lo ve el colectivo dueño: cuántas postulaciones esperan su
+    // respuesta. null = no corresponde mostrarlo
+    this.pendientes = null;
     this.logros = logros;
     this.enlaceSistema = enlaceSistema;
     this.enlaceCodigoFuente = enlaceCodigoFuente;
@@ -41,6 +44,10 @@ export class Proyecto {
 
   cargarColectivo(colectivo) {
     this.colectivo = colectivo;
+  }
+
+  cargarPendientes(cantidad) {
+    this.pendientes = cantidad;
   }
 
   cargarColaboracion(colaboracion) {
