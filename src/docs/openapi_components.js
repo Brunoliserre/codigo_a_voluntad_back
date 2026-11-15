@@ -1093,10 +1093,11 @@
  *             nombreVisible:
  *               type: string
  *     postulaciones_colectivo_respuesta:
- *       description: Vista del colectivo dueño del proyecto. Evalúa la postulación a ciegas, con las
- *         habilidades y la presentación de la persona (postulante), y recién al aceptarla ve quién
- *         es (colaboradora). Ya aceptada la ve aunque la postulación sea anónima, porque anonima solo
- *         oculta la identidad en lo público.
+ *       description: Vista del colectivo dueño del proyecto. Siempre trae las habilidades y la
+ *         presentación de la persona (postulante). Quién es (colaboradora) lo ve desde que se
+ *         postula si la postulación no es anónima; si es anónima, colaboradora es null hasta
+ *         aceptarla (y la sigue viendo después de la baja). En lo público, anonima oculta la
+ *         identidad siempre.
  *       allOf:
  *       - $ref: '#/components/schemas/colaboraciones_respuesta'
  *       - type: object

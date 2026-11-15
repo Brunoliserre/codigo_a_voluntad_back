@@ -629,8 +629,9 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
- *       estado. El colectivo las evalúa a ciegas, con las habilidades y la presentación de la
- *       persona (postulante), y recién al aceptar ve quién es (colaboradora), aunque sea anónima.
+ *       estado. Cada una trae las habilidades y la presentación de la persona
+ *       (postulante). Quién es (colaboradora) se ve desde el principio si no es anónima; si es
+ *       anónima, recién al aceptarla.
  *       Se pagina con pagina y limite (por defecto, la primera página de 10, de la más nueva a la
  *       más vieja; con orden=antiguos, al revés).
  *     parameters:

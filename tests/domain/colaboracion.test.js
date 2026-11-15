@@ -300,6 +300,17 @@ describe('Colaboracion', () => {
   });
 
   describe('identidad ante el colectivo', () => {
+    test.each(['pendiente', 'rechazada', 'cancelada'])(
+      'una %s no anónima ya revela la identidad: la persona eligió mostrarse',
+      (estado) => {
+        const colaboracion = nuevaColaboracion();
+        if (estado === 'rechazada') colaboracion.rechazar();
+        if (estado === 'cancelada') colaboracion.cancelar();
+
+        expect(colaboracion.revelaIdentidadAlColectivo()).toBe(true);
+      }
+    );
+
     test.each([
       ['pendiente', () => {}, false],
       ['rechazada', (c) => c.rechazar(), false],
@@ -313,18 +324,11 @@ describe('Colaboracion', () => {
         },
         true,
       ],
-    ])('una %s revela la identidad: %s', (_estado, llevar, revela) => {
-      const colaboracion = nuevaColaboracion();
+    ])('una anónima %s revela la identidad: %s', (_estado, llevar, revela) => {
+      const colaboracion = nuevaColaboracion({ anonima: true });
       llevar(colaboracion);
 
       expect(colaboracion.revelaIdentidadAlColectivo()).toBe(revela);
-    });
-
-    test('una anónima aceptada también la revela: anonima es solo para lo público', () => {
-      const colaboracion = nuevaColaboracion({ anonima: true });
-      colaboracion.aceptar();
-
-      expect(colaboracion.revelaIdentidadAlColectivo()).toBe(true);
     });
   });
 

@@ -148,6 +148,35 @@ describe('crearColaboradoraSchema', () => {
     expect(erroresDe(datos)).toEqual([['mediosDeContacto.1.valor', 'No puede estar vacío']]);
   });
 
+  test('rechaza dos medios de contacto del mismo tipo y señala el repetido', () => {
+    const datos = datosColaboradora({
+      mediosDeContacto: [
+        { tipo: 'EMAIL', valor: 'ana@mail.com' },
+        { tipo: 'WHATSAPP', valor: '+5491123324212' },
+        { tipo: 'EMAIL', valor: 'otra@mail.com' },
+      ],
+    });
+
+    expect(erroresDe(datos)).toEqual([
+      [
+        'mediosDeContacto.2.tipo',
+        'Ya hay un medio de contacto de tipo EMAIL: se admite uno por tipo',
+      ],
+    ]);
+  });
+
+  test('acepta un medio de cada tipo', () => {
+    const mediosDeContacto = [
+      { tipo: 'EMAIL', valor: 'ana@mail.com' },
+      { tipo: 'WHATSAPP', valor: '+5491123324212' },
+      { tipo: 'SMS', valor: '+5491100000000' },
+    ];
+
+    expect(
+      crearColaboradoraSchema.parse(datosColaboradora({ mediosDeContacto })).mediosDeContacto
+    ).toEqual(mediosDeContacto);
+  });
+
   test('rechaza campos no declarados dentro de un medio de contacto', () => {
     const resultado = crearColaboradoraSchema.safeParse(
       datosColaboradora({ mediosDeContacto: [{ tipo: 'EMAIL', valor: 'x', extra: true }] })
@@ -271,6 +300,18 @@ describe('actualizarColaboradoraSchema', () => {
     { aceptaMensajesInternos: true, aceptaNotificacionesExternas: true, medioPreferido: 'SMS' },
   ])('acepta %j', (cambios) => {
     expect(actualizarColaboradoraSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('al editar también rechaza dos medios de contacto del mismo tipo', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({
+      mediosDeContacto: [
+        { tipo: 'SMS', valor: '+5491100000000' },
+        { tipo: 'SMS', valor: '+5491100000001' },
+      ],
+    });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].path).toEqual(['mediosDeContacto', 1, 'tipo']);
   });
 
   test('rechaza un body vacío', () => {
