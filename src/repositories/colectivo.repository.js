@@ -8,6 +8,12 @@ export const findAll = async ({ q } = {}) => {
   return docs.map(aEntidad);
 };
 
+// Para completar datos de muchos colectivos de una vez, sin una consulta por cada uno
+export const findByIds = async (ids) => {
+  const docs = await ColectivoModel.find({ id: { $in: ids } });
+  return docs.map(aEntidad);
+};
+
 export const findById = async (id) => {
   const doc = await ColectivoModel.findOne({ id });
   return doc ? aEntidad(doc) : null;

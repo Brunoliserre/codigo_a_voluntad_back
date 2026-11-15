@@ -17,6 +17,7 @@ jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', ()
 
 jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
   obtenerColectivo: jest.fn(),
+  obtenerColectivosPorIds: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/habilidad.service.js', () => ({
@@ -96,6 +97,7 @@ beforeEach(() => {
   proyecto = crearProyecto();
   proyectosRepo.findById.mockResolvedValue(proyecto);
   proyectosRepo.save.mockImplementation(async (p) => p);
+  colectivoService.obtenerColectivosPorIds.mockResolvedValue([]);
   colaboracionesRepo.existsByPerfil.mockResolvedValue(false);
   colaboracionesRepo.contarAceptadasPorPerfil.mockResolvedValue(0);
 });
@@ -477,6 +479,16 @@ describe('listarProyectosDeColectivo', () => {
         limite: 5,
       })
     );
+  });
+
+  test('completa el colectivo dueño de los proyectos con una sola consulta', async () => {
+    const colectivo = { id: proyecto.colectivoId, nombre: 'Manos a la obra' };
+    colectivoService.obtenerColectivosPorIds.mockResolvedValue([colectivo]);
+
+    const { resultados } = await proyectoService.listarProyectosDeColectivo(COLECTIVO_ID);
+
+    expect(resultados[0].colectivo).toBe(colectivo);
+    expect(colectivoService.obtenerColectivosPorIds).toHaveBeenCalledTimes(1);
   });
 
   test('falla con NotFoundError si el colectivo no existe, sin consultar proyectos', async () => {

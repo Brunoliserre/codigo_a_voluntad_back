@@ -147,10 +147,13 @@ describe('POST /proyectos/:id/postulaciones', () => {
     expect(status).toBe(400);
   });
 
-  test('postularse dos veces al mismo perfil responde 409', async () => {
+  test('postularse dos veces al mismo perfil responde 409 con POSTULACION_EN_CURSO', async () => {
     await postularse(ana);
 
-    expect((await postularse(ana)).status).toBe(409);
+    const { status, cuerpo } = await postularse(ana);
+
+    expect(status).toBe(409);
+    expect(cuerpo.codigo).toBe('POSTULACION_EN_CURSO');
   });
 
   test('un perfil que no pertenece al proyecto responde 422', async () => {
@@ -171,7 +174,10 @@ describe('GET de postulaciones', () => {
     expect(dueno.status).toBe(200);
     expect(dueno.cuerpo).toHaveLength(1);
     expect(ajeno.status).toBe(403);
-    expect((await pedir({ metodo: 'GET', ruta })).status).toBe(401);
+    expect(ajeno.cuerpo.codigo).toBe('SIN_PERMISO');
+    const anonimo = await pedir({ metodo: 'GET', ruta });
+    expect(anonimo.status).toBe(401);
+    expect(anonimo.cuerpo.codigo).toBe('NO_AUTENTICADO');
   });
 
   test('la colaboradora ve las suyas y no las de otra', async () => {
@@ -289,7 +295,9 @@ describe('PATCH /proyectos/:id/postulaciones/:postulacionId (colectivo)', () => 
     const { cuerpo } = await resolverComoColectivo(creada.id, { estado: 'RECHAZADA' });
 
     expect(cuerpo.estado).toBe('RECHAZADA');
-    expect((await postularse(ana)).status).toBe(409);
+    const reintento = await postularse(ana);
+    expect(reintento.status).toBe(409);
+    expect(reintento.cuerpo.codigo).toBe('POSTULACION_RECHAZADA');
   });
 
   test('da de baja a una aceptada con motivo, y libera el cupo', async () => {
@@ -377,7 +385,9 @@ describe('PATCH /colaboradoras/:id/postulaciones/:postulacionId (colaboradora)',
     expect(status).toBe(200);
     expect(cuerpo.bajaPor).toBe('COLABORADORA');
     expect(cuerpo.motivoBaja).toBe('No me da el tiempo');
-    expect((await postularse(ana)).status).toBe(409);
+    const reintento = await postularse(ana);
+    expect(reintento.status).toBe(409);
+    expect(reintento.cuerpo.codigo).toBe('POSTULACION_DADA_DE_BAJA');
   });
 
   test('la colaboradora no puede aceptarse a sí misma (400)', async () => {

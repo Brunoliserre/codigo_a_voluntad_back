@@ -447,10 +447,29 @@ Los controllers validan la entrada con Zod. Los services lanzan errores
 tipificados (subclases de `AppError`) que no conocen códigos HTTP.
 Un único middleware traduce cada error a una respuesta con el formato:
 
-    { "status": "fail", "message": "...", "timestamp": "..." }
+    { "status": "fail", "codigo": "CUPO_COMPLETO", "message": "...", "timestamp": "..." }
 
 `status` vale `fail` para errores 4xx y `error` para 5xx. Los errores de
 validación agregan `errores[]` con el detalle de cada campo.
+
+`codigo` es el identificador estable del error: el cliente decide por él y no por el texto de
+`message`, que puede cambiar. Los códigos están en `src/errors/codigos.js` y cada clase de error
+declara el suyo. Cambiar o borrar uno rompe el contrato con el front.
+
+- `400`: `DATOS_INVALIDOS`, `JSON_INVALIDO`, `PEDIDO_INVALIDO`
+- `401`: `NO_AUTENTICADO`, `CREDENCIALES_INVALIDAS`
+- `403`: `SIN_PERMISO`
+- `404`: `NO_ENCONTRADO`
+- `405`: `METODO_NO_PERMITIDO`
+- `409`: `PROYECTO_FINALIZADO`, `BUSQUEDA_CERRADA`, `CUPO_COMPLETO`, `CUPO_MENOR_QUE_ACEPTADAS`,
+  `PERFIL_CON_COLABORACIONES`, `EMAIL_EN_USO`, `HABILIDAD_DUPLICADA`,
+  `ESTADO_COLABORACION_INVALIDO`, `COLABORACION_MODIFICADA`, `PROYECTO_MODIFICADO`
+- `409` (postulación no permitida, según el motivo): `POSTULACION_EN_CURSO`,
+  `POSTULACION_RECHAZADA`, `POSTULACION_DADA_DE_BAJA`
+- `422`: `HABILIDAD_INCOMPATIBLE`, `REFERENCIA_INEXISTENTE`, `FECHA_DE_CIERRE_VENCIDA`,
+  `MENSAJERIA_NO_ACEPTADA`, `MEDIO_PREFERIDO_NO_REGISTRADO`, `SIN_MEDIOS_DE_CONTACTO`,
+  `SIN_IDENTIFICACION`, `CONSENTIMIENTO_INCONSISTENTE`
+- `5xx`: `SERVICIO_EXTERNO`, `SNAPSHOT_NO_DISPONIBLE`, `ERROR_INTERNO`
 
 ### Flujo asíncrono
 

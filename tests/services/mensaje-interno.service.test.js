@@ -8,6 +8,11 @@ jest.unstable_mockModule('../../src/repositories/mensaje-interno.repository.js',
 
 jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
   obtenerProyecto: jest.fn(),
+  obtenerProyectosPorIds: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
+  obtenerColectivosPorIds: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/colaboradora.service.js', () => ({
@@ -20,6 +25,7 @@ jest.unstable_mockModule('../../src/services/notificacion.service.js', () => ({
 
 const mensajesRepo = await import('../../src/repositories/mensaje-interno.repository.js');
 const proyectoService = await import('../../src/services/proyecto.service.js');
+const colectivoService = await import('../../src/services/colectivo.service.js');
 const colaboradoraService = await import('../../src/services/colaboradora.service.js');
 const notificacionService = await import('../../src/services/notificacion.service.js');
 const mensajeService = await import('../../src/services/mensaje-interno.service.js');
@@ -124,6 +130,8 @@ const enviar = (extra = {}, remitente = usuario()) =>
 beforeEach(() => {
   jest.resetAllMocks();
   mensajesRepo.save.mockImplementation((m) => Promise.resolve(m));
+  colectivoService.obtenerColectivosPorIds.mockResolvedValue([]);
+  proyectoService.obtenerProyectosPorIds.mockResolvedValue([]);
   notificacionService.replicarPorMedioExterno.mockResolvedValue(EstadoEntregaExterna.NO_APLICA);
 });
 
@@ -225,6 +233,35 @@ describe('listarMensajes', () => {
     expect(mensajesRepo.findByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
       leido: false,
     });
+  });
+
+  test('completa colectivo y proyecto de todos los mensajes con una consulta por tipo', async () => {
+    const proyecto = crearProyecto();
+    const colectivo = { id: COLECTIVO_ID, nombre: 'Manos a la obra' };
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([
+      crearMensaje(),
+      crearMensaje({ id: OTRO_ID }),
+    ]);
+    colectivoService.obtenerColectivosPorIds.mockResolvedValue([colectivo]);
+    proyectoService.obtenerProyectosPorIds.mockResolvedValue([proyecto]);
+
+    const mensajes = await mensajeService.listarMensajes(COLABORADORA_ID);
+
+    expect(mensajes.map((m) => m.colectivo)).toEqual([colectivo, colectivo]);
+    expect(mensajes.map((m) => m.proyecto)).toEqual([proyecto, proyecto]);
+    expect(colectivoService.obtenerColectivosPorIds).toHaveBeenCalledWith([COLECTIVO_ID]);
+    expect(proyectoService.obtenerProyectosPorIds).toHaveBeenCalledWith([PROYECTO_ID]);
+  });
+
+  test('si el proyecto ya no existe, el mensaje queda sin ese dato en vez de fallar', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([crearMensaje()]);
+
+    const [mensaje] = await mensajeService.listarMensajes(COLABORADORA_ID);
+
+    expect(mensaje.proyecto).toBeNull();
+    expect(mensaje.colectivo).toBeNull();
   });
 
   test('falla si la colaboradora no existe y no consulta mensajes', async () => {

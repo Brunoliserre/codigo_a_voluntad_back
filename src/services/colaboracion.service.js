@@ -13,6 +13,7 @@ import { BusquedaCerradaError } from '../errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../errors/PostulacionNoPermitidaError.js';
 import { CupoCompletoError } from '../errors/CupoCompletoError.js';
 import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
+import { Codigo } from '../errors/codigos.js';
 import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
 export const listarColaboraciones = () => colaboracionesRepo.findAllParticipaciones();
@@ -56,16 +57,18 @@ const cargarReferencias = async ({ proyectoId, perfilId, colaboradoraId }) => {
 const exigirQuePuedaPostularse = (anteriores, perfilId) => {
   const bloqueo = anteriores.find((c) => c.impideNuevasPostulaciones());
   if (bloqueo) {
-    const motivo =
-      bloqueo.estado === EstadoColaboracion.RECHAZADA ? 'fue rechazada' : 'fue dada de baja';
+    const fueRechazada = bloqueo.estado === EstadoColaboracion.RECHAZADA;
+    const motivo = fueRechazada ? 'fue rechazada' : 'fue dada de baja';
     throw new PostulacionNoPermitidaError(
-      `La colaboradora ya no puede postularse a este proyecto: ${motivo} y no puede volver`
+      `La colaboradora ya no puede postularse a este proyecto: ${motivo} y no puede volver`,
+      fueRechazada ? Codigo.POSTULACION_RECHAZADA : Codigo.POSTULACION_DADA_DE_BAJA
     );
   }
 
   if (anteriores.some((c) => c.perfil.id === perfilId && c.estaActiva())) {
     throw new PostulacionNoPermitidaError(
-      'La colaboradora ya tiene una postulación en curso para este perfil'
+      'La colaboradora ya tiene una postulación en curso para este perfil',
+      Codigo.POSTULACION_EN_CURSO
     );
   }
 };
@@ -101,7 +104,8 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
   // único de Mongo decide cuál queda
   if (!(await colaboracionesRepo.crearPostulacion(colaboracion))) {
     throw new PostulacionNoPermitidaError(
-      'La colaboradora ya tiene una postulación en curso para este perfil'
+      'La colaboradora ya tiene una postulación en curso para este perfil',
+      Codigo.POSTULACION_EN_CURSO
     );
   }
 

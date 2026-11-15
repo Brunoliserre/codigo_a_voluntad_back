@@ -178,6 +178,45 @@
  *           type: string
  *           description: fail para los 4xx y error para los 5xx
  *           enum: [fail, error]
+ *         codigo:
+ *           type: string
+ *           description: >
+ *             Identificador estable del error. Es lo que el cliente tiene que usar para decidir
+ *             qué hacer: el texto de message puede cambiar, el código no.
+ *           enum:
+ *             - DATOS_INVALIDOS
+ *             - JSON_INVALIDO
+ *             - PEDIDO_INVALIDO
+ *             - NO_AUTENTICADO
+ *             - CREDENCIALES_INVALIDAS
+ *             - SIN_PERMISO
+ *             - NO_ENCONTRADO
+ *             - METODO_NO_PERMITIDO
+ *             - PROYECTO_FINALIZADO
+ *             - BUSQUEDA_CERRADA
+ *             - CUPO_COMPLETO
+ *             - CUPO_MENOR_QUE_ACEPTADAS
+ *             - PERFIL_CON_COLABORACIONES
+ *             - EMAIL_EN_USO
+ *             - HABILIDAD_DUPLICADA
+ *             - ESTADO_COLABORACION_INVALIDO
+ *             - COLABORACION_MODIFICADA
+ *             - PROYECTO_MODIFICADO
+ *             - POSTULACION_EN_CURSO
+ *             - POSTULACION_RECHAZADA
+ *             - POSTULACION_DADA_DE_BAJA
+ *             - HABILIDAD_INCOMPATIBLE
+ *             - REFERENCIA_INEXISTENTE
+ *             - FECHA_DE_CIERRE_VENCIDA
+ *             - MENSAJERIA_NO_ACEPTADA
+ *             - MEDIO_PREFERIDO_NO_REGISTRADO
+ *             - SIN_MEDIOS_DE_CONTACTO
+ *             - SIN_IDENTIFICACION
+ *             - CONSENTIMIENTO_INCONSISTENTE
+ *             - SERVICIO_EXTERNO
+ *             - SNAPSHOT_NO_DISPONIBLE
+ *             - ERROR_INTERNO
+ *           example: CUPO_COMPLETO
  *         message:
  *           type: string
  *           example: "Error en el campo 'nombre': Es obligatorio"
@@ -776,6 +815,15 @@
  *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *         colectivoId:
  *           $ref: '#/components/schemas/id'
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo dueño, para no tener que pedirlo aparte
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/id'
+ *             nombre:
+ *               type: string
  *         enlaceSistema:
  *           type: string
  *           nullable: true
@@ -1091,6 +1139,33 @@
  *           nullable: true
  *           description: Usuario del colectivo que envió el mensaje (null en mensajes anteriores al login)
  *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo que envió el mensaje
+ *           properties:
+ *             id:
+ *               type: string
+ *             nombre:
+ *               type: string
+ *         proyecto:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del proyecto desde el que se envió (null si ya no existe)
+ *           properties:
+ *             id:
+ *               type: string
+ *             titulo:
+ *               type: string
+ *         perfil:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del perfil al que apunta el mensaje (null si no apunta a ninguno)
+ *           properties:
+ *             id:
+ *               type: string
+ *             descripcion:
+ *               type: string
  *         contenido:
  *           type: string
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
