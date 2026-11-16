@@ -16,6 +16,9 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
+export const textoHasta = (largo) =>
+  textoRequerido().max(largo, `Debe tener como máximo ${largo} caracteres`);
+
 // Texto libre de búsqueda (?q=). Se recorta; el escape y los acentos los resuelve el repository
 export const textoDeBusqueda = () =>
   z

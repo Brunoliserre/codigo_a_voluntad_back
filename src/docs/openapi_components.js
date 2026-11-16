@@ -252,9 +252,11 @@
  *       properties:
  *         nombre:
  *           type: string
+ *           maxLength: 100
  *           example: Comedor Alegre
  *         descripcion:
  *           type: string
+ *           maxLength: 2000
  *           example: Comedor infantil ubicado en el barrio de Liniers
  *         localidadId:
  *           type: string
@@ -273,9 +275,11 @@
  *       properties:
  *         nombre:
  *           type: string
+ *           maxLength: 100
  *           example: Comedor Alegre
  *         descripcion:
  *           type: string
+ *           maxLength: 2000
  *           example: Comedor infantil y merendero del barrio de Liniers
  *         localidadId:
  *           type: string
@@ -305,6 +309,7 @@
  *           enum: [EL, ELLA, ELLE, OTRO]
  *         otroPronombre:
  *           type: string
+ *           maxLength: 30
  *     colaboradoras_medio_de_contacto:
  *       type: object
  *       required: [tipo, valor]
@@ -315,6 +320,10 @@
  *           example: EMAIL
  *         valor:
  *           type: string
+ *           description: >
+ *             Un email si el tipo es EMAIL. Para WHATSAPP y SMS, un teléfono con código de área:
+ *             de 8 a 15 dígitos, que puede llevar espacios, guiones, paréntesis y un + al principio
+ *             (por ejemplo +54 9 11 2332-4212).
  *           example: superdev@mail.com
  *     colaboradoras_medio_de_contacto_respuesta:
  *       type: object
@@ -334,19 +343,29 @@
  *       properties:
  *         nickname:
  *           type: string
+ *           maxLength: 40
  *           example: superDev123
  *         nombre:
  *           type: string
+ *           maxLength: 60
  *           example: Ana
  *         apellido:
  *           type: string
+ *           maxLength: 60
  *           example: Pérez
  *         cuentaGithub:
  *           type: string
+ *           pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+ *           description: Nombre de usuario de GitHub, no la dirección del perfil
+ *           example: anaperez
  *         cuentaGitlab:
  *           type: string
+ *           pattern: '^[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_-])?$'
+ *           description: Nombre de usuario de GitLab, no la dirección del perfil
+ *           example: anaperez
  *         presentacion:
  *           type: string
+ *           maxLength: 1000
  *         mediosDeContacto:
  *           type: array
  *           description: Cero o más, son privados y no se muestran públicamente
@@ -641,24 +660,34 @@
  *         nickname:
  *           type: string
  *           nullable: true
+ *           maxLength: 40
  *           example: superDev123
  *         nombre:
  *           type: string
  *           nullable: true
+ *           maxLength: 60
  *           example: Ana
  *         apellido:
  *           type: string
  *           nullable: true
+ *           maxLength: 60
  *           example: Pérez
  *         cuentaGithub:
  *           type: string
  *           nullable: true
+ *           pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+ *           description: Nombre de usuario de GitHub, no la dirección del perfil
+ *           example: anaperez
  *         cuentaGitlab:
  *           type: string
  *           nullable: true
+ *           pattern: '^[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_-])?$'
+ *           description: Nombre de usuario de GitLab, no la dirección del perfil
+ *           example: anaperez
  *         presentacion:
  *           type: string
  *           nullable: true
+ *           maxLength: 1000
  *           example: Desarrolladora backend con ganas de ayudar
  *         mediosDeContacto:
  *           type: array

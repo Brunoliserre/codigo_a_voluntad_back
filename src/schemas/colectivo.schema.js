@@ -4,15 +4,19 @@ import {
   enumDe,
   ordenQuery,
   paginacionQuery,
-  textoRequerido,
+  textoHasta,
   geoId,
   textoDeBusqueda,
 } from './comunes.schema.js';
 
+export const LARGO_MAXIMO_COLECTIVO = Object.freeze({ nombre: 100, descripcion: 2000 });
+const nombre = () => textoHasta(LARGO_MAXIMO_COLECTIVO.nombre);
+const descripcion = () => textoHasta(LARGO_MAXIMO_COLECTIVO.descripcion);
+
 // strictObject: rechaza con 400 cualquier campo que no esté declarado acá (ej: una clave mal escrita)
 export const crearColectivoSchema = z.strictObject({
-  nombre: textoRequerido(),
-  descripcion: textoRequerido(),
+  nombre: nombre(),
+  descripcion: descripcion(),
   localidadId: geoId().optional(),
   tipoColectivo: enumDe(TipoColectivo),
 });
@@ -21,8 +25,8 @@ export const crearColectivoSchema = z.strictObject({
 // ubicación (el colectivo pasa a ser de alcance nacional)
 export const actualizarColectivoSchema = z
   .strictObject({
-    nombre: textoRequerido().optional(),
-    descripcion: textoRequerido().optional(),
+    nombre: nombre().optional(),
+    descripcion: descripcion().optional(),
     localidadId: geoId().nullable().optional(),
     tipoColectivo: enumDe(TipoColectivo).optional(),
   })
