@@ -76,3 +76,11 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
 
   return { web, gestion, cerrado };
 };
+
+// La búsqueda es de cada perfil: «Sistema de gestión de donaciones» sigue buscando testers pero
+// cerró la búsqueda de analistas de datos. Va aparte y después de las colaboraciones, porque la
+// seed de colaboraciones se postula a ese perfil y un perfil cerrado no recibe postulaciones
+export const cerrarBusquedaDeAnalistas = async ({ gestion }) => {
+  const analista = gestion.perfiles.find((p) => p.descripcion === 'Analista de datos');
+  await proyectoService.actualizarPerfil(gestion.id, analista.id, { busquedaAbierta: false });
+};

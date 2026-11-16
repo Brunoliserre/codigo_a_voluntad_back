@@ -67,8 +67,9 @@
  *       in: query
  *       description: Orden de los proyectos. recientes (por defecto) devuelve primero el último dado
  *         de alta; antiguos, el primero; titulo, alfabético de la A a la Z; avance, el de mayor
- *         porcentaje de concreción primero; cierre, la convocatoria que vence primero (después los
- *         que no tienen fecha de cierre y al final los que ya la vencieron).
+ *         porcentaje de concreción primero; cierre, el que antes cierra la búsqueda de alguno de sus
+ *         perfiles abiertos (después los que buscan sin fecha de cierre y al final los que ya no
+ *         buscan).
  *       schema:
  *         type: string
  *         enum:
@@ -428,6 +429,14 @@
  *           minimum: 1
  *           description: Límite de colaboraciones del perfil. Si se omite, no hay límite
  *           example: 2
+ *         busquedaAbierta:
+ *           type: boolean
+ *           default: true
+ *           description: Si el perfil recibe postulaciones. Si se omite, la búsqueda nace abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           description: Fecha límite de la búsqueda del perfil. Si se omite, no tiene fecha de cierre
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -477,6 +486,16 @@
  *           nullable: true
  *           description: Con null se quita el límite
  *           example: 3
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Abre o cierra la búsqueda del perfil
+ *           example: false
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha de cierre de la búsqueda del perfil; con null queda sin fecha
+ *           example: '2026-12-31T23:59:59Z'
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -514,14 +533,6 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
- *         busquedaAbierta:
- *           type: boolean
- *           default: true
- *           description: Si el proyecto recibe postulaciones. Si se omite, la búsqueda nace abierta
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
  *     proyectos_actualizar_body:
  *       type: object
  *       minProperties: 1
@@ -546,16 +557,6 @@
  *           type: string
  *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
- *         busquedaAbierta:
- *           type: boolean
- *           description: Abre o cierra la convocatoria
- *           example: false
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           nullable: true
- *           description: Fecha de cierre de la convocatoria; con null queda sin fecha
- *           example: '2026-12-31T23:59:59Z'
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]
@@ -828,6 +829,17 @@
  *           type: integer
  *           nullable: true
  *           description: Límite de colaboraciones del perfil, null si no tiene
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Si la búsqueda del perfil está abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha límite de la búsqueda del perfil, null si no tiene
+ *         aceptaPostulaciones:
+ *           type: boolean
+ *           description: true si el proyecto está activo y la búsqueda del perfil está abierta y dentro de la fecha
  *         habilidadesRequeridas:
  *           type: array
  *           items:
@@ -908,16 +920,10 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           nullable: true
- *         busquedaAbierta:
- *           type: boolean
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           nullable: true
- *           description: Fecha límite de la búsqueda, null si no tiene
  *         aceptaPostulaciones:
  *           type: boolean
- *           description: true si el proyecto está activo, con la búsqueda abierta y dentro de la fecha
+ *           description: true si el proyecto está activo y alguno de sus perfiles tiene la búsqueda
+ *             abierta y dentro de la fecha (cada perfil dice la suya)
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto

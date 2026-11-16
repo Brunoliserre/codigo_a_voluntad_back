@@ -11,6 +11,9 @@ const perfilADTO = (perfil) => ({
   },
   modalidades: perfil.modalidades,
   cupo: perfil.cupo,
+  busquedaAbierta: perfil.busquedaAbierta,
+  busquedaHasta: perfil.busquedaHasta?.toISOString() ?? null,
+  aceptaPostulaciones: perfil.aceptaPostulaciones(),
   habilidadesRequeridas: habilidadDTO.desdeLista(perfil.habilidadesRequeridas),
   habilidadesOpcionales: habilidadDTO.desdeLista(perfil.habilidadesOpcionales),
 });
@@ -41,8 +44,7 @@ export const desde = (proyecto) => ({
   colectivo: proyecto.colectivo ? colectivoADTO(proyecto.colectivo) : null,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
-  busquedaAbierta: proyecto.busquedaAbierta,
-  busquedaHasta: proyecto.busquedaHasta?.toISOString() ?? null,
+  // Activo y con algún perfil que hoy recibe postulaciones (cada perfil dice la suya)
   aceptaPostulaciones: proyecto.aceptaPostulaciones(),
   porcentajeActual: proyecto.porcentajeActual(),
   // Solo lo ve el colectivo dueño: para cualquier otro la clave no existe

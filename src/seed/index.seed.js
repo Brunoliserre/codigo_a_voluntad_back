@@ -8,7 +8,7 @@ import { UsuarioModel } from '../repositories/schemas/usuario.schema.js';
 import { seedHabilidades } from './habilidad.seed.js';
 import { seedColaboradoras } from './colaboradora.seed.js';
 import { seedColectivos } from './colectivo.seed.js';
-import { seedProyectos } from './proyecto.seed.js';
+import { cerrarBusquedaDeAnalistas, seedProyectos } from './proyecto.seed.js';
 import { seedMensajes } from './mensaje-interno.seed.js';
 import { seedUsuarios } from './usuario.seed.js';
 import { seedColaboraciones } from './colaboracion.seed.js';
@@ -33,4 +33,5 @@ export const seedInicial = async () => {
   const usuarios = await seedUsuarios(colectivos, colaboradoras);
   await seedMensajes(proyectos, colaboradoras, usuarios);
   await seedColaboraciones(proyectos, colaboradoras);
+  await cerrarBusquedaDeAnalistas(proyectos);
 };

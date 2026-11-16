@@ -96,6 +96,11 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
     throw new BusquedaCerradaError(proyecto.id);
   }
 
+  // El proyecto busca, pero este perfil no: su búsqueda está cerrada o venció
+  if (!perfil.aceptaPostulaciones()) {
+    throw new BusquedaCerradaError(proyecto.id, 'El perfil no está recibiendo postulaciones');
+  }
+
   if (!perfil.esCubiertoPor(colaboradora)) {
     throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
   }
