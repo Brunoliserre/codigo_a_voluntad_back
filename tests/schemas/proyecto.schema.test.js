@@ -287,3 +287,22 @@ describe('buscarProyectosQuerySchema: provincia', () => {
     expect(resultado.error.issues[0].message).toBe('Debe ser un id de provincia válido');
   });
 });
+
+describe('buscarProyectosQuerySchema: orden', () => {
+  test('por defecto es recientes', () => {
+    expect(buscarProyectosQuerySchema.parse({}).orden).toBe('recientes');
+  });
+
+  test.each(['recientes', 'antiguos', 'titulo', 'avance', 'cierre'])('acepta %s', (orden) => {
+    expect(buscarProyectosQuerySchema.parse({ orden }).orden).toBe(orden);
+  });
+
+  test.each(['alfabetico', '', 'TITULO'])('rechaza %p', (orden) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ orden });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].message).toBe(
+      'Debe ser uno de: recientes, antiguos, titulo, avance, cierre'
+    );
+  });
+});

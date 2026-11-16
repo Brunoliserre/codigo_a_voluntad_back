@@ -178,7 +178,7 @@ const router = Router();
  *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
- *     - $ref: '#/components/parameters/orden'
+ *     - $ref: '#/components/parameters/ordenProyectos'
  *     responses:
  *       200:
  *         description: Proyectos del colectivo

@@ -43,14 +43,66 @@ const filtroDe = ({
   return condiciones.length > 0 ? { $and: condiciones } : {};
 };
 
-// Con limite devuelve solo esa página. Se ordena por _id según `orden` (ver paginacion.js).
-export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
-  const consulta = paginar(ProyectoModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }), {
-    pagina,
-    limite,
-  });
+// Para ordenar por título: el orden alfabético del español, sin distinguir mayúsculas ni acentos
+// ("árbol" va con la A, no al final)
+const COLLATION_ES = { locale: 'es', strength: 2 };
 
-  const docs = await consulta.populate(POBLAR);
+// El avance es el porcentaje del último logro (0 si no tiene), igual que Proyecto#porcentajeActual
+const AVANCE = { $ifNull: [{ $arrayElemAt: ['$logros.porcentajeConcrecion', -1] }, 0] };
+
+// Los órdenes que no salen de un campo guardado: se calculan en una agregación. Siempre desempata el
+// _id (el más nuevo primero) para que las páginas no se mezclen
+// - avance: el que más avanzó primero
+// - cierre: primero los que tienen una fecha de cierre por delante (la más próxima arriba), después
+//   los que no tienen fecha y al final los que ya la vencieron
+const etapasDeOrden = (orden, hoy) =>
+  orden === 'avance'
+    ? [{ $addFields: { avance: AVANCE } }, { $sort: { avance: -1, _id: -1 } }]
+    : [
+        {
+          $addFields: {
+            rangoDeCierre: {
+              $switch: {
+                branches: [
+                  { case: { $eq: [{ $ifNull: ['$busquedaHasta', null] }, null] }, then: 1 },
+                  { case: { $gte: ['$busquedaHasta', hoy] }, then: 0 },
+                ],
+                default: 2,
+              },
+            },
+          },
+        },
+        { $sort: { rangoDeCierre: 1, busquedaHasta: 1, _id: -1 } },
+      ];
+
+// Una agregación no devuelve entidades con sus habilidades: se piden solo los ids ya ordenados y
+// paginados, y después se traen los proyectos completos en ese mismo orden
+const findOrdenadosPorCalculo = async (filtro, orden, hoy, { pagina, limite }) => {
+  const etapas = [{ $match: filtro }, ...etapasDeOrden(orden, hoy)];
+  if (limite) etapas.push({ $skip: (pagina - 1) * limite }, { $limit: limite });
+  etapas.push({ $project: { _id: 0, id: 1 } });
+
+  const ids = (await ProyectoModel.aggregate(etapas)).map((doc) => doc.id);
+  const porId = new Map((await findByIds(ids)).map((proyecto) => [proyecto.id, proyecto]));
+  return ids.map((id) => porId.get(id));
+};
+
+// Con limite devuelve solo esa página. Se ordena según `orden`: recientes y antiguos por _id (ver
+// paginacion.js), titulo alfabéticamente, avance de mayor a menor y cierre por la convocatoria más
+// próxima
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const hoy = filtros.hoy ?? new Date();
+  const filtro = filtroDe({ ...filtros, hoy });
+  if (orden === 'avance' || orden === 'cierre') {
+    return findOrdenadosPorCalculo(filtro, orden, hoy, { pagina, limite });
+  }
+
+  const consulta =
+    orden === 'titulo'
+      ? ProyectoModel.find(filtro).sort({ titulo: 1, _id: -1 }).collation(COLLATION_ES)
+      : ProyectoModel.find(filtro).sort({ _id: sentidoDe(orden) });
+
+  const docs = await paginar(consulta, { pagina, limite }).populate(POBLAR);
   return docs.map(aEntidad);
 };
 

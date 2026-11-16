@@ -62,6 +62,22 @@
  *         - recientes
  *         - antiguos
  *         default: recientes
+ *     ordenProyectos:
+ *       name: orden
+ *       in: query
+ *       description: Orden de los proyectos. recientes (por defecto) devuelve primero el último dado
+ *         de alta; antiguos, el primero; titulo, alfabético de la A a la Z; avance, el de mayor
+ *         porcentaje de concreción primero; cierre, la convocatoria que vence primero (después los
+ *         que no tienen fecha de cierre y al final los que ya la vencieron).
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - recientes
+ *         - antiguos
+ *         - titulo
+ *         - avance
+ *         - cierre
+ *         default: recientes
  *     perfilId:
  *       name: perfilId
  *       in: path
