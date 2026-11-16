@@ -2,7 +2,8 @@
 import * as habilidadDTO from './habilidad.dto.js';
 import { ubicacionADTO } from './colectivo.dto.js';
 
-const perfilADTO = (perfil) => ({
+// proyecto es el dueño del perfil: aceptaPostulaciones depende también de su estado
+const perfilADTO = (perfil, proyecto) => ({
   id: perfil.id,
   descripcion: perfil.descripcion,
   compromiso: {
@@ -13,7 +14,7 @@ const perfilADTO = (perfil) => ({
   cupo: perfil.cupo,
   busquedaAbierta: perfil.busquedaAbierta,
   busquedaHasta: perfil.busquedaHasta?.toISOString() ?? null,
-  aceptaPostulaciones: perfil.aceptaPostulaciones(),
+  aceptaPostulaciones: proyecto.perfilAceptaPostulaciones(perfil),
   habilidadesRequeridas: habilidadDTO.desdeLista(perfil.habilidadesRequeridas),
   habilidadesOpcionales: habilidadDTO.desdeLista(perfil.habilidadesOpcionales),
 });
@@ -49,7 +50,7 @@ export const desde = (proyecto) => ({
   porcentajeActual: proyecto.porcentajeActual(),
   // Solo lo ve el colectivo dueño: para cualquier otro la clave no existe
   ...(proyecto.pendientes !== null && { pendientes: proyecto.pendientes }),
-  perfiles: proyecto.perfiles.map(perfilADTO),
+  perfiles: proyecto.perfiles.map((perfil) => perfilADTO(perfil, proyecto)),
   logros: proyecto.logros.map(logroADTO),
   // Quiénes participan (ACEPTADA, ocupan el perfil) o participaron (FINALIZADA). De una anónima se
   // muestra la contribución pero no quién la hizo
@@ -68,6 +69,7 @@ export const desde = (proyecto) => ({
 
 export const desdeLista = (proyectos) => proyectos.map(desde);
 export const desdePerfil = perfilADTO;
-export const desdeListaPerfiles = (perfiles) => perfiles.map(perfilADTO);
+export const desdeListaPerfiles = (perfiles, proyecto) =>
+  perfiles.map((perfil) => perfilADTO(perfil, proyecto));
 export const desdeLogro = logroADTO;
 export const desdeListaLogros = (logros) => logros.map(logroADTO);

@@ -128,6 +128,19 @@ describe('PATCH /proyectos/:id/perfiles/:perfilId', () => {
       });
     });
 
+    test('un proyecto finalizado no recibe postulaciones en ninguno de sus perfiles', async () => {
+      await enviar('PATCH', `/proyectos/${proyecto.id}`, { estado: 'FINALIZADO' });
+
+      const perfil = (
+        await enviar('GET', `/proyectos/${proyecto.id}/perfiles/${proyecto.perfiles[0].id}`)
+      ).cuerpo;
+      const leido = (await enviar('GET', `/proyectos/${proyecto.id}`)).cuerpo;
+
+      expect(perfil).toMatchObject({ busquedaAbierta: true, aceptaPostulaciones: false });
+      expect(leido.perfiles[0].aceptaPostulaciones).toBe(false);
+      expect(leido.aceptaPostulaciones).toBe(false);
+    });
+
     test('cerrarla responde 200 y deja de recibir postulaciones solo ese perfil', async () => {
       const otro = (
         await enviar('POST', `/proyectos/${proyecto.id}/perfiles`, {

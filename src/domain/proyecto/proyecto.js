@@ -95,10 +95,15 @@ export class Proyecto {
     return this.estado === Estado.FINALIZADO;
   }
 
-  // Un proyecto activo recibe postulaciones si alguno de sus perfiles tiene la búsqueda abierta y en
-  // fecha. Qué perfil puede recibirlas lo decide cada perfil (Perfil#aceptaPostulaciones)
+  // Un perfil recibe postulaciones si el proyecto está activo y la búsqueda del perfil está abierta y
+  // en fecha (Perfil#aceptaPostulaciones). Un proyecto finalizado, pausado o cancelado no recibe
+  // en ninguno de sus perfiles
+  perfilAceptaPostulaciones(perfil, hoy = new Date()) {
+    return this.estado === Estado.ACTIVO && perfil.aceptaPostulaciones(hoy);
+  }
+
+  // Un proyecto recibe postulaciones si alguno de sus perfiles las recibe
   aceptaPostulaciones(hoy = new Date()) {
-    if (this.estado !== Estado.ACTIVO) return false;
-    return this.perfiles.some((perfil) => perfil.aceptaPostulaciones(hoy));
+    return this.perfiles.some((perfil) => this.perfilAceptaPostulaciones(perfil, hoy));
   }
 }

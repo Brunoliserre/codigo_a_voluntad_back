@@ -218,6 +218,16 @@ describe('Proyecto', () => {
       expect(conPerfiles([vencido]).aceptaPostulaciones(hoy)).toBe(false);
     });
 
+    test('perfilAceptaPostulaciones mira la búsqueda del perfil y el estado del proyecto', () => {
+      const [uno, otro] = [abierto(), cerrado()];
+      const activo = conPerfiles([uno, otro]);
+      const finalizado = conPerfiles([uno, otro], { estado: Estado.FINALIZADO });
+
+      expect(activo.perfilAceptaPostulaciones(uno, hoy)).toBe(true);
+      expect(activo.perfilAceptaPostulaciones(otro, hoy)).toBe(false);
+      expect(finalizado.perfilAceptaPostulaciones(uno, hoy)).toBe(false);
+    });
+
     test('un proyecto sin perfiles no acepta postulaciones', () => {
       expect(conPerfiles([]).aceptaPostulaciones(hoy)).toBe(false);
     });
