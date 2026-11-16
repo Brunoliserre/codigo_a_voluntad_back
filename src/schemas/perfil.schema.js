@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { UnidadCompromiso } from '../domain/compromiso/unidad-compromiso.js';
 import { Modalidad } from '../domain/perfil/modalidad.js';
-import { enumDe, listaDeIds, textoRequerido } from './comunes.schema.js';
+import { enumDe, fechaOpcional, listaDeIds, textoRequerido } from './comunes.schema.js';
 
 const compromisoSchema = z.strictObject(
   {
@@ -43,6 +43,9 @@ export const crearPerfilSchema = z.strictObject({
   habilidadesOpcionalesIds: listaDeIds().default([]),
   // Sin cupo no hay límite de colaboraciones para el perfil
   cupo: cupoSchema().optional(),
+  // Si no se indica, la búsqueda del perfil nace abierta y sin fecha de cierre
+  busquedaAbierta: z.boolean({ error: 'Debe ser verdadero o falso' }).default(true),
+  busquedaHasta: fechaOpcional(),
 });
 
 export const actualizarPerfilSchema = z
@@ -54,6 +57,10 @@ export const actualizarPerfilSchema = z
     habilidadesOpcionalesIds: listaDeIds().optional(),
     // null quita el límite
     cupo: cupoSchema().nullable().optional(),
+    // busquedaHasta en null deja la búsqueda sin fecha; si la fecha ya pasó lo decide el service,
+    // porque depende también de lo guardado
+    busquedaAbierta: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    busquedaHasta: fechaOpcional().nullable(),
   })
   .refine((datos) => Object.keys(datos).length > 0, {
     message: 'Se debe indicar al menos un campo',

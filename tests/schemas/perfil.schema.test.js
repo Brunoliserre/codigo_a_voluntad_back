@@ -21,7 +21,45 @@ const erroresDe = (datos) =>
 
 describe('crearPerfilSchema', () => {
   test('acepta un perfil completo', () => {
-    expect(crearPerfilSchema.parse(datosPerfil())).toEqual(datosPerfil());
+    expect(crearPerfilSchema.parse(datosPerfil())).toEqual({
+      ...datosPerfil(),
+      busquedaAbierta: true,
+    });
+  });
+
+  describe('búsqueda', () => {
+    test('si no se indica, nace abierta y sin fecha de cierre', () => {
+      const perfil = crearPerfilSchema.parse(datosPerfil());
+
+      expect(perfil.busquedaAbierta).toBe(true);
+      expect(perfil.busquedaHasta).toBeUndefined();
+    });
+
+    test('acepta la búsqueda cerrada', () => {
+      expect(crearPerfilSchema.parse(datosPerfil({ busquedaAbierta: false })).busquedaAbierta).toBe(
+        false
+      );
+    });
+
+    test('convierte la fecha de cierre ISO en una fecha', () => {
+      const perfil = crearPerfilSchema.parse(
+        datosPerfil({ busquedaHasta: '2026-12-31T23:59:59Z' })
+      );
+
+      expect(perfil.busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+    });
+
+    test('falla si busquedaAbierta no es un booleano', () => {
+      expect(erroresDe(datosPerfil({ busquedaAbierta: 'si' }))).toEqual([
+        ['busquedaAbierta', 'Debe ser verdadero o falso'],
+      ]);
+    });
+
+    test('falla si la fecha de cierre no es una fecha ISO', () => {
+      expect(erroresDe(datosPerfil({ busquedaHasta: 'mañana' }))).toEqual([
+        ['busquedaHasta', 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z'],
+      ]);
+    });
   });
 
   describe('cupo', () => {
@@ -194,5 +232,37 @@ describe('actualizarPerfilSchema', () => {
     expect(erroresDeCambios({ compromiso: { cantidad: 5 } })).toEqual([
       ['compromiso.unidad', 'Es obligatorio'],
     ]);
+  });
+});
+
+describe('actualizarPerfilSchema: búsqueda', () => {
+  test.each([{ busquedaAbierta: true }, { busquedaAbierta: false }, { busquedaHasta: null }])(
+    'acepta %j',
+    (cambios) => {
+      expect(actualizarPerfilSchema.parse(cambios)).toEqual(cambios);
+    }
+  );
+
+  test('convierte busquedaHasta en fecha', () => {
+    const { busquedaHasta } = actualizarPerfilSchema.parse({
+      busquedaHasta: '2026-12-31T23:59:59Z',
+    });
+
+    expect(busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
+  });
+
+  test('una fecha pasada pasa el schema: la rechaza el service según lo guardado', () => {
+    expect(
+      actualizarPerfilSchema.safeParse({ busquedaHasta: '2020-01-01T00:00:00Z' }).success
+    ).toBe(true);
+  });
+
+  test.each([
+    { busquedaAbierta: 'si' },
+    { busquedaHasta: '31/12/2026' },
+    { busquedaHasta: '2026-12-31' },
+    { busquedaHasta: 0 },
+  ])('rechaza el valor inválido %j', (cambios) => {
+    expect(actualizarPerfilSchema.safeParse(cambios).success).toBe(false);
   });
 });

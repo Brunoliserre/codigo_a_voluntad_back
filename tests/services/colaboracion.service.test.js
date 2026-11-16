@@ -208,7 +208,7 @@ describe('postular', () => {
 
   test('rechaza si la búsqueda está cerrada', async () => {
     const proyecto = crearProyecto();
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
@@ -218,10 +218,37 @@ describe('postular', () => {
 
   test('rechaza si la fecha de cierre de la búsqueda ya pasó', async () => {
     const proyecto = crearProyecto();
-    proyecto.abrirBusqueda(new Date('2020-01-01'));
+    proyecto.perfiles[0].abrirBusqueda(new Date('2020-01-01'));
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
+  });
+
+  test('rechaza si la búsqueda de ese perfil está cerrada, aunque otro perfil del proyecto busque', async () => {
+    const cerrado = crearPerfil();
+    cerrado.cerrarBusqueda();
+    const otro = new Perfil({
+      id: OTRO_ID,
+      descripcion: 'Backend',
+      habilidadesRequeridas: [react],
+    });
+    dadoQueExisten(crearProyecto({ perfiles: [cerrado, otro] }), crearColaboradora());
+
+    await expect(postular()).rejects.toThrow('El perfil no está recibiendo postulaciones');
+
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
+  });
+
+  test('acepta postularse al perfil que busca, aunque otro perfil del proyecto esté cerrado', async () => {
+    const cerrado = new Perfil({
+      id: OTRO_ID,
+      descripcion: 'Diseño',
+      habilidadesRequeridas: [react],
+      busquedaAbierta: false,
+    });
+    dadoQueExisten(crearProyecto({ perfiles: [crearPerfil(), cerrado] }), crearColaboradora());
+
+    await expect(postular()).resolves.toBeInstanceOf(Colaboracion);
   });
 
   test.each([Estado.PAUSADO, Estado.CANCELADO])(
@@ -235,7 +262,7 @@ describe('postular', () => {
 
   test('acepta postularse hasta la fecha de cierre', async () => {
     const proyecto = crearProyecto();
-    proyecto.abrirBusqueda(new Date(Date.now() + 60_000));
+    proyecto.perfiles[0].abrirBusqueda(new Date(Date.now() + 60_000));
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).resolves.toBeInstanceOf(Colaboracion);
@@ -251,7 +278,7 @@ describe('postular', () => {
 
   test('la búsqueda cerrada se informa antes que una habilidad incompatible', async () => {
     const proyecto = crearProyecto();
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     dadoQueExisten(proyecto, crearColaboradora([python]));
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);

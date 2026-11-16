@@ -5,8 +5,8 @@ import * as proyectoService from '../../src/services/proyecto.service.js';
 import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 
 // GET /proyectos?orden= y GET /colectivos/:id/proyectos?orden=: además de recientes y antiguos,
-// se ordena por titulo (A-Z), avance (el que más avanzó primero) y cierre (la convocatoria que
-// vence primero). Todos desempatan igual, así que las páginas no se mezclan.
+// se ordena por titulo (A-Z), avance (el que más avanzó primero) y cierre (el que primero cierra la
+// búsqueda de uno de sus perfiles abiertos). Todos desempatan igual, así que las páginas no se mezclan.
 
 const EN_DIAS = (dias) => new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
 
@@ -14,12 +14,21 @@ let servidor;
 let baseUrl;
 let colectivo;
 
-const crearProyecto = async (titulo, { logros = [], ...datos } = {}) => {
+// La búsqueda es de cada perfil: el cierre de un proyecto sale de los suyos
+const perfil = (extra = {}) => ({
+  descripcion: 'Un perfil',
+  compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+  modalidades: ['GRATUITA'],
+  habilidadesRequeridasIds: [],
+  ...extra,
+});
+
+const crearProyecto = async (titulo, { logros = [], perfiles = [perfil()] } = {}) => {
   const proyecto = await proyectoService.crearProyecto({
     titulo,
     descripcion: 'Un proyecto',
     colectivoId: colectivo.id,
-    ...datos,
+    perfiles,
   });
   for (const porcentajeConcrecion of logros) {
     await proyectoService.agregarLogro(proyecto.id, {
@@ -40,12 +49,22 @@ beforeAll(async () => {
 
   // Se crean en este orden (el último es el más reciente). El avance es el del último logro:
   // Zapatería tuvo 90 y volvió a 50
-  await crearProyecto('árbol de turnos', { logros: [30], busquedaHasta: EN_DIAS(10) });
-  await crearProyecto('Biblioteca', { logros: [80], busquedaHasta: EN_DIAS(3) });
+  // árbol de turnos tiene otro perfil con una fecha más cercana, pero cerrado: no cuenta
+  await crearProyecto('árbol de turnos', {
+    logros: [30],
+    perfiles: [
+      perfil({ busquedaHasta: EN_DIAS(10) }),
+      perfil({ busquedaAbierta: false, busquedaHasta: EN_DIAS(1) }),
+    ],
+  });
+  await crearProyecto('Biblioteca', {
+    logros: [80],
+    perfiles: [perfil({ busquedaHasta: EN_DIAS(3) })],
+  });
   await crearProyecto('cocina comunitaria');
   await crearProyecto('Zapatería', {
     logros: [90, 50],
-    busquedaHasta: new Date('2020-01-01T00:00:00Z'),
+    perfiles: [perfil({ busquedaHasta: new Date('2020-01-01T00:00:00Z') })],
   });
   await crearProyecto('Archivo', { logros: [10] });
 

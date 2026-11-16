@@ -7,18 +7,23 @@ import { contieneTexto } from './texto.js';
 const POBLAR = ['perfiles.habilidadesRequeridas', 'perfiles.habilidadesOpcionales'];
 
 // La misma regla que Proyecto#aceptaPostulaciones(hoy), resuelta en la base para que la paginación
-// y el total salgan bien. busquedaHasta: null también encuentra los documentos sin el campo
+// y el total salgan bien: el proyecto está activo y algún perfil tiene la búsqueda abierta y en fecha.
+// busquedaHasta: null también encuentra los perfiles sin el campo
 const aceptaPostulacionesEn = (hoy) => ({
   estado: Estado.ACTIVO,
-  busquedaAbierta: true,
-  $or: [{ busquedaHasta: null }, { busquedaHasta: { $gte: hoy } }],
+  perfiles: {
+    $elemMatch: {
+      busquedaAbierta: true,
+      $or: [{ busquedaHasta: null }, { busquedaHasta: { $gte: hoy } }],
+    },
+  },
 });
 
 // Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
 // Con colectivoId, solo los de ese colectivo; con colectivoIds, los de cualquiera de esos. Con aceptaPostulaciones, los que hoy reciben
 // postulaciones (true) o los que no (false). Con q, los que tienen ese texto en el título o la
 // descripción. Las condiciones van en un $and para que estado y la
-// regla de la convocatoria no se pisen en la misma clave
+// regla de la búsqueda no se pisen en la misma clave
 const filtroDe = ({
   q,
   habilidadIds,
@@ -53,26 +58,54 @@ const AVANCE = { $ifNull: [{ $arrayElemAt: ['$logros.porcentajeConcrecion', -1] 
 // Los órdenes que no salen de un campo guardado: se calculan en una agregación. Siempre desempata el
 // _id (el más nuevo primero) para que las páginas no se mezclen
 // - avance: el que más avanzó primero
-// - cierre: primero los que tienen una fecha de cierre por delante (la más próxima arriba), después
-//   los que no tienen fecha y al final los que ya la vencieron
+// - cierre: la búsqueda de un proyecto cierra cuando cierra su primer perfil abierto. Primero los que
+//   tienen una fecha de cierre por delante (la más próxima arriba), después los que buscan sin fecha
+//   y al final los que ya no buscan (sin perfiles abiertos o con la fecha vencida)
 const etapasDeOrden = (orden, hoy) =>
   orden === 'avance'
     ? [{ $addFields: { avance: AVANCE } }, { $sort: { avance: -1, _id: -1 } }]
     : [
         {
           $addFields: {
+            abiertos: {
+              $filter: {
+                input: '$perfiles',
+                as: 'perfil',
+                cond: {
+                  $and: [
+                    { $ne: ['$$perfil.busquedaAbierta', false] },
+                    {
+                      $or: [
+                        { $eq: [{ $ifNull: ['$$perfil.busquedaHasta', null] }, null] },
+                        { $gte: ['$$perfil.busquedaHasta', hoy] },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
+          $addFields: {
+            // La fecha más próxima entre los perfiles abiertos; null si ninguno tiene fecha
+            proximoCierre: { $min: '$abiertos.busquedaHasta' },
+          },
+        },
+        {
+          $addFields: {
             rangoDeCierre: {
               $switch: {
                 branches: [
-                  { case: { $eq: [{ $ifNull: ['$busquedaHasta', null] }, null] }, then: 1 },
-                  { case: { $gte: ['$busquedaHasta', hoy] }, then: 0 },
+                  { case: { $ne: [{ $ifNull: ['$proximoCierre', null] }, null] }, then: 0 },
+                  { case: { $gt: [{ $size: '$abiertos' }, 0] }, then: 1 },
                 ],
                 default: 2,
               },
             },
           },
         },
-        { $sort: { rangoDeCierre: 1, busquedaHasta: 1, _id: -1 } },
+        { $sort: { rangoDeCierre: 1, proximoCierre: 1, _id: -1 } },
       ];
 
 // Una agregación no devuelve entidades con sus habilidades: se piden solo los ids ya ordenados y
@@ -88,7 +121,7 @@ const findOrdenadosPorCalculo = async (filtro, orden, hoy, { pagina, limite }) =
 };
 
 // Con limite devuelve solo esa página. Se ordena según `orden`: recientes y antiguos por _id (ver
-// paginacion.js), titulo alfabéticamente, avance de mayor a menor y cierre por la convocatoria más
+// paginacion.js), titulo alfabéticamente, avance de mayor a menor y cierre por la búsqueda más
 // próxima
 export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
   const hoy = filtros.hoy ?? new Date();

@@ -209,7 +209,7 @@ describe('postular', () => {
   });
 
   test('no permite postularse con la búsqueda cerrada', async () => {
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     await proyectoService.guardar(proyecto);
 
     await expect(postularse()).rejects.toThrow(BusquedaCerradaError);

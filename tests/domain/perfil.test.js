@@ -130,4 +130,126 @@ describe('Perfil', () => {
       expect(perfil.habilidadesRequeridas).toEqual([react]);
     });
   });
+
+  describe('búsqueda', () => {
+    const HOY = new Date('2026-11-10T12:00:00Z');
+    const HASTA = new Date('2026-12-31T23:59:59Z');
+    const OTRA = new Date('2027-06-30T23:59:59Z');
+    const conBusqueda = (busquedaAbierta, busquedaHasta = null) =>
+      new Perfil({ descripcion: 'Backend', busquedaAbierta, busquedaHasta });
+
+    it('nace con la búsqueda abierta y sin fecha de cierre', () => {
+      const perfil = new Perfil({ descripcion: 'Backend' });
+
+      expect(perfil.busquedaAbierta).toBe(true);
+      expect(perfil.busquedaHasta).toBeNull();
+    });
+
+    it('acepta postulaciones con la búsqueda abierta y sin fecha de cierre', () => {
+      expect(conBusqueda(true).aceptaPostulaciones(HOY)).toBe(true);
+    });
+
+    it('no acepta postulaciones con la búsqueda cerrada', () => {
+      expect(conBusqueda(false).aceptaPostulaciones(HOY)).toBe(false);
+    });
+
+    it('acepta postulaciones hasta la fecha de cierre inclusive', () => {
+      const perfil = conBusqueda(true, HOY);
+
+      expect(perfil.aceptaPostulaciones(HOY)).toBe(true);
+      expect(perfil.aceptaPostulaciones(new Date('2026-11-10T11:00:00Z'))).toBe(true);
+    });
+
+    it('no acepta postulaciones después de la fecha de cierre', () => {
+      const perfil = conBusqueda(true, HOY);
+
+      expect(perfil.aceptaPostulaciones(new Date('2026-11-10T12:00:01Z'))).toBe(false);
+    });
+
+    it('cerrar la búsqueda conserva la fecha de cierre', () => {
+      const perfil = conBusqueda(true, HASTA);
+
+      perfil.cerrarBusqueda();
+
+      expect(perfil.busquedaAbierta).toBe(false);
+      expect(perfil.busquedaHasta).toEqual(HASTA);
+    });
+
+    it('abrir la búsqueda sin fecha quita la fecha de cierre anterior', () => {
+      const perfil = conBusqueda(false, HASTA);
+
+      perfil.abrirBusqueda();
+
+      expect(perfil.busquedaAbierta).toBe(true);
+      expect(perfil.busquedaHasta).toBeNull();
+    });
+
+    it('abrir la búsqueda con fecha la fija como nuevo cierre', () => {
+      const perfil = conBusqueda(false);
+
+      perfil.abrirBusqueda(HASTA);
+
+      expect(perfil.busquedaAbierta).toBe(true);
+      expect(perfil.busquedaHasta).toEqual(HASTA);
+    });
+
+    describe('cambiarBusqueda', () => {
+      it('cerrar conserva la fecha', () => {
+        const perfil = conBusqueda(true, HASTA);
+
+        perfil.cambiarBusqueda({ abierta: false });
+
+        expect(perfil.busquedaAbierta).toBe(false);
+        expect(perfil.busquedaHasta).toEqual(HASTA);
+      });
+
+      it('reabrir sin fecha conserva la guardada', () => {
+        const perfil = conBusqueda(false, HASTA);
+
+        perfil.cambiarBusqueda({ abierta: true });
+
+        expect(perfil.busquedaAbierta).toBe(true);
+        expect(perfil.busquedaHasta).toEqual(HASTA);
+      });
+
+      it('reabrir con hasta en null la deja sin fecha', () => {
+        const perfil = conBusqueda(false, HASTA);
+
+        perfil.cambiarBusqueda({ abierta: true, hasta: null });
+
+        expect(perfil.busquedaAbierta).toBe(true);
+        expect(perfil.busquedaHasta).toBeNull();
+      });
+
+      it('cambiar solo la fecha no abre una búsqueda cerrada', () => {
+        const perfil = conBusqueda(false, HASTA);
+
+        perfil.cambiarBusqueda({ hasta: OTRA });
+
+        expect(perfil.busquedaAbierta).toBe(false);
+        expect(perfil.busquedaHasta).toEqual(OTRA);
+      });
+
+      it('cambiar solo la fecha de una abierta la deja abierta', () => {
+        const perfil = conBusqueda(true, HASTA);
+
+        perfil.cambiarBusqueda({ hasta: OTRA });
+
+        expect(perfil.busquedaAbierta).toBe(true);
+        expect(perfil.busquedaHasta).toEqual(OTRA);
+      });
+    });
+
+    describe('busquedaVencida', () => {
+      it.each([
+        ['abierta con la fecha pasada', true, new Date('2026-11-09T00:00:00Z'), true],
+        ['abierta con la fecha justo hoy', true, HOY, false],
+        ['abierta con la fecha por venir', true, new Date('2026-12-31T00:00:00Z'), false],
+        ['abierta sin fecha', true, null, false],
+        ['cerrada con la fecha pasada', false, new Date('2026-11-09T00:00:00Z'), false],
+      ])('%s', (_caso, abierta, hasta, esperado) => {
+        expect(conBusqueda(abierta, hasta).busquedaVencida(HOY)).toBe(esperado);
+      });
+    });
+  });
 });
