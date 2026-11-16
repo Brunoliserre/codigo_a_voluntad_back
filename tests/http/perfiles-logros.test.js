@@ -118,6 +118,76 @@ describe('PATCH /proyectos/:id/perfiles/:perfilId', () => {
 
     expect((await enviar('PATCH', rutaPerfil(), { descripcion: 'Tester' })).status).toBe(409);
   });
+
+  describe('la búsqueda del perfil', () => {
+    test('un perfil nuevo trae la búsqueda abierta, sin fecha y recibiendo postulaciones', () => {
+      expect(proyecto.perfiles[0]).toMatchObject({
+        busquedaAbierta: true,
+        busquedaHasta: null,
+        aceptaPostulaciones: true,
+      });
+    });
+
+    test('un proyecto finalizado no recibe postulaciones en ninguno de sus perfiles', async () => {
+      await enviar('PATCH', `/proyectos/${proyecto.id}`, { estado: 'FINALIZADO' });
+
+      const perfil = (
+        await enviar('GET', `/proyectos/${proyecto.id}/perfiles/${proyecto.perfiles[0].id}`)
+      ).cuerpo;
+      const leido = (await enviar('GET', `/proyectos/${proyecto.id}`)).cuerpo;
+
+      expect(perfil).toMatchObject({ busquedaAbierta: true, aceptaPostulaciones: false });
+      expect(leido.perfiles[0].aceptaPostulaciones).toBe(false);
+      expect(leido.aceptaPostulaciones).toBe(false);
+    });
+
+    test('cerrarla responde 200 y deja de recibir postulaciones solo ese perfil', async () => {
+      const otro = (
+        await enviar('POST', `/proyectos/${proyecto.id}/perfiles`, {
+          descripcion: 'Backend',
+          compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+          modalidades: ['GRATUITA'],
+          habilidadesRequeridasIds: [habilidad.id],
+        })
+      ).cuerpo;
+
+      const { status, cuerpo } = await enviar('PATCH', rutaPerfil(), { busquedaAbierta: false });
+
+      expect(status).toBe(200);
+      expect(cuerpo).toMatchObject({ busquedaAbierta: false, aceptaPostulaciones: false });
+      const leido = (await enviar('GET', `/proyectos/${proyecto.id}`)).cuerpo;
+      expect(leido.perfiles.find((p) => p.id === otro.id).aceptaPostulaciones).toBe(true);
+      expect(leido.aceptaPostulaciones).toBe(true);
+    });
+
+    test('con una fecha de cierre la guarda y null la quita', async () => {
+      const con = await enviar('PATCH', rutaPerfil(), { busquedaHasta: '2099-12-31T23:59:59Z' });
+      expect(con.cuerpo.busquedaHasta).toBe('2099-12-31T23:59:59.000Z');
+
+      const sin = await enviar('PATCH', rutaPerfil(), { busquedaHasta: null });
+      expect(sin.cuerpo.busquedaHasta).toBeNull();
+    });
+
+    test('reabrir con una fecha de cierre pasada responde 422 y no cambia nada', async () => {
+      await enviar('PATCH', rutaPerfil(), { busquedaAbierta: false });
+
+      const { status } = await enviar('PATCH', rutaPerfil(), {
+        busquedaAbierta: true,
+        busquedaHasta: '2020-01-01T00:00:00Z',
+      });
+
+      expect(status).toBe(422);
+      const leido = (await enviar('GET', `/proyectos/${proyecto.id}`)).cuerpo;
+      expect(leido.perfiles[0]).toMatchObject({ busquedaAbierta: false, busquedaHasta: null });
+    });
+
+    test.each([
+      ['un valor que no es booleano', { busquedaAbierta: 'si' }],
+      ['una fecha que no es fecha', { busquedaHasta: 'mañana' }],
+    ])('responde 400 con %s', async (_caso, body) => {
+      expect((await enviar('PATCH', rutaPerfil(), body)).status).toBe(400);
+    });
+  });
 });
 
 describe('DELETE /proyectos/:id/perfiles/:perfilId', () => {

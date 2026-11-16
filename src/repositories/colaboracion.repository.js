@@ -58,7 +58,14 @@ const findParticipaciones = async (filtro) => {
   return docs.map(aEntidad);
 };
 
-export const findAllParticipaciones = () => findParticipaciones({});
+// El listado público de participaciones: se pagina y se ordena como el resto de los listados
+// (por _id según `orden`). Las consultas internas de arriba siguen devolviendo todo
+const SOLO_PARTICIPACIONES = { estado: { $in: ESTADOS_DE_PARTICIPACION } };
+
+export const findAllParticipaciones = (paginacion) =>
+  findPaginado(SOLO_PARTICIPACIONES, paginacion);
+
+export const countParticipaciones = () => ColaboracionModel.countDocuments(SOLO_PARTICIPACIONES);
 
 export const findParticipacionesDeProyectos = (proyectoIds) =>
   findParticipaciones({ proyectoId: { $in: proyectoIds } });
@@ -66,8 +73,23 @@ export const findParticipacionesDeProyectos = (proyectoIds) =>
 export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
   findParticipaciones({ colaboradoraId: { $in: colaboradoraIds } });
 
+// Cuántas postulaciones PENDIENTE tiene cada proyecto: Map proyectoId -> cantidad. Los proyectos sin
+// pendientes no figuran en el Map
+export const contarPendientesDeProyectos = async (proyectoIds) => {
+  const cuentas = await ColaboracionModel.aggregate([
+    { $match: { proyectoId: { $in: proyectoIds }, estado: EstadoColaboracion.PENDIENTE } },
+    { $group: { _id: '$proyectoId', cantidad: { $sum: 1 } } },
+  ]);
+  return new Map(cuentas.map((c) => [c._id, c.cantidad]));
+};
+
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
+
+// Cuántas participaciones hay en total (ACEPTADA o FINALIZADA): las postulaciones pendientes,
+// rechazadas o canceladas no cuentan
+export const contarParticipaciones = () =>
+  ColaboracionModel.countDocuments({ estado: { $in: ESTADOS_DE_PARTICIPACION } });
 
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;

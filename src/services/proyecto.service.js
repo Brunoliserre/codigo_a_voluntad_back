@@ -52,6 +52,8 @@ const construirPerfil = async ({
   habilidadesRequeridasIds = [],
   habilidadesOpcionalesIds = [],
   cupo = null,
+  busquedaAbierta = true,
+  busquedaHasta = null,
 }) => {
   const habilidadesRequeridas = await habilidadService.obtenerPorIds(habilidadesRequeridasIds);
   const habilidadesOpcionales = await habilidadService.obtenerPorIds(habilidadesOpcionalesIds);
@@ -63,6 +65,8 @@ const construirPerfil = async ({
     habilidadesRequeridas,
     habilidadesOpcionales,
     cupo,
+    busquedaAbierta,
+    busquedaHasta,
   });
 };
 
@@ -95,6 +99,19 @@ const conColectivos = async (proyectos) => {
 };
 
 const completar = async (proyectos) => conColectivos(await conColaboraciones(proyectos));
+
+// Las postulaciones pendientes solo las ve el colectivo dueño: a los proyectos de otro colectivo (o
+// sin sesión) no se les carga y el DTO no incluye el campo. Un proyecto del dueño sin pendientes
+// informa 0, nunca null. usuario es el de la sesión (req.usuario) o undefined
+const conPendientes = async (proyectos, usuario) => {
+  const propios = proyectos.filter(
+    (p) => usuario?.colectivoId && p.colectivoId === usuario.colectivoId
+  );
+  if (propios.length === 0) return proyectos;
+  const cuentas = await colaboracionesRepo.contarPendientesDeProyectos(propios.map((p) => p.id));
+  for (const proyecto of propios) proyecto.cargarPendientes(cuentas.get(proyecto.id) ?? 0);
+  return proyectos;
+};
 
 // Devuelve una página de resultados junto con el total, para que el cliente sepa cuántas páginas hay
 export const listarProyectos = async ({
@@ -129,9 +146,12 @@ export const listarProyectos = async ({
 
 // Los proyectos de un colectivo, con los mismos filtros y paginación que el listado general.
 // 404 si el colectivo no existe; si existe y no tiene proyectos, la página viene vacía.
-export const listarProyectosDeColectivo = async (colectivoId, filtros = {}) => {
+// Si lo pide el propio colectivo, cada proyecto trae cuántas postulaciones pendientes tiene.
+export const listarProyectosDeColectivo = async (colectivoId, filtros = {}, usuario) => {
   await colectivoService.obtenerColectivo(colectivoId);
-  return listarProyectos({ ...filtros, colectivoId });
+  const pagina = await listarProyectos({ ...filtros, colectivoId });
+  await conPendientes(pagina.resultados, usuario);
+  return pagina;
 };
 
 export const obtenerProyecto = async (id) => {
@@ -143,8 +163,8 @@ export const obtenerProyecto = async (id) => {
 export const obtenerProyectosPorIds = async (ids) =>
   ids.length === 0 ? [] : proyectosRepo.findByIds(ids);
 
-export const obtenerProyectoConColaboraciones = async (id) => {
-  const [proyecto] = await completar([await obtenerProyecto(id)]);
+export const obtenerProyectoConColaboraciones = async (id, usuario) => {
+  const [proyecto] = await conPendientes(await completar([await obtenerProyecto(id)]), usuario);
   return proyecto;
 };
 
@@ -154,8 +174,6 @@ export const crearProyecto = async ({
   perfiles = [],
   enlaceSistema = null,
   enlaceCodigoFuente = null,
-  busquedaAbierta = true,
-  busquedaHasta = null,
   colectivoId,
 }) => {
   const colectivo = await comoReferencia(() => colectivoService.obtenerColectivo(colectivoId));
@@ -171,8 +189,6 @@ export const crearProyecto = async ({
     perfiles: perfilesConstruidos,
     enlaceSistema,
     enlaceCodigoFuente,
-    busquedaAbierta,
-    busquedaHasta,
     colectivoId: colectivo.id,
   });
 
@@ -198,18 +214,12 @@ const cerrarColaboraciones = async (proyectoId) => {
   throw new ColaboracionModificadaError();
 };
 
-// El PATCH del proyecto: edita los datos y la convocatoria y, si viene estado FINALIZADO, lo
-// finaliza. Un proyecto finalizado no se edita más (409). Volver a finalizarlo, sin otros cambios,
+// El PATCH del proyecto: edita los datos y, si viene estado FINALIZADO, lo finaliza. Un proyecto finalizado no se edita más (409). Volver a finalizarlo, sin otros cambios,
 // devuelve el proyecto como está y completa un cierre que haya quedado a medias.
-// La fecha vencida se valida solo si el pedido toca la convocatoria: un proyecto cuya convocatoria
-// venció con el tiempo igual puede cambiar su título.
 // Al finalizar, primero se guarda el proyecto (desde ahí no entran postulaciones ni aceptaciones
 // nuevas) y después se cierran sus colaboraciones: las aceptadas quedan FINALIZADAS y las
 // pendientes, CANCELADAS
-export const actualizarProyecto = async (
-  id,
-  { estado, busquedaAbierta, busquedaHasta, ...datos }
-) => {
+export const actualizarProyecto = async (id, { estado, ...datos }) => {
   const proyecto = await obtenerProyecto(id);
   const finaliza = estado === Estado.FINALIZADO;
 
@@ -218,11 +228,7 @@ export const actualizarProyecto = async (
     // reintentos agotados), quedan aceptadas o pendientes en pie que ningún otro pedido puede
     // cerrar. Volver a finalizar las cierra; si no quedó nada en pie, no cambia nada. Responde 200
     // porque el proyecto ya está como se pidió
-    const soloFinaliza =
-      finaliza &&
-      busquedaAbierta === undefined &&
-      busquedaHasta === undefined &&
-      Object.keys(datos).length === 0;
+    const soloFinaliza = finaliza && Object.keys(datos).length === 0;
     if (soloFinaliza) {
       await cerrarColaboraciones(id);
       const [finalizado] = await completar([proyecto]);
@@ -235,11 +241,6 @@ export const actualizarProyecto = async (
   }
 
   proyecto.cambiarDatos(datos);
-
-  if (busquedaAbierta !== undefined || busquedaHasta !== undefined) {
-    proyecto.cambiarBusqueda({ abierta: busquedaAbierta, hasta: busquedaHasta });
-    if (proyecto.busquedaVencida()) throw new FechaDeCierreVencidaError(id);
-  }
 
   if (finaliza) proyecto.finalizar();
 
@@ -278,7 +279,16 @@ export const obtenerPerfil = async (proyectoId, perfilId) => {
 export const actualizarPerfil = async (
   proyectoId,
   perfilId,
-  { descripcion, compromiso, modalidades, habilidadesRequeridasIds, habilidadesOpcionalesIds, cupo }
+  {
+    descripcion,
+    compromiso,
+    modalidades,
+    habilidadesRequeridasIds,
+    habilidadesOpcionalesIds,
+    cupo,
+    busquedaAbierta,
+    busquedaHasta,
+  }
 ) => {
   const proyecto = await obtenerProyecto(proyectoId);
   const perfil = perfilDe(proyecto, perfilId);
@@ -319,6 +329,13 @@ export const actualizarPerfil = async (
 
   if (cupo !== undefined) {
     perfil.cambiarCupo(cupo);
+  }
+
+  // La fecha vencida se valida solo si el pedido toca la búsqueda: un perfil cuya búsqueda venció
+  // con el tiempo igual puede cambiar su descripción
+  if (busquedaAbierta !== undefined || busquedaHasta !== undefined) {
+    perfil.cambiarBusqueda({ abierta: busquedaAbierta, hasta: busquedaHasta });
+    if (perfil.busquedaVencida()) throw new FechaDeCierreVencidaError(proyectoId, perfilId);
   }
 
   await guardarProyecto(proyecto);

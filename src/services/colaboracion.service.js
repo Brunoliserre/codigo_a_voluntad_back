@@ -16,7 +16,14 @@ import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaErr
 import { Codigo } from '../errors/codigos.js';
 import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
-export const listarColaboraciones = () => colaboracionesRepo.findAllParticipaciones();
+// Devuelve una página de resultados junto con el total, igual que el resto de los listados
+export const listarColaboraciones = async ({ pagina = 1, limite = 10, orden } = {}) => {
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findAllParticipaciones({ pagina, limite, orden }),
+    colaboracionesRepo.countParticipaciones(),
+  ]);
+  return { resultados, pagina, limite, total };
+};
 
 // Una por id con el mismo criterio: si no es una participación responde 404, igual que si no
 // existiera, para no revelar que hubo una postulación
@@ -87,6 +94,11 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
 
   if (!proyecto.aceptaPostulaciones()) {
     throw new BusquedaCerradaError(proyecto.id);
+  }
+
+  // El proyecto busca, pero este perfil no: su búsqueda está cerrada o venció
+  if (!perfil.aceptaPostulaciones()) {
+    throw new BusquedaCerradaError(proyecto.id, 'El perfil no está recibiendo postulaciones');
   }
 
   if (!perfil.esCubiertoPor(colaboradora)) {
