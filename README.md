@@ -206,7 +206,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
 | Colaboraciones | `GET /colaboraciones`, `GET /colaboraciones/:id` (el alta es una postulación)                       |
 | Postulaciones  | `GET` y `POST /proyectos/:id/postulaciones`, `PATCH /proyectos/:id/postulaciones/:postulacionId`, `GET /colaboradoras/:id/postulaciones`, `PATCH /colaboradoras/:id/postulaciones/:postulacionId` |
-| Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
+| Autenticación  | `POST /auth/registro`, `GET /auth/email-disponible`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout` |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo

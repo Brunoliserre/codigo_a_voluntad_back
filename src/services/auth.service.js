@@ -10,8 +10,12 @@ import { NoAutenticadoError } from '../errors/NoAutenticadoError.js';
 
 const RONDAS_BCRYPT = 10;
 
+// No reemplaza al chequeo del registro: entre la pregunta y el alta otra persona puede tomar el email, 
+// y el 409 de POST /auth/registro sigue siendo la última palabra
+export const emailDisponible = async (email) => !(await usuariosRepo.findByEmail(email));
+
 const verificarEmailLibre = async (email) => {
-  if (await usuariosRepo.findByEmail(email)) throw new EmailEnUsoError(email);
+  if (!(await emailDisponible(email))) throw new EmailEnUsoError(email);
 };
 
 export const crearUsuario = async ({

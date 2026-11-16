@@ -1,7 +1,7 @@
 import * as authService from '../services/auth.service.js';
 import * as tokenService from '../services/token.service.js';
 import * as usuarioDTO from '../dtos/usuario.dto.js';
-import { registroSchema, loginSchema } from '../schemas/auth.schema.js';
+import { emailDisponibleQuerySchema, loginSchema, registroSchema } from '../schemas/auth.schema.js';
 import { NOMBRE_COOKIE, cookieOptions } from '../config/auth.js';
 
 const ponerToken = (res, usuario) => {
@@ -13,6 +13,13 @@ export const registro = async (req, res) => {
   const usuario = await authService.registrar(datos);
   ponerToken(res, usuario);
   res.status(201).json(usuarioDTO.desde(usuario));
+};
+
+// Siempre 200: que el email esté tomado es una respuesta, no un error de este pedido
+export const emailDisponible = async (req, res) => {
+  const { email } = emailDisponibleQuerySchema.parse(req.query);
+  const disponible = await authService.emailDisponible(email);
+  res.status(200).json({ email, disponible });
 };
 
 export const login = async (req, res) => {

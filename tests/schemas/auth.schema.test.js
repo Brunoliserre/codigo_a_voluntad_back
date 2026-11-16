@@ -1,5 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
-import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
+import {
+  emailDisponibleQuerySchema,
+  registroSchema,
+  loginSchema,
+} from '../../src/schemas/auth.schema.js';
 
 const registroColaboradora = (extra = {}) => ({
   tipo: 'COLABORADORA',
@@ -86,5 +90,22 @@ describe('loginSchema', () => {
 
   test('exige los dos campos', () => {
     expect(camposConError(loginSchema, {}).sort()).toEqual(['email', 'password']);
+  });
+});
+
+describe('emailDisponibleQuerySchema', () => {
+  test('normaliza el email como el registro', () => {
+    expect(emailDisponibleQuerySchema.parse({ email: '  ANA@mail.com ' })).toEqual({
+      email: 'ana@mail.com',
+    });
+  });
+
+  test.each([
+    {},
+    { email: 'ana' },
+    { email: ['a@mail.com', 'b@mail.com'] },
+    { email: 'a@mail.com', otro: '1' },
+  ])('rechaza %j', (query) => {
+    expect(emailDisponibleQuerySchema.safeParse(query).success).toBe(false);
   });
 });
