@@ -719,6 +719,26 @@
  *           example: desarrollo_web_react
  *         descripcion:
  *           type: string
+ *     cifras_respuesta:
+ *       type: object
+ *       properties:
+ *         proyectosActivos:
+ *           type: integer
+ *           minimum: 0
+ *           description: Proyectos en estado ACTIVO
+ *         colectivos:
+ *           type: integer
+ *           minimum: 0
+ *           description: Colectivos registrados
+ *         colaboradoras:
+ *           type: integer
+ *           minimum: 0
+ *           description: Personas registradas para colaborar
+ *         colaboraciones:
+ *           type: integer
+ *           minimum: 0
+ *           description: Colaboraciones aceptadas y finalizadas. No cuenta las postulaciones
+ *             pendientes, rechazadas ni canceladas
  *     provincias_respuesta:
  *       type: object
  *       properties:

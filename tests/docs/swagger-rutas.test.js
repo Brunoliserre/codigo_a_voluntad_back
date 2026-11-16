@@ -16,6 +16,7 @@ const MONTAJES = {
   'health.js': '',
   'auth.routes.js': '/auth',
   'provincia.routes.js': '/provincias',
+  'cifras.routes.js': '/cifras',
 };
 
 const aFormatoOpenApi = (ruta) => ruta.replace(/:(\w+)/g, '{$1}');

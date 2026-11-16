@@ -41,6 +41,7 @@ describe('método no permitido', () => {
     ['PUT', `/colaboradoras/${ID}/mensajes`, 'GET, HEAD, OPTIONS, POST'],
     ['DELETE', `/colaboradoras/${ID}/mensajes/${ID}`, 'OPTIONS, PATCH'],
     ['POST', '/healthcheck', 'GET, HEAD, OPTIONS'],
+    ['POST', '/cifras', 'GET, HEAD, OPTIONS'],
   ])('%s %s responde 405 con Allow: %s', async (metodo, ruta, permitidos) => {
     const respuesta = await pedir(metodo, ruta);
 
