@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 // Los colectivos con localidad necesitan el snapshot de Geo: se simula con unas pocas localidades
-// de tres provincias (más la de Comedor Alegre, que usa el seed inicial)
+// de tres provincias; La Floresta (1401401002) es la localidad de Comedor Alegre (seed inicial)
 const LOCALIDADES = [
   ['1401401002', 'La Floresta', '14', 'Córdoba'],
   ['1401401003', 'Alta Córdoba', '14', 'Córdoba'],

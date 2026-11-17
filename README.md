@@ -141,8 +141,8 @@ sigue funcionando) y le suma:
 | Habilidades       | 22 más (25 en total)                                                          |
 | Colectivos        | 40 más: 34 con localidad (al menos uno por provincia) y 6 de alcance nacional |
 | Colaboradoras     | 145 más, con 1 a 4 habilidades y distintas preferencias de contacto           |
-| Proyectos         | 2 a 4 por colectivo nuevo, en los cuatro estados                              |
-| Postulaciones     | 0 a 4 por perfil, en los cinco estados y respetando el cupo                   |
+| Proyectos         | 2 a 4 por colectivo nuevo; entre todos hay de los cuatro estados              |
+| Postulaciones     | 0 a 4 por perfil, respetando el cupo; entre todas hay de los cinco estados    |
 | Mensajes internos | 200 más, algunos leídos                                                       |
 
 Con la semilla por defecto (2026) quedan, contando la seed inicial, 42 colectivos (7 nacionales),
