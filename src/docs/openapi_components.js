@@ -629,7 +629,6 @@
  *     mensajes_leido_body:
  *       type: object
  *       required: [leido]
- *       additionalProperties: false
  *       properties:
  *         leido:
  *           type: boolean

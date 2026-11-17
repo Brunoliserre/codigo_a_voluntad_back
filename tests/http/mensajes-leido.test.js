@@ -159,9 +159,24 @@ describe('PATCH /colaboradoras/:id/mensajes/:mensajeId', () => {
     expect(respuesta.status).toBe(401);
   });
 
-  test('en su propia bandeja, un mensaje que es de otra colaboradora responde 404', async () => {
-    const respuesta = await marcar({ leido: false }, deBeto(), beto.id);
+  test('un mensaje de Ana pedido desde la bandeja de Beto responde 404, como uno inexistente', async () => {
+    const ajeno = await marcar({ leido: false }, deBeto(), beto.id);
+    const inexistente = await pedir(
+      'PATCH',
+      `/colaboradoras/${ana.id}/mensajes/6ac69263-c572-4246-a614-386fa9ffffff`,
+      deAna(),
+      { leido: false }
+    );
 
-    expect(respuesta.status).toBe(404);
+    expect(ajeno.status).toBe(404);
+    expect(inexistente.status).toBe(404);
+  });
+
+  test('un mensajeId mal formado responde 400', async () => {
+    const respuesta = await pedir('PATCH', `/colaboradoras/${ana.id}/mensajes/pepito`, deAna(), {
+      leido: false,
+    });
+
+    expect(respuesta.status).toBe(400);
   });
 });

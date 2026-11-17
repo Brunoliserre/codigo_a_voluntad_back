@@ -29,5 +29,5 @@ export const listarMensajesQuerySchema = z.strictObject({
 
 // Marca el mensaje como leído (true) o lo vuelve a dejar sin leer (false). No admite otros campos
 export const actualizarLeidoSchema = z.strictObject({
-  leido: z.boolean({ error: 'Debe ser true o false' }),
+  leido: z.boolean({ error: 'Debe ser verdadero o falso' }),
 });
