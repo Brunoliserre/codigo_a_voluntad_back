@@ -4,6 +4,7 @@ import {
   enviarMensajeSchema,
   listarMensajesQuerySchema,
   marcarLeidoSchema,
+  contarNoLeidosQuerySchema,
   mensajeParamsSchema,
   mensajesParamsSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
@@ -100,6 +101,16 @@ describe('listarMensajesQuerySchema', () => {
 
   test('rechaza parámetros desconocidos', () => {
     expect(() => listarMensajesQuerySchema.parse({ otro: 'x' })).toThrow();
+  });
+});
+
+describe('contarNoLeidosQuerySchema', () => {
+  test('acepta una query vacía', () => {
+    expect(contarNoLeidosQuerySchema.parse({})).toEqual({});
+  });
+
+  test.each([{ leido: 'true' }, { pagina: '1' }, { otro: 'x' }])('rechaza %j', (query) => {
+    expect(() => contarNoLeidosQuerySchema.parse(query)).toThrow();
   });
 });
 

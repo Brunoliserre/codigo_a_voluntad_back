@@ -40,6 +40,8 @@ describe('método no permitido', () => {
     ['PATCH', `/colaboraciones/${ID}`, 'GET, HEAD, OPTIONS'],
     ['PUT', `/colaboradoras/${ID}/mensajes`, 'GET, HEAD, OPTIONS, POST'],
     ['DELETE', `/colaboradoras/${ID}/mensajes/${ID}`, 'OPTIONS, PATCH'],
+    ['POST', `/colaboradoras/${ID}/mensajes/no-leidos`, 'GET, HEAD, OPTIONS'],
+    ['PATCH', `/colaboradoras/${ID}/mensajes/no-leidos`, 'GET, HEAD, OPTIONS'],
     ['POST', '/healthcheck', 'GET, HEAD, OPTIONS'],
     ['POST', '/cifras', 'GET, HEAD, OPTIONS'],
   ])('%s %s responde 405 con Allow: %s', async (metodo, ruta, permitidos) => {

@@ -626,6 +626,15 @@
  *           type: string
  *           maxLength: 1000
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *     mensajes_no_leidos_respuesta:
+ *       type: object
+ *       required: [total]
+ *       properties:
+ *         total:
+ *           type: integer
+ *           minimum: 0
+ *           description: Cantidad de mensajes sin leer de la bandeja
+ *           example: 3
  *     mensajes_leido_body:
  *       type: object
  *       required: [leido]

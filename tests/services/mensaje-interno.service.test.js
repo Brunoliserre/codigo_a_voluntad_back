@@ -289,6 +289,29 @@ describe('listarMensajes', () => {
   });
 });
 
+describe('contarNoLeidos', () => {
+  test('cuenta en el repositorio solo los no leídos, sin traer los mensajes', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(3);
+
+    const conteo = await mensajeService.contarNoLeidos(COLABORADORA_ID);
+
+    expect(conteo).toEqual({ total: 3 });
+    expect(mensajesRepo.countByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
+      leido: false,
+    });
+    expect(mensajesRepo.findByColaboradoraId).not.toHaveBeenCalled();
+  });
+
+  test('falla con 404 si la colaboradora no existe y no cuenta nada', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(mensajeService.contarNoLeidos(COLABORADORA_ID)).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.countByColaboradoraId).not.toHaveBeenCalled();
+  });
+});
+
 describe('marcarComoLeido', () => {
   test('marca el mensaje como leído y lo guarda', async () => {
     mensajesRepo.findById.mockResolvedValue(crearMensaje());

@@ -30,7 +30,7 @@ export const findByColaboradoraId = async (
   return (await consulta).map(aEntidad);
 };
 
-// Cuántos mensajes de la bandeja cumplen el filtro en total, sin paginar
+// Cuántos mensajes de la bandeja cumplen el filtro en total, sin paginar ni traer documentos
 export const countByColaboradoraId = (colaboradoraId, filtros = {}) =>
   MensajeInternoModel.countDocuments(filtroDe(colaboradoraId, filtros));
 

@@ -7320,6 +7320,73 @@
           "response": []
         },
         {
+          "name": "Contar los no leídos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve solo el total, como número', () => {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.expect(Object.keys(cuerpo)).to.eql(['total']);",
+                  "  pm.expect(cuerpo.total).to.be.a('number').and.to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "no-leidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contar los no leídos de otra colaboradora (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{idInexistente}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{idInexistente}}",
+                "mensajes",
+                "no-leidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Filtrar con un valor inválido (400)",
           "event": [
             {
