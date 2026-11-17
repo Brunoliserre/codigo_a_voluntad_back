@@ -5,20 +5,6 @@ import * as geoSnapshot from '../clients/geo.snapshot.js';
 import { limpiar, seedInicial } from './index.seed.js';
 import { SEMILLA_POR_DEFECTO, seedGrande } from './grande/index.js';
 
-await conectar();
-
-// Los colectivos con localidad necesitan el snapshot de Geo. Sin cron: el seed es un proceso corto.
-try {
-  await geoRefresh.refrescar();
-} catch (error) {
-  console.warn(`No se pudo traer el snapshot de Geo: ${error.message}`);
-  if (!(await geoSnapshot.cargarRespaldo())) {
-    console.error('No hay snapshot de Geo ni respaldo: el seed no puede resolver localidades.');
-    await mongoose.disconnect();
-    process.exit(1);
-  }
-}
-
 const limpia = process.argv.includes('--limpiar');
 const grande = process.argv.includes('--grande');
 
@@ -33,18 +19,30 @@ if (
     'NODE_ENV=production: seed:reset y seed:grande borran la base. Si de verdad es lo que querés, ' +
       'corré de nuevo con SEED_PERMITIR_PRODUCCION=1.'
   );
-  await mongoose.disconnect();
   process.exit(1);
 }
 
 // SEED_SEMILLA vacía o sin definir toma la de por defecto; cualquier otra cosa tiene que ser un
-// entero. Se revisa antes de tocar la base
+// entero de 32 bits sin signo (el generador no distingue más). Se revisa antes de conectarse
 const textoSemilla = process.env.SEED_SEMILLA?.trim();
 const semilla = textoSemilla ? Number(textoSemilla) : SEMILLA_POR_DEFECTO;
-if (grande && !Number.isInteger(semilla)) {
-  console.error(`SEED_SEMILLA tiene que ser un número entero, no «${textoSemilla}»`);
-  await mongoose.disconnect();
+if (grande && !(Number.isInteger(semilla) && semilla >= 0 && semilla <= 0xffffffff)) {
+  console.error(`SEED_SEMILLA tiene que ser un entero entre 0 y 4294967295, no «${textoSemilla}»`);
   process.exit(1);
+}
+
+await conectar();
+
+// Los colectivos con localidad necesitan el snapshot de Geo. Sin cron: el seed es un proceso corto.
+try {
+  await geoRefresh.refrescar();
+} catch (error) {
+  console.warn(`No se pudo traer el snapshot de Geo: ${error.message}`);
+  if (!(await geoSnapshot.cargarRespaldo())) {
+    console.error('No hay snapshot de Geo ni respaldo: el seed no puede resolver localidades.');
+    await mongoose.disconnect();
+    process.exit(1);
+  }
 }
 
 try {

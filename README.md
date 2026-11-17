@@ -153,8 +153,9 @@ Es **determinista**: con la misma semilla carga los mismos nombres, provincias, 
 para poder repetir capturas. Cambian los ids, las fechas de alta y las fechas relativas a hoy
 (cierre de búsquedas y logros); los nombres de las localidades salen del snapshot de Geo vigente.
 Todo pasa por los mismos schemas de Zod y services que la API (los colectivos y las colaboradoras se
-dan de alta como en `POST /auth/registro`), con localidades reales del snapshot de Geo. La excepción son los estados `PAUSADO` y `CANCELADO`: la API
-todavía no tiene cómo pasar un proyecto a esos estados, así que la seed los asigna directo.
+dan de alta como en `POST /auth/registro`), con localidades reales del snapshot de Geo. La excepción
+son los estados `PAUSADO` y `CANCELADO`: la API todavía no tiene cómo pasar un proyecto a esos
+estados, así que la seed los asigna directo.
 
 Cada colectivo y cada colaboradora nuevos tienen su cuenta, con la misma contraseña que las de demo.
 Los emails usan `example.org`, un dominio reservado para ejemplos:
