@@ -3,6 +3,7 @@ import { conectar } from '../config/mongo.js';
 import * as geoRefresh from '../clients/geo.refresh.js';
 import * as geoSnapshot from '../clients/geo.snapshot.js';
 import { limpiar, seedInicial } from './index.seed.js';
+import { SEMILLA_POR_DEFECTO, seedGrande } from './grande/index.js';
 
 await conectar();
 
@@ -23,7 +24,16 @@ if (process.argv.includes('--limpiar')) {
   console.log('Colecciones vaciadas');
 }
 
-await seedInicial();
-console.log('Seed inicial cargada');
+// --grande: el seed inicial más un volumen de datos para paginar (npm run seed:grande). La semilla
+// fija hace que cada corrida cargue lo mismo; SEED_SEMILLA cambia la tanda
+if (process.argv.includes('--grande')) {
+  const semilla = Number(process.env.SEED_SEMILLA ?? SEMILLA_POR_DEFECTO);
+  const resumen = await seedGrande({ localidades: geoSnapshot.listarLocalidades(), semilla });
+  console.log(`Seed grande cargada (semilla ${semilla}):`);
+  console.log(JSON.stringify(resumen, null, 2));
+} else {
+  await seedInicial();
+  console.log('Seed inicial cargada');
+}
 
 await mongoose.disconnect();
