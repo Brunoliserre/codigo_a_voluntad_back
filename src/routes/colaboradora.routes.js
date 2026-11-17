@@ -27,6 +27,13 @@ const router = Router();
  *       schema:
  *         type: string
  *       example: '["desarrollo_web_react","desarrollo_backend_node"]'
+ *     - name: aceptaMensajes
+ *       in: query
+ *       description: true devuelve las que aceptan mensajes internos; false, las que no. Sin el
+ *         parámetro no se filtra
+ *       schema:
+ *         type: string
+ *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
  *     responses:
