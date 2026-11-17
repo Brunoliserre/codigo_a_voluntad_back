@@ -221,6 +221,16 @@ const CASOS = [
     }),
   ],
   [
+    'GET /colaboradoras/:id/mensajes/no-leidos',
+    () => ({
+      metodo: 'GET',
+      ruta: `/colaboradoras/${colaboradora.id}/mensajes/no-leidos`,
+      sinPermiso: deLaColaboradora(otraColaboradora),
+      conPermiso: deLaColaboradora(colaboradora),
+      esperado: 200,
+    }),
+  ],
+  [
     'PATCH /colaboradoras/:id/mensajes/:mensajeId',
     () => ({
       metodo: 'PATCH',

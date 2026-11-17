@@ -127,6 +127,43 @@ const router = Router({ mergeParams: true });
  *               $ref: '#/components/schemas/error_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colaboradoras/{id}/mensajes/no-leidos:
+ *   get:
+ *     tags:
+ *     - Mensajes
+ *     summary: Cuenta los mensajes sin leer de una colaboradora
+ *     description: Requiere sesión de la colaboradora misma. Devuelve solo la cantidad, sin traer
+ *       los mensajes (para el contador de la cabecera). Es el mismo número que el total de
+ *       GET /colaboradoras/{id}/mensajes?leido=false. No admite parámetros de query.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Cantidad de mensajes sin leer
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_no_leidos_respuesta'
+ *       400:
+ *         description: Se envió algún parámetro de query (este endpoint no admite ninguno)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         description: No existe la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboradoras/{id}/mensajes/{mensajeId}:
  *   patch:
  *     tags:
@@ -185,6 +222,11 @@ router
   .route('/')
   .get(esLaColaboradora, mensajeController.listar)
   .post(requiereRol(Rol.COLECTIVO), mensajeController.enviar)
+  .all(metodoNoPermitido);
+// Antes de /:mensajeId: si no, el .all(metodoNoPermitido) de esa ruta respondería 405
+router
+  .route('/no-leidos')
+  .get(esLaColaboradora, mensajeController.contarNoLeidos)
   .all(metodoNoPermitido);
 router
   .route('/:mensajeId')

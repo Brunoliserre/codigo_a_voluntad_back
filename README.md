@@ -245,7 +245,7 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
 | Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
 | Contacto       | `GET /colaboradoras/:id/contacto`                                                                   |
-| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId`          |
+| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `GET /colaboradoras/:id/mensajes/no-leidos`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
 | Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |

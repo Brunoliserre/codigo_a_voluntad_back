@@ -103,6 +103,13 @@ export const listarMensajes = async (
   return { resultados: await conContexto(mensajes), pagina, limite, total };
 };
 
+// Para el contador de la cabecera: cuenta en la base sin traer los mensajes
+export const contarNoLeidos = async (colaboradoraId) => {
+  await colaboradoraService.obtenerColaboradora(colaboradoraId);
+  const total = await mensajesRepo.countByColaboradoraId(colaboradoraId, { leido: false });
+  return { total };
+};
+
 // leido = true lo marca como leído; false lo vuelve a dejar sin leer
 export const actualizarLeido = async (colaboradoraId, mensajeId, leido) => {
   const mensaje = await mensajesRepo.findById(mensajeId);
