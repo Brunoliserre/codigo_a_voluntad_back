@@ -197,6 +197,19 @@ describe('login', () => {
   });
 });
 
+describe('emailDisponible', () => {
+  test('sin una cuenta con ese email, está disponible', async () => {
+    expect(await authService.emailDisponible('ana@mail.com')).toBe(true);
+    expect(usuariosRepo.findByEmail).toHaveBeenCalledWith('ana@mail.com');
+  });
+
+  test('con una cuenta con ese email, no está disponible', async () => {
+    usuariosRepo.findByEmail.mockResolvedValue(new Usuario({ email: 'ana@mail.com' }));
+
+    expect(await authService.emailDisponible('ana@mail.com')).toBe(false);
+  });
+});
+
 describe('obtenerUsuario', () => {
   test('devuelve la cuenta', async () => {
     const usuario = new Usuario({ email: 'ana@mail.com', rol: Rol.COLABORADORA });

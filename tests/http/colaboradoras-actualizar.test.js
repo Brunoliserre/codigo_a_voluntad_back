@@ -84,6 +84,9 @@ describe('PATCH /colaboradoras/:id con los datos del perfil', () => {
     ['una habilidad inexistente', { habilidadIds: [ID_INEXISTENTE] }, 400],
     ['un campo desconocido', { email: 'otra@mail.com' }, 400],
     ['un medio de contacto inválido', { mediosDeContacto: [{ tipo: 'FAX', valor: '1' }] }, 400],
+    ['un WhatsApp con letras', { mediosDeContacto: [{ tipo: 'WHATSAPP', valor: '11 abcd' }] }, 400],
+    ['la URL de GitHub en vez del usuario', { cuentaGithub: 'https://github.com/ana' }, 400],
+    ['una presentación demasiado larga', { presentacion: 'a'.repeat(1001) }, 400],
     [
       'dos medios de contacto del mismo tipo',
       {

@@ -121,6 +121,36 @@ describe('POST /auth/registro', () => {
   });
 });
 
+describe('GET /auth/email-disponible', () => {
+  const consultar = (email) =>
+    pedir('GET', `/auth/email-disponible?email=${encodeURIComponent(email)}`);
+
+  test('con un email sin cuenta responde disponible', async () => {
+    const { status, cuerpo } = await consultar('ana@mail.com');
+
+    expect(status).toBe(200);
+    expect(cuerpo).toEqual({ email: 'ana@mail.com', disponible: true });
+  });
+
+  test('con un email registrado (aunque cambie mayúsculas y espacios) responde no disponible', async () => {
+    await registrarColaboradora();
+
+    const { status, cuerpo } = await consultar('  ANA@mail.com ');
+
+    expect(status).toBe(200);
+    expect(cuerpo).toEqual({ email: 'ana@mail.com', disponible: false });
+  });
+
+  test('sin email o con uno inválido responde 400', async () => {
+    expect((await pedir('GET', '/auth/email-disponible')).status).toBe(400);
+    expect((await consultar('ana')).status).toBe(400);
+  });
+
+  test('no se puede usar con otro método', async () => {
+    expect((await pedir('POST', '/auth/email-disponible', { body: {} })).status).toBe(405);
+  });
+});
+
 describe('login, /auth/yo y logout', () => {
   test('sin cookie, /auth/yo responde 401', async () => {
     expect((await pedir('GET', '/auth/yo')).status).toBe(401);
