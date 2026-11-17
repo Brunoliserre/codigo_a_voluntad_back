@@ -31,6 +31,7 @@ const proyectoService = await import('../../src/services/proyecto.service.js');
 const { ColectivoModel } = await import('../../src/repositories/schemas/colectivo.schema.js');
 const { ProyectoModel } = await import('../../src/repositories/schemas/proyecto.schema.js');
 const { ColaboracionModel } = await import('../../src/repositories/schemas/colaboracion.schema.js');
+const { ColaboradoraModel } = await import('../../src/repositories/schemas/colaboradora.schema.js');
 const { MensajeInternoModel } =
   await import('../../src/repositories/schemas/mensaje-interno.schema.js');
 
@@ -70,6 +71,15 @@ const huella = async () => ({
     p.perfiles.length,
   ]),
   postulaciones: (await ColaboracionModel.find().sort({ _id: 1 }).lean()).map((c) => c.estado),
+  colaboradoras: (await ColaboradoraModel.find().sort({ _id: 1 }).lean()).map((c) => [
+    c.nickname ?? `${c.nombre} ${c.apellido}`,
+    c.habilidadIds.length,
+    c.aceptaMensajesInternos,
+  ]),
+  mensajes: (await MensajeInternoModel.find().sort({ _id: 1 }).lean()).map((m) => [
+    m.contenido,
+    m.leido,
+  ]),
 });
 
 let resumen;

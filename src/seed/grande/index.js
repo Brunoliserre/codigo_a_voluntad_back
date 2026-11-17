@@ -6,8 +6,7 @@ import * as colaboracionService from '../../services/colaboracion.service.js';
 import * as mensajeService from '../../services/mensaje-interno.service.js';
 import * as authService from '../../services/auth.service.js';
 import { crearHabilidadSchema } from '../../schemas/habilidad.schema.js';
-import { crearColectivoSchema } from '../../schemas/colectivo.schema.js';
-import { crearColaboradoraSchema } from '../../schemas/colaboradora.schema.js';
+import { registroSchema } from '../../schemas/auth.schema.js';
 import { crearProyectoSchema } from '../../schemas/proyecto.schema.js';
 import { actualizarPerfilSchema } from '../../schemas/perfil.schema.js';
 import { crearLogroSchema } from '../../schemas/logro.schema.js';
@@ -97,8 +96,17 @@ const tresDigitos = (n) => String(n).padStart(3, '0');
 export const emailDeColectivo = (n) => `colectivo${dosDigitos(n)}@example.org`;
 export const emailDeColaboradora = (n) => `colaboradora${tresDigitos(n)}@example.org`;
 
-const crearCuenta = (datosCuenta) =>
-  authService.crearUsuario({ password: PASSWORD_DEMO, ...datosCuenta });
+// El alta de cada colectivo y colaboradora nuevos es la del registro (POST /auth/registro): el
+// mismo schema, con email y contraseña, y el mismo service, que crea el perfil y su cuenta juntos
+const registrar = (tipo, email, perfil) =>
+  authService.registrar(
+    registroSchema.parse({
+      tipo,
+      email,
+      password: PASSWORD_DEMO,
+      [tipo === Rol.COLECTIVO ? 'colectivo' : 'colaboradora']: perfil,
+    })
+  );
 
 // --- Habilidades ---
 
@@ -139,8 +147,9 @@ const seedColectivos = async (azar, localidades, volumen) => {
 
   for (const localidad of elegirLocalidades(azar, localidades, volumen.colectivosConLocalidad)) {
     const tipoColectivo = azar.elegir(Object.values(TipoColectivo));
-    let nombre = datos.nombreDeColectivo(azar, tipoColectivo, localidad.nombre, usados);
-    for (let n = 2; usados.has(nombre); n += 1) nombre = `${nombre} ${n}`;
+    const base = datos.nombreDeColectivo(azar, tipoColectivo, localidad.nombre, usados);
+    let nombre = base;
+    for (let n = 2; usados.has(nombre); n += 1) nombre = `${base} ${n}`;
     usados.add(nombre);
     pedidos.push({
       nombre,
@@ -160,12 +169,8 @@ const seedColectivos = async (azar, localidades, volumen) => {
   // Cada colectivo con una cuenta: colectivo01@example.org, colectivo02@example.org, ...
   const colectivos = [];
   for (const [i, pedido] of pedidos.entries()) {
-    const colectivo = await colectivoService.crearColectivo(crearColectivoSchema.parse(pedido));
-    const cuenta = await crearCuenta({
-      email: emailDeColectivo(i + 1),
-      rol: Rol.COLECTIVO,
-      colectivoId: colectivo.id,
-    });
+    const cuenta = await registrar(Rol.COLECTIVO, emailDeColectivo(i + 1), pedido);
+    const colectivo = await colectivoService.obtenerColectivo(cuenta.colectivoId);
     colectivos.push({ colectivo, cuenta });
   }
   return colectivos;
@@ -227,14 +232,9 @@ const seedColaboradoras = async (azar, habilidadesPorTitulo, volumen) => {
   );
   const colaboradoras = [];
   for (let n = 1; n <= volumen.colaboradoras; n += 1) {
-    const pedido = crearColaboradoraSchema.parse(datosDeColaboradora(azar, n, habilidades));
-    const colaboradora = await colaboradoraService.crearColaboradora(pedido);
-    await crearCuenta({
-      email: emailDeColaboradora(n),
-      rol: Rol.COLABORADORA,
-      colaboradoraId: colaboradora.id,
-    });
-    colaboradoras.push(colaboradora);
+    const pedido = datosDeColaboradora(azar, n, habilidades);
+    const cuenta = await registrar(Rol.COLABORADORA, emailDeColaboradora(n), pedido);
+    colaboradoras.push(await colaboradoraService.obtenerColaboradora(cuenta.colaboradoraId));
   }
   return colaboradoras;
 };
@@ -288,11 +288,14 @@ const datosDeProyecto = (azar, [titulo, descripcion], habilidadesPorTitulo) => {
 const estadosDeProyectos = (azar, cantidad) => {
   const estados = Array.from({ length: cantidad }, () => azar.ponderado(PESOS_ESTADO_PROYECTO));
   const todos = Object.values(Estado);
-  const faltantes = todos.filter((estado) => !estados.includes(estado));
-  const posiciones = azar.algunos([...estados.keys()], faltantes.length);
-  faltantes.forEach((estado, i) => {
-    estados[posiciones[i]] = estado;
-  });
+  // Cada faltante reemplaza a un estado que se repite, para no borrar uno que aparecía una sola vez
+  for (const faltante of todos.filter((estado) => !estados.includes(estado))) {
+    const repetidas = [...estados.keys()].filter(
+      (i) => estados.filter((estado) => estado === estados[i]).length > 1
+    );
+    if (repetidas.length === 0) break;
+    estados[azar.elegir(repetidas)] = faltante;
+  }
   return estados;
 };
 
@@ -387,6 +390,7 @@ const seedPostulacionesDeProyecto = async (azar, { proyecto, estado }, colaborad
       (c) => !yaPostuladas.has(c.id) && perfil.esCubiertoPor(c)
     );
     const cantidad = Math.min(candidatas.length, azar.entero(...volumen.postulacionesPorPerfil));
+    // Las que ocupan un lugar del cupo ahora: una FINALIZADA lo ocupó y lo liberó al irse
     let aceptadas = 0;
 
     for (const colaboradora of azar.algunos(candidatas, cantidad)) {
@@ -394,7 +398,8 @@ const seedPostulacionesDeProyecto = async (azar, { proyecto, estado }, colaborad
       let destino = azar.ponderado(pesos);
       const ocupaCupo =
         destino === EstadoColaboracion.ACEPTADA || destino === EstadoColaboracion.FINALIZADA;
-      // Con el cupo lleno el colectivo ya no puede aceptar: queda esperando respuesta
+      // Con el cupo lleno el colectivo ya no puede aceptar: queda esperando respuesta. Una que va a
+      // quedar FINALIZADA también necesita un lugar libre para que primero la acepten
       if (ocupaCupo && perfil.cupo !== null && aceptadas >= perfil.cupo) {
         destino = EstadoColaboracion.PENDIENTE;
       }
@@ -416,7 +421,6 @@ const seedPostulacionesDeProyecto = async (azar, { proyecto, estado }, colaborad
           await resolverComoColectivo(proyecto, postulacion, {
             estado: EstadoColaboracion.ACEPTADA,
           });
-          aceptadas += 1;
           const baja = { estado: destino, motivo: azar.elegir(datos.MOTIVOS_DE_BAJA) };
           if (azar.probabilidad(0.7))
             await resolverComoColaboradora(colaboradora, postulacion, baja);

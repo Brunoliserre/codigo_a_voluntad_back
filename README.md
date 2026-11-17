@@ -147,12 +147,13 @@ sigue funcionando) y le suma:
 
 Con la semilla por defecto (2026) quedan, contando la seed inicial, 42 colectivos (7 nacionales),
 150 colaboradoras, 115 proyectos (79 activos, 18 finalizados, 10 pausados y 8 cancelados),
-464 postulaciones y 203 mensajes. Tarda unos 15 segundos.
+439 postulaciones y 203 mensajes. Tarda unos 15 segundos.
 
 Es **determinista**: con la misma semilla carga los mismos nombres, provincias, estados y cantidades,
 para poder repetir capturas. Cambian los ids, las fechas de alta y las fechas relativas a hoy
-(cierre de búsquedas y logros). Todo pasa por los mismos schemas de Zod y services que la API, con
-localidades reales del snapshot de Geo. La excepción son los estados `PAUSADO` y `CANCELADO`: la API
+(cierre de búsquedas y logros); los nombres de las localidades salen del snapshot de Geo vigente.
+Todo pasa por los mismos schemas de Zod y services que la API (los colectivos y las colaboradoras se
+dan de alta como en `POST /auth/registro`), con localidades reales del snapshot de Geo. La excepción son los estados `PAUSADO` y `CANCELADO`: la API
 todavía no tiene cómo pasar un proyecto a esos estados, así que la seed los asigna directo.
 
 Cada colectivo y cada colaboradora nuevos tienen su cuenta, con la misma contraseña que las de demo.
@@ -207,7 +208,9 @@ docker compose -f docker-compose.prod.yml up -d --build
 ### Datos iniciales
 
 La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
-`seed:reset`**: el flag de limpieza borra la base.
+`seed:reset` ni `seed:grande`**: los dos borran la base, y `seed:grande` además crea 185 cuentas con
+la contraseña de demo. Con `NODE_ENV=production` los dos se niegan a correr salvo que se agregue
+`SEED_PERMITIR_PRODUCCION=1`.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec app npm run seed
