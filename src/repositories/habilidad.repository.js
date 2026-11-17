@@ -32,6 +32,11 @@ export const findByCodigoOTitulo = async (normalizado) => {
 };
 
 const CLAVE_DUPLICADA = 11000;
+// Solo los índices del título y del código son un 409 de habilidad duplicada: otro índice unique
+// que se agregue más adelante no tiene que salir con ese mensaje
+const chocaConElTitulo = (error) =>
+  error?.code === CLAVE_DUPLICADA &&
+  Boolean(error.keyPattern?.codigo || error.keyPattern?.tituloNormalizado);
 
 // Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma
 // operación. Si dos pedidos a la vez pasan el chequeo del service, el índice unique de codigo o de
@@ -43,7 +48,7 @@ export const save = async (habilidad) => {
       runValidators: true,
     });
   } catch (error) {
-    if (error?.code === CLAVE_DUPLICADA) {
+    if (chocaConElTitulo(error)) {
       throw new HabilidadDuplicadaError(normalizarTitulo(habilidad.titulo));
     }
     throw error;
