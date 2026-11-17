@@ -32,11 +32,12 @@ const conColaboraciones = async (colaboradoras) => {
 export const listarColaboradoras = async ({
   q,
   habilidades,
+  aceptaMensajes,
   pagina = 1,
   limite = 10,
   orden,
 } = {}) => {
-  const filtros = { q };
+  const filtros = { q, aceptaMensajes };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);

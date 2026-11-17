@@ -3,6 +3,7 @@ import { conectar } from '../config/mongo.js';
 import * as geoRefresh from '../clients/geo.refresh.js';
 import * as geoSnapshot from '../clients/geo.snapshot.js';
 import { limpiar, seedInicial } from './index.seed.js';
+import { HabilidadModel } from '../repositories/schemas/habilidad.schema.js';
 import { SEMILLA_POR_DEFECTO, seedGrande } from './grande/index.js';
 
 const limpia = process.argv.includes('--limpiar');
@@ -48,6 +49,9 @@ try {
 try {
   if (limpia) {
     await limpiar();
+    // Con las colecciones vacías se pueden crear los índices nuevos (p. ej. tituloNormalizado
+    // unique), que fallan al arrancar si quedan documentos viejos sin ese campo
+    await HabilidadModel.syncIndexes();
     console.log('Colecciones vaciadas');
   }
 

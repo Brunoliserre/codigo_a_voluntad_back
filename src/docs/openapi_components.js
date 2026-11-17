@@ -314,10 +314,20 @@
  *       properties:
  *         titulo:
  *           type: string
+ *           maxLength: 100
  *           example: Desarrollo Web React
  *         descripcion:
  *           type: string
  *           example: Desarrollo de interfaces con React
+ *     habilidades_patch_body:
+ *       type: object
+ *       additionalProperties: false
+ *       required: [titulo]
+ *       properties:
+ *         titulo:
+ *           type: string
+ *           maxLength: 100
+ *           example: Desarrollo web con React
  *     colaboradoras_pronombres:
  *       type: object
  *       properties:

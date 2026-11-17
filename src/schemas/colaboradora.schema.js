@@ -147,11 +147,16 @@ export const crearColaboradoraSchema = z
     }
   });
 
-// Filtra por los códigos de habilidad (las que tienen al menos uno) y por texto en el nickname, el
-// nombre, el apellido o la presentación
+// Filtra por los códigos de habilidad (las que tienen al menos uno), por texto en el nickname, el
+// nombre, el apellido o la presentación y por si aceptan mensajes internos. La query llega como
+// texto, igual que ?aceptaPostulaciones= de los proyectos
 export const buscarColaboradorasQuerySchema = z.strictObject({
   q: textoDeBusqueda().optional(),
   habilidades: codigosEnQuery().optional(),
+  aceptaMensajes: z
+    .enum(['true', 'false'], { error: 'Debe ser true o false' })
+    .transform((valor) => valor === 'true')
+    .optional(),
   ...paginacionQuery,
   ...ordenQuery,
 });

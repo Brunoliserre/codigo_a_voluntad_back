@@ -7,11 +7,13 @@ import { contieneTexto } from './texto.js';
 const construir = (doc) => aEntidad(doc, habilidadesAEntidades(doc.habilidadIds, doc.habilidades));
 
 // Con habilidadIds se quedan solo las que tienen al menos una de esas habilidades. Con q, las que
-// tienen ese texto en el nickname, el nombre, el apellido o la presentación
-const filtroDe = ({ q, habilidadIds } = {}) => {
+// tienen ese texto en el nickname, el nombre, el apellido o la presentación. Con aceptaMensajes, las
+// que aceptan (true) o no (false) mensajes internos
+const filtroDe = ({ q, habilidadIds, aceptaMensajes } = {}) => {
   const condiciones = [];
   if (q) condiciones.push(contieneTexto(['nickname', 'nombre', 'apellido', 'presentacion'], q));
   if (habilidadIds) condiciones.push({ habilidadIds: { $in: habilidadIds } });
+  if (aceptaMensajes !== undefined) condiciones.push({ aceptaMensajesInternos: aceptaMensajes });
   return condiciones.length > 0 ? { $and: condiciones } : {};
 };
 

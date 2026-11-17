@@ -3,6 +3,9 @@ import * as habilidadService from '../../src/services/habilidad.service.js';
 import { DatosInvalidosError } from '../../src/errors/DatosInvalidosError.js';
 import { NotFoundError } from '../../src/errors/NotFoundError.js';
 import { HabilidadDuplicadaError } from '../../src/errors/HabilidadDuplicadaError.js';
+import * as habilidadesRepo from '../../src/repositories/habilidad.repository.js';
+import { HabilidadModel } from '../../src/repositories/schemas/habilidad.schema.js';
+import { Habilidad } from '../../src/domain/habilidad/habilidad.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -99,5 +102,52 @@ describe('listarHabilidades', () => {
 
     expect(habilidades).toHaveLength(2);
     expect(habilidades.map((habilidad) => habilidad.titulo).sort()).toEqual(['A', 'B']);
+  });
+});
+
+describe('crearHabilidad después de un renombre', () => {
+  test('falla si el título coincide con el de una habilidad renombrada', async () => {
+    const node = await habilidadService.crearHabilidad({
+      titulo: 'Backend Node',
+      descripcion: 'x',
+    });
+    await habilidadService.renombrarHabilidad(node.id, 'Node.js');
+
+    await expect(
+      habilidadService.crearHabilidad({ titulo: 'node.JS', descripcion: 'y' })
+    ).rejects.toThrow(HabilidadDuplicadaError);
+  });
+});
+
+describe('títulos que chocan', () => {
+  const crear = (titulo) => habilidadService.crearHabilidad({ titulo, descripcion: 'x' });
+
+  test('un guion bajo y un espacio normalizan igual, en los dos sentidos', async () => {
+    const x = await crear('X');
+    await habilidadService.renombrarHabilidad(x.id, 'Foo Bar');
+    const y = await crear('Y');
+    await habilidadService.renombrarHabilidad(y.id, 'Baz_Qux');
+
+    await expect(crear('foo_bar')).rejects.toThrow(HabilidadDuplicadaError);
+    await expect(crear('baz qux')).rejects.toThrow(HabilidadDuplicadaError);
+  });
+
+  test.each([
+    ['Node.js', 'Nodexjs'],
+    ['C++', 'C+'],
+    ['C++', 'Cpp'],
+  ])('%s no choca con %s: los caracteres especiales se comparan literales', async (a, b) => {
+    await crear(a);
+
+    await expect(crear(b)).resolves.toMatchObject({ titulo: b });
+  });
+
+  test('si dos pedidos pasan el chequeo a la vez, el índice de la base da el mismo error', async () => {
+    await HabilidadModel.init();
+    await crear('Backend Node');
+
+    // Se saltea el service, como si el chequeo hubiera pasado antes de que existiera la otra
+    const repetida = new Habilidad({ titulo: 'backend   NODE', codigo: 'otro', descripcion: 'y' });
+    await expect(habilidadesRepo.save(repetida)).rejects.toThrow(HabilidadDuplicadaError);
   });
 });

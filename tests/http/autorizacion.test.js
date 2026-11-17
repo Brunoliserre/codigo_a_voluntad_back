@@ -289,6 +289,17 @@ const CASOS = [
       esperado: 201,
     }),
   ],
+  [
+    'PATCH /habilidades/{id}',
+    () => ({
+      metodo: 'PATCH',
+      ruta: `/habilidades/${habilidad.id}`,
+      body: { titulo: habilidad.titulo },
+      sinPermiso: deLaColaboradora(colaboradora),
+      conPermiso: ADMIN,
+      esperado: 200,
+    }),
+  ],
 ];
 
 describe.each(CASOS)('%s', (_nombre, caso) => {

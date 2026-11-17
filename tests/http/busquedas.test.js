@@ -33,6 +33,7 @@ describe('búsqueda por habilidades en query params', () => {
     ['proyectos con aceptaPostulaciones inválido', '/proyectos?aceptaPostulaciones=si'],
     ['proyectos con q vacío', '/proyectos?q='],
     ['colaboradoras con q de solo espacios', '/colaboradoras?q=%20%20'],
+    ['colaboradoras con aceptaMensajes inválido', '/colaboradoras?aceptaMensajes=si'],
     ['colectivos con q vacío', '/colectivos?q='],
     ['colectivos con un parámetro desconocido', '/colectivos?desconocido=1'],
     ['colectivos con la página en 0', '/colectivos?pagina=0'],
