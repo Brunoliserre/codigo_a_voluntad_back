@@ -90,3 +90,17 @@ describe('listarHabilidades', () => {
     expect(habilidades.map((habilidad) => habilidad.titulo).sort()).toEqual(['A', 'B']);
   });
 });
+
+describe('crearHabilidad después de un renombre', () => {
+  test('falla si el título coincide con el de una habilidad renombrada', async () => {
+    const node = await habilidadService.crearHabilidad({
+      titulo: 'Backend Node',
+      descripcion: 'x',
+    });
+    await habilidadService.renombrarHabilidad(node.id, 'Node.js');
+
+    await expect(
+      habilidadService.crearHabilidad({ titulo: 'node.JS', descripcion: 'y' })
+    ).rejects.toThrow(HabilidadDuplicadaError);
+  });
+});

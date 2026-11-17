@@ -6,3 +6,8 @@ export const crearHabilidadSchema = z.strictObject({
   titulo: textoRequerido(),
   descripcion: textoRequerido(),
 });
+
+// Solo se edita el título: el código queda el de alta, porque el front lo usa en URLs y filtros
+export const actualizarHabilidadSchema = z.strictObject({
+  titulo: textoRequerido(),
+});

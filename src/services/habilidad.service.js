@@ -29,11 +29,26 @@ export const obtenerPorIds = async (ids = []) => {
 // Para filtrar búsquedas: los códigos que no existen no son error, simplemente no coinciden con nada
 export const obtenerPorCodigos = async (codigos = []) => habilidadesRepo.findByCodigos(codigos);
 
+const codigoDe = (titulo) => titulo.toLowerCase().replace(/\s+/g, '_');
+
+// Un título choca si otra habilidad ya tiene ese código o ese título (normalizado). Después de un
+// renombre título y código dejan de coincidir, por eso no alcanza con comparar códigos
+const validarTituloLibre = async (titulo, idPropio) => {
+  const codigo = codigoDe(titulo);
+  const choques = await habilidadesRepo.findByCodigoOTitulo(codigo, titulo);
+  if (choques.some((h) => h.id !== idPropio)) throw new HabilidadDuplicadaError(codigo);
+  return codigo;
+};
+
 export const crearHabilidad = async ({ titulo, descripcion }) => {
-  const codigo = titulo.toLowerCase().replace(/\s+/g, '_');
-
-  const existente = await habilidadesRepo.findByCodigo(codigo);
-  if (existente) throw new HabilidadDuplicadaError(codigo);
-
+  const codigo = await validarTituloLibre(titulo);
   return habilidadesRepo.save(new Habilidad({ titulo, codigo, descripcion }));
+};
+
+// Cambia solo el título: el código queda el de alta
+export const renombrarHabilidad = async (id, titulo) => {
+  const habilidad = await obtenerHabilidad(id);
+  await validarTituloLibre(titulo, id);
+  habilidad.titulo = titulo;
+  return habilidadesRepo.save(habilidad);
 };

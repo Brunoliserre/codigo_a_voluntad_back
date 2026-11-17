@@ -4,7 +4,10 @@ import {
   actualizarColectivoSchema,
   crearColectivoSchema,
 } from '../../src/schemas/colectivo.schema.js';
-import { crearHabilidadSchema } from '../../src/schemas/habilidad.schema.js';
+import {
+  actualizarHabilidadSchema,
+  crearHabilidadSchema,
+} from '../../src/schemas/habilidad.schema.js';
 import {
   crearColaboradoraSchema,
   actualizarColaboradoraSchema,
@@ -34,6 +37,7 @@ const VALIDADORES = [
   ['/colectivos', 'post', crearColectivoSchema],
   ['/colectivos/{id}', 'patch', actualizarColectivoSchema],
   ['/habilidades', 'post', crearHabilidadSchema],
+  ['/habilidades/{id}', 'patch', actualizarHabilidadSchema],
   ['/colaboradoras', 'post', crearColaboradoraSchema],
   ['/colaboradoras/{id}', 'patch', actualizarColaboradoraSchema],
   ['/proyectos', 'post', crearProyectoSchema],
