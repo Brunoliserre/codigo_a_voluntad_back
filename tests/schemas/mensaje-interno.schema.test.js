@@ -3,7 +3,8 @@ import {
   LARGO_MAXIMO_MENSAJE,
   enviarMensajeSchema,
   listarMensajesQuerySchema,
-  marcarLeidoSchema,
+  actualizarLeidoSchema,
+  contarNoLeidosQuerySchema,
   mensajeParamsSchema,
   mensajesParamsSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
@@ -69,15 +70,29 @@ describe('enviarMensajeSchema', () => {
 
 describe('listarMensajesQuerySchema', () => {
   test('convierte "true" a booleano', () => {
-    expect(listarMensajesQuerySchema.parse({ leido: 'true' })).toEqual({ leido: true });
+    expect(listarMensajesQuerySchema.parse({ leido: 'true' }).leido).toBe(true);
   });
 
   test('convierte "false" a booleano', () => {
-    expect(listarMensajesQuerySchema.parse({ leido: 'false' })).toEqual({ leido: false });
+    expect(listarMensajesQuerySchema.parse({ leido: 'false' }).leido).toBe(false);
   });
 
-  test('sin leido, no filtra', () => {
-    expect(listarMensajesQuerySchema.parse({})).toEqual({});
+  test('sin parámetros no filtra y pide la primera página, la más reciente primero', () => {
+    expect(listarMensajesQuerySchema.parse({})).toEqual({
+      pagina: 1,
+      limite: 10,
+      orden: 'recientes',
+    });
+  });
+
+  test('acepta página, límite y orden', () => {
+    expect(
+      listarMensajesQuerySchema.parse({ pagina: '3', limite: '20', orden: 'antiguos' })
+    ).toEqual({ pagina: 3, limite: 20, orden: 'antiguos' });
+  });
+
+  test('rechaza un orden inventado', () => {
+    expect(() => listarMensajesQuerySchema.parse({ orden: 'alfabetico' })).toThrow();
   });
 
   test('rechaza valores que no son true ni false', () => {
@@ -89,17 +104,32 @@ describe('listarMensajesQuerySchema', () => {
   });
 });
 
-describe('marcarLeidoSchema', () => {
-  test('acepta { leido: true }', () => {
-    expect(marcarLeidoSchema.parse({ leido: true })).toEqual({ leido: true });
+describe('contarNoLeidosQuerySchema', () => {
+  test('acepta una query vacía', () => {
+    expect(contarNoLeidosQuerySchema.parse({})).toEqual({});
   });
 
-  test.each([{ leido: false }, {}, { leido: 'true' }, { leido: true, otro: 1 }])(
-    'rechaza %j',
-    (body) => {
-      expect(() => marcarLeidoSchema.parse(body)).toThrow();
-    }
-  );
+  test.each([{ leido: 'true' }, { pagina: '1' }, { otro: 'x' }])('rechaza %j', (query) => {
+    expect(() => contarNoLeidosQuerySchema.parse(query)).toThrow();
+  });
+});
+
+describe('actualizarLeidoSchema', () => {
+  test.each([true, false])('acepta { leido: %s }', (leido) => {
+    expect(actualizarLeidoSchema.parse({ leido })).toEqual({ leido });
+  });
+
+  test.each([
+    {},
+    { leido: 'true' },
+    { leido: 'false' },
+    { leido: 0 },
+    { leido: null },
+    { leido: true, otro: 1 },
+    { leido: false, otro: 1 },
+  ])('rechaza %j', (body) => {
+    expect(() => actualizarLeidoSchema.parse(body)).toThrow();
+  });
 });
 
 describe('params', () => {

@@ -13,9 +13,10 @@ const router = Router();
  *   get:
  *     tags:
  *     - Proyectos
- *     summary: Lista los proyectos, opcionalmente filtrados por texto, habilidades, estado y convocatoria
+ *     summary: Lista los proyectos, opcionalmente filtrados por texto, habilidades, estado y búsqueda
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
- *       página de 10, ordenada por id), junto con el total de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el total
+ *       de resultados y de páginas. Para buscar proyectos para una colaboradora se envían los códigos de sus habilidades, y se
  *       devuelven los que requieren al menos una en algún perfil. Un código inexistente no es error,
  *       no coincide con nada.
  *     parameters:
@@ -33,13 +34,22 @@ const router = Router();
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *     - name: aceptaPostulaciones
  *       in: query
- *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
- *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       description: true devuelve los activos con algún perfil con la búsqueda abierta y en fecha
+ *         a hoy; false, el resto (finalizados, o sin ningún perfil buscando)
  *       schema:
  *         type: string
  *         enum: ['true', 'false']
+ *     - name: provincia
+ *       in: query
+ *       description: Id de la provincia (el de GET /provincias). Devuelve los proyectos de colectivos
+ *         de esa provincia y los de alcance nacional, que actúan en todas. Una provincia sin
+ *         colectivos propios devuelve solo los nacionales.
+ *       schema:
+ *         type: string
+ *       example: '14'
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/ordenProyectos'
  *     responses:
  *       200:
  *         description: Listado de proyectos
@@ -88,10 +98,10 @@ const router = Router();
  *                   - 6ac69263-c572-4246-a614-386fd3000000
  *                   habilidadesOpcionalesIds: []
  *                   cupo: 2
+ *                   busquedaAbierta: true
+ *                   busquedaHasta: "2026-12-31T23:59:59Z"
  *                 enlaceSistema: https://sitio.example.org
  *                 enlaceCodigoFuente: https://github.com/colectivo/sitio
- *                 busquedaAbierta: true
- *                 busquedaHasta: "2026-12-31T23:59:59Z"
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -116,6 +126,8 @@ const router = Router();
  *     tags:
  *     - Proyectos
  *     summary: Obtiene un proyecto por id
+ *     description: Público. Si lo pide el colectivo dueño, trae además pendientes (las postulaciones
+ *       que esperan su respuesta); para los demás ese campo no existe.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     responses:
@@ -136,12 +148,16 @@ const router = Router();
  *     - Proyectos
  *     summary: Actualiza los datos de un proyecto o lo finaliza
  *     description: Requiere sesión del colectivo dueño del proyecto. Solo se cambian los campos
- *       enviados; los enlaces con null se borran. busquedaAbierta abre o cierra la convocatoria
- *       y busquedaHasta cambia su fecha de cierre (null la deja sin fecha); cambiar solo la fecha no
- *       abre una convocatoria cerrada. Si la convocatoria queda abierta con una fecha que ya pasó
- *       responde 422. Con estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
- *       pedido que una edición. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
- *       colaboraciones.
+ *       enviados; los enlaces con null se borran. La búsqueda de colaboraciones no se cambia desde
+ *       el proyecto, porque es de cada perfil (PATCH /proyectos/{id}/perfiles/{perfilId}). Con
+ *       estado FINALIZADO el proyecto se finaliza, y se puede hacer en el mismo
+ *       pedido que una edición. Al finalizarlo, lo que seguía en pie se cierra con bajaPor
+ *       CIERRE_DEL_PROYECTO. Las postulaciones aceptadas quedan FINALIZADAS, figuran como
+ *       participación y el colectivo pierde el acceso al contacto. Las pendientes quedan
+ *       CANCELADAS. Un proyecto finalizado ya no se puede modificar ni recibe nuevas
+ *       colaboraciones. Volver a finalizarlo, con solo estado FINALIZADO en el body, responde 200 y
+ *       cierra lo que haya quedado en pie si un cierre anterior quedó a medias; con cualquier otro
+ *       cambio responde 409.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     requestBody:
@@ -160,11 +176,6 @@ const router = Router();
  *               value:
  *                 titulo: Sitio web del comedor
  *                 enlaceCodigoFuente: null
- *             convocatoria:
- *               summary: Reabrir la convocatoria hasta fin de año
- *               value:
- *                 busquedaAbierta: true
- *                 busquedaHasta: '2099-12-31T23:59:59Z'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -183,13 +194,9 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado y no se puede modificar
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/error_respuesta'
- *       422:
- *         description: La convocatoria quedaría abierta con una fecha de cierre que ya pasó
+ *         description: El proyecto está finalizado y no se puede modificar, otro pedido lo guardó
+ *           mientras se procesaba este, o sus colaboraciones cambiaron mientras se cerraban (el
+ *           proyecto ya quedó finalizado y volver a finalizarlo completa el cierre)
  *         content:
  *           application/json:
  *             schema:
@@ -262,7 +269,8 @@ const router = Router();
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
  *         content:
  *           application/json:
  *             schema:
@@ -302,6 +310,9 @@ const router = Router();
  *       enviados, con las mismas reglas que al crear el perfil.
  *       El compromiso, las modalidades y las listas de habilidades se reemplazan enteros. No se puede
  *       editar un perfil de un proyecto finalizado.
+ *       La búsqueda es de cada perfil. busquedaAbierta la abre o la cierra y busquedaHasta cambia su
+ *       fecha de cierre (null la deja sin fecha); cambiar solo la fecha no abre una búsqueda cerrada.
+ *       Si la búsqueda queda abierta con una fecha que ya pasó responde 422.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/perfilId'
@@ -319,6 +330,11 @@ const router = Router();
  *                 compromiso:
  *                   unidad: HORAS_SEMANALES
  *                   cantidad: 4
+ *             busqueda:
+ *               summary: Reabrir la búsqueda del perfil hasta fin de año
+ *               value:
+ *                 busquedaAbierta: true
+ *                 busquedaHasta: '2099-12-31T23:59:59Z'
  *             invalidoVacio:
  *               summary: Body sin campos (400)
  *               value: {}
@@ -349,7 +365,14 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El proyecto está finalizado
+ *         description: El proyecto está finalizado, u otro pedido lo guardó mientras se procesaba
+ *           este
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       422:
+ *         description: La búsqueda quedaría abierta con una fecha de cierre que ya pasó
  *         content:
  *           application/json:
  *             schema:
@@ -384,7 +407,8 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
  *       409:
- *         description: El perfil tiene colaboraciones registradas
+ *         description: El perfil tiene colaboraciones registradas, u otro pedido guardó el proyecto
+ *           mientras se procesaba este
  *         content:
  *           application/json:
  *             schema:
@@ -450,6 +474,8 @@ const router = Router();
  *         $ref: '#/components/responses/SinPermiso'
  *       404:
  *         $ref: '#/components/responses/NoEncontrado'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /proyectos/{id}/logros/{logroId}:
@@ -527,6 +553,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   delete:
@@ -554,6 +582,8 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/error_respuesta'
+ *       409:
+ *         $ref: '#/components/responses/ProyectoModificado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  */
@@ -603,9 +633,16 @@ router
  *     - Postulaciones
  *     summary: Lista las postulaciones de un proyecto
  *     description: Requiere sesión del colectivo dueño del proyecto. Incluye todas, en cualquier
- *       estado. Las anónimas no muestran a la colaboradora.
+ *       estado. Cada una trae las habilidades y la presentación de la persona
+ *       (postulante). Quién es (colaboradora) se ve desde el principio si no es anónima; si es
+ *       anónima, recién al aceptarla.
+ *       Se pagina con pagina y limite (por defecto, la primera página de 10, de la más nueva a la
+ *       más vieja; con orden=antiguos, al revés).
  *     parameters:
  *     - $ref: '#/components/parameters/id'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     security:
  *     - cookieSesion: []
  *     responses:
@@ -614,9 +651,14 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:
@@ -730,7 +772,7 @@ router
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               $ref: '#/components/schemas/postulaciones_colectivo_respuesta'
  *       400:
  *         $ref: '#/components/responses/ErrorValidacion'
  *       401:

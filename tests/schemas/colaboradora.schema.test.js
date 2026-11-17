@@ -3,6 +3,7 @@ import {
   actualizarColaboradoraSchema,
   buscarColaboradorasQuerySchema,
   crearColaboradoraSchema,
+  LARGO_MAXIMO,
 } from '../../src/schemas/colaboradora.schema.js';
 
 const MENSAJE_IDENTIFICACION = 'Se requiere al menos un nickname o un nombre y apellido';
@@ -148,6 +149,35 @@ describe('crearColaboradoraSchema', () => {
     expect(erroresDe(datos)).toEqual([['mediosDeContacto.1.valor', 'No puede estar vacío']]);
   });
 
+  test('rechaza dos medios de contacto del mismo tipo y señala el repetido', () => {
+    const datos = datosColaboradora({
+      mediosDeContacto: [
+        { tipo: 'EMAIL', valor: 'ana@mail.com' },
+        { tipo: 'WHATSAPP', valor: '+5491123324212' },
+        { tipo: 'EMAIL', valor: 'otra@mail.com' },
+      ],
+    });
+
+    expect(erroresDe(datos)).toEqual([
+      [
+        'mediosDeContacto.2.tipo',
+        'Ya hay un medio de contacto de tipo EMAIL: se admite uno por tipo',
+      ],
+    ]);
+  });
+
+  test('acepta un medio de cada tipo', () => {
+    const mediosDeContacto = [
+      { tipo: 'EMAIL', valor: 'ana@mail.com' },
+      { tipo: 'WHATSAPP', valor: '+5491123324212' },
+      { tipo: 'SMS', valor: '+5491100000000' },
+    ];
+
+    expect(
+      crearColaboradoraSchema.parse(datosColaboradora({ mediosDeContacto })).mediosDeContacto
+    ).toEqual(mediosDeContacto);
+  });
+
   test('rechaza campos no declarados dentro de un medio de contacto', () => {
     const resultado = crearColaboradoraSchema.safeParse(
       datosColaboradora({ mediosDeContacto: [{ tipo: 'EMAIL', valor: 'x', extra: true }] })
@@ -184,6 +214,171 @@ describe('crearColaboradoraSchema', () => {
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     expect(resultado.error.issues[0].keys).toEqual(['datoContacto']);
+  });
+});
+
+const MENSAJE_TELEFONO =
+  'Debe ser un número de teléfono: solo dígitos, espacios, guiones, paréntesis y un + al principio';
+const MENSAJE_DIGITOS = 'Debe tener entre 8 y 15 dígitos, con el código de área';
+const conMedio = (tipo, valor) => datosColaboradora({ mediosDeContacto: [{ tipo, valor }] });
+
+describe('formato de los medios de contacto', () => {
+  test.each([
+    ['WHATSAPP', '+5491123324212'],
+    ['WHATSAPP', '+54 9 11 2332-4212'],
+    ['SMS', '(011) 4555-1234'],
+    ['SMS', '1123324212'],
+    ['SMS', '12345678'],
+    ['WHATSAPP', '123456789012345'],
+  ])('acepta un %s escrito como %s', (tipo, valor) => {
+    expect(crearColaboradoraSchema.safeParse(conMedio(tipo, valor)).success).toBe(true);
+  });
+
+  test.each([
+    ['letras', '11 2332 abcd'],
+    ['una extensión', '4555-1234 int. 3'],
+    ['un + en el medio', '11+23324212'],
+    ['un email', 'ana@mail.com'],
+  ])('rechaza un teléfono con %s', (_caso, valor) => {
+    expect(erroresDe(conMedio('WHATSAPP', valor))).toEqual([
+      ['mediosDeContacto.0.valor', MENSAJE_TELEFONO],
+    ]);
+  });
+
+  test.each([
+    ['menos de 8 dígitos', '4555-123'],
+    ['más de 15 dígitos', '+54 9 11 2332-4212-9999'],
+  ])('rechaza un SMS con %s', (_caso, valor) => {
+    expect(erroresDe(conMedio('SMS', valor))).toEqual([
+      ['mediosDeContacto.0.valor', MENSAJE_DIGITOS],
+    ]);
+  });
+
+  test.each(['ana', 'ana@', 'ana@mail', '+5491123324212'])('rechaza el email %s', (valor) => {
+    expect(erroresDe(conMedio('EMAIL', valor))).toEqual([
+      ['mediosDeContacto.0.valor', 'Debe ser un email válido'],
+    ]);
+  });
+
+  test('no suma el error de formato cuando el valor está vacío', () => {
+    expect(erroresDe(conMedio('SMS', '  '))).toEqual([
+      ['mediosDeContacto.0.valor', 'No puede estar vacío'],
+    ]);
+  });
+
+  test('al editar también revisa el formato', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({
+      mediosDeContacto: [{ tipo: 'SMS', valor: 'llamame' }],
+    });
+
+    expect(resultado.error.issues[0].message).toBe(MENSAJE_TELEFONO);
+  });
+});
+
+describe('cuentas de GitHub y GitLab', () => {
+  test.each(['anaperez', 'ana-perez', 'A1', 'a'.repeat(39)])(
+    'acepta el usuario de GitHub %s',
+    (cuenta) => {
+      expect(
+        crearColaboradoraSchema.safeParse(datosColaboradora({ cuentaGithub: cuenta })).success
+      ).toBe(true);
+    }
+  );
+
+  test.each([
+    'https://github.com/anaperez',
+    'github.com/anaperez',
+    '-ana',
+    'ana-',
+    'ana--perez',
+    'ana.perez',
+    'ana perez',
+    'a'.repeat(40),
+  ])('rechaza %s como usuario de GitHub', (cuenta) => {
+    expect(erroresDe(datosColaboradora({ cuentaGithub: cuenta }))).toEqual([
+      ['cuentaGithub', 'Debe ser un nombre de usuario de GitHub, no una dirección'],
+    ]);
+  });
+
+  test.each(['anaperez', 'ana.perez', 'ana_perez', '_ana', 'ana-gl'])(
+    'acepta el usuario de GitLab %s',
+    (cuenta) => {
+      expect(
+        crearColaboradoraSchema.safeParse(datosColaboradora({ cuentaGitlab: cuenta })).success
+      ).toBe(true);
+    }
+  );
+
+  test.each(['https://gitlab.com/anaperez', '.ana', 'ana.', 'ana/perez'])(
+    'rechaza %s como usuario de GitLab',
+    (cuenta) => {
+      expect(erroresDe(datosColaboradora({ cuentaGitlab: cuenta }))).toEqual([
+        ['cuentaGitlab', 'Debe ser un nombre de usuario de GitLab, no una dirección'],
+      ]);
+    }
+  );
+
+  test('al editar también revisa el formato y sigue aceptando null para borrarla', () => {
+    expect(actualizarColaboradoraSchema.safeParse({ cuentaGithub: 'github.com/ana' }).success).toBe(
+      false
+    );
+    expect(actualizarColaboradoraSchema.parse({ cuentaGithub: null })).toEqual({
+      cuentaGithub: null,
+    });
+  });
+});
+
+describe('largos máximos', () => {
+  test.each(['nickname', 'nombre', 'apellido', 'presentacion'])(
+    '%s acepta hasta su máximo',
+    (campo) => {
+      const datos = datosColaboradora({
+        nombre: 'Ana',
+        apellido: 'Pérez',
+        [campo]: 'a'.repeat(LARGO_MAXIMO[campo]),
+      });
+
+      expect(crearColaboradoraSchema.safeParse(datos).success).toBe(true);
+    }
+  );
+
+  test.each(['nickname', 'nombre', 'apellido', 'presentacion'])(
+    '%s rechaza un caracter de más',
+    (campo) => {
+      const largo = LARGO_MAXIMO[campo];
+      const datos = datosColaboradora({
+        nombre: 'Ana',
+        apellido: 'Pérez',
+        [campo]: 'a'.repeat(largo + 1),
+      });
+
+      expect(erroresDe(datos)).toEqual([[campo, `Debe tener como máximo ${largo} caracteres`]]);
+    }
+  );
+
+  test('cuenta el largo después de recortar los espacios', () => {
+    const nickname = `  ${'a'.repeat(LARGO_MAXIMO.nickname)}  `;
+
+    expect(crearColaboradoraSchema.safeParse(datosColaboradora({ nickname })).success).toBe(true);
+  });
+
+  test('limita el pronombre escrito a mano', () => {
+    const pronombres = [
+      { pronombre: 'OTRO', otroPronombre: 'a'.repeat(LARGO_MAXIMO.otroPronombre + 1) },
+    ];
+
+    expect(erroresDe(datosColaboradora({ pronombres }))).toEqual([
+      [
+        'pronombres.0.otroPronombre',
+        `Debe tener como máximo ${LARGO_MAXIMO.otroPronombre} caracteres`,
+      ],
+    ]);
+  });
+
+  test('al editar también limita los textos', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({ presentacion: 'a'.repeat(1001) });
+
+    expect(resultado.error.issues[0].path).toEqual(['presentacion']);
   });
 });
 
@@ -271,6 +466,18 @@ describe('actualizarColaboradoraSchema', () => {
     { aceptaMensajesInternos: true, aceptaNotificacionesExternas: true, medioPreferido: 'SMS' },
   ])('acepta %j', (cambios) => {
     expect(actualizarColaboradoraSchema.parse(cambios)).toEqual(cambios);
+  });
+
+  test('al editar también rechaza dos medios de contacto del mismo tipo', () => {
+    const resultado = actualizarColaboradoraSchema.safeParse({
+      mediosDeContacto: [
+        { tipo: 'SMS', valor: '+5491100000000' },
+        { tipo: 'SMS', valor: '+5491100000001' },
+      ],
+    });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].path).toEqual(['mediosDeContacto', 1, 'tipo']);
   });
 
   test('rechaza un body vacío', () => {

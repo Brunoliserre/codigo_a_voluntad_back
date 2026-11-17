@@ -16,6 +16,9 @@ export const textoRequerido = () =>
 // Si se omite es válido; si se envía, tiene que ser un texto no vacío.
 export const textoOpcional = () => textoRequerido().optional();
 
+export const textoHasta = (largo) =>
+  textoRequerido().max(largo, `Debe tener como máximo ${largo} caracteres`);
+
 // Texto libre de búsqueda (?q=). Se recorta; el escape y los acentos los resuelve el repository
 export const textoDeBusqueda = () =>
   z
@@ -89,8 +92,14 @@ export const paginacionQuery = {
   limite: numeroEnQuery().max(50, 'No puede ser más de 50').default(10),
 };
 
-export const geoId = () => {
-  return z
-    .string({ error: 'Debe ser un texto' })
-    .regex(/^\d+$/, 'Debe ser un id de localidad válido');
+// Orden de los listados: ?orden=recientes (por defecto, lo último que se dio de alta primero) o
+// ?orden=antiguos. Es el orden de alta, no un campo que elija quien consulta.
+export const ORDENES = { RECIENTES: 'recientes', ANTIGUOS: 'antiguos' };
+
+export const ordenQuery = {
+  orden: enumDe(ORDENES).default(ORDENES.RECIENTES),
+};
+
+export const geoId = (mensaje = 'Debe ser un id de localidad válido') => {
+  return z.string({ error: 'Debe ser un texto' }).regex(/^\d+$/, mensaje);
 };

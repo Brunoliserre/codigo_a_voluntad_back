@@ -27,10 +27,24 @@ export class MensajeInterno {
     this.fecha = fecha;
     this.leido = leido;
     this.intentosDeEnvio = intentosDeEnvio;
+    // Se completan al leer (no se persisten): a quién y de qué proyecto es, para mostrarlo sin que
+    // el cliente tenga que pedir cada uno por separado
+    this.colectivo = null;
+    this.proyecto = null;
+  }
+
+  cargarContexto({ colectivo, proyecto }) {
+    this.colectivo = colectivo ?? null;
+    this.proyecto = proyecto ?? null;
   }
 
   marcarLeido() {
     this.leido = true;
+  }
+
+  // La destinataria puede volver a dejarlo pendiente después de abrirlo
+  marcarNoLeido() {
+    this.leido = false;
   }
 
   perteneceA(colaboradoraId) {

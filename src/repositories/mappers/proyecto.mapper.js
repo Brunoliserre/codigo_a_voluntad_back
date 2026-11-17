@@ -12,8 +12,6 @@ export const aDocumento = (proyecto) => ({
   colectivoId: proyecto.colectivoId,
   enlaceSistema: proyecto.enlaceSistema,
   enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
-  busquedaAbierta: proyecto.busquedaAbierta,
-  busquedaHasta: proyecto.busquedaHasta,
   perfiles: proyecto.perfiles.map((p) => ({
     id: p.id,
     descripcion: p.descripcion,
@@ -22,6 +20,8 @@ export const aDocumento = (proyecto) => ({
     habilidadesRequeridasIds: p.habilidadesRequeridas.map((h) => h.id),
     habilidadesOpcionalesIds: p.habilidadesOpcionales.map((h) => h.id),
     cupo: p.cupo,
+    busquedaAbierta: p.busquedaAbierta,
+    busquedaHasta: p.busquedaHasta,
   })),
   logros: proyecto.logros.map((l) => ({
     id: l.id,
@@ -40,8 +40,7 @@ export const aEntidad = (doc) =>
     colectivoId: doc.colectivoId,
     enlaceSistema: doc.enlaceSistema,
     enlaceCodigoFuente: doc.enlaceCodigoFuente,
-    busquedaAbierta: doc.busquedaAbierta,
-    busquedaHasta: doc.busquedaHasta,
+    version: doc.version ?? 0,
     perfiles: doc.perfiles.map(
       (p) =>
         new Perfil({
@@ -58,6 +57,8 @@ export const aEntidad = (doc) =>
             p.habilidadesOpcionales
           ),
           cupo: p.cupo,
+          busquedaAbierta: p.busquedaAbierta,
+          busquedaHasta: p.busquedaHasta,
         })
     ),
     logros: doc.logros.map(

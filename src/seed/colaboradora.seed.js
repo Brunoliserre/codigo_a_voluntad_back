@@ -37,5 +37,27 @@ export const seedColaboradoras = async ({ react, node, python }) => {
     habilidadIds: [node.id],
   });
 
-  return { devAnonima, devSinMatch, devSoloInterna };
+  // Lucía y Martín tienen dos habilidades para poder postularse en los dos proyectos activos: la
+  // seed de colaboraciones los usa para mostrar estados que las otras no cubren
+  const lucia = await colaboradoraService.crearColaboradora({
+    nombre: 'Lucía',
+    apellido: 'Gómez',
+    presentacion: 'Fullstack, con experiencia en sistemas para organizaciones sociales',
+    pronombres: [{ pronombre: 'ELLA' }],
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'lucia.gomez@mail.com' }],
+    aceptaMensajesInternos: true,
+    habilidadIds: [react.id, node.id],
+  });
+
+  const martin = await colaboradoraService.crearColaboradora({
+    nombre: 'Martín',
+    apellido: 'Ruiz',
+    presentacion: 'Analista de datos que también hace frontend',
+    pronombres: [{ pronombre: 'EL' }],
+    mediosDeContacto: [{ tipo: 'EMAIL', valor: 'martin.ruiz@mail.com' }],
+    aceptaMensajesInternos: true,
+    habilidadIds: [python.id, react.id],
+  });
+
+  return { devAnonima, devSinMatch, devSoloInterna, lucia, martin };
 };

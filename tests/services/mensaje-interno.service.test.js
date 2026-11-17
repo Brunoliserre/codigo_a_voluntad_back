@@ -3,11 +3,17 @@ import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 jest.unstable_mockModule('../../src/repositories/mensaje-interno.repository.js', () => ({
   findById: jest.fn(),
   findByColaboradoraId: jest.fn(),
+  countByColaboradoraId: jest.fn(),
   save: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/proyecto.service.js', () => ({
   obtenerProyecto: jest.fn(),
+  obtenerProyectosPorIds: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/services/colectivo.service.js', () => ({
+  obtenerColectivosPorIds: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/services/colaboradora.service.js', () => ({
@@ -20,6 +26,7 @@ jest.unstable_mockModule('../../src/services/notificacion.service.js', () => ({
 
 const mensajesRepo = await import('../../src/repositories/mensaje-interno.repository.js');
 const proyectoService = await import('../../src/services/proyecto.service.js');
+const colectivoService = await import('../../src/services/colectivo.service.js');
 const colaboradoraService = await import('../../src/services/colaboradora.service.js');
 const notificacionService = await import('../../src/services/notificacion.service.js');
 const mensajeService = await import('../../src/services/mensaje-interno.service.js');
@@ -124,6 +131,8 @@ const enviar = (extra = {}, remitente = usuario()) =>
 beforeEach(() => {
   jest.resetAllMocks();
   mensajesRepo.save.mockImplementation((m) => Promise.resolve(m));
+  colectivoService.obtenerColectivosPorIds.mockResolvedValue([]);
+  proyectoService.obtenerProyectosPorIds.mockResolvedValue([]);
   notificacionService.replicarPorMedioExterno.mockResolvedValue(EstadoEntregaExterna.NO_APLICA);
 });
 
@@ -215,16 +224,60 @@ describe('enviarMensaje', () => {
 });
 
 describe('listarMensajes', () => {
-  test('devuelve la bandeja de la colaboradora pasando los filtros al repositorio', async () => {
+  test('devuelve una página de la bandeja con el total de mensajes', async () => {
+    const mensaje = crearMensaje();
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([mensaje]);
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(25);
+
+    const pagina = await mensajeService.listarMensajes(COLABORADORA_ID, {
+      leido: false,
+      pagina: 2,
+      limite: 1,
+    });
+
+    expect(pagina).toEqual({ resultados: [mensaje], pagina: 2, limite: 1, total: 25 });
+  });
+
+  test('sin datos de paginación pide la primera página de 10', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([]);
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(0);
+
+    const pagina = await mensajeService.listarMensajes(COLABORADORA_ID);
+
+    expect(pagina).toEqual({ resultados: [], pagina: 1, limite: 10, total: 0 });
+  });
+
+  test('completa colectivo y proyecto de todos los mensajes con una consulta por tipo', async () => {
+    const proyecto = crearProyecto();
+    const colectivo = { id: COLECTIVO_ID, nombre: 'Manos a la obra' };
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.findByColaboradoraId.mockResolvedValue([
+      crearMensaje(),
+      crearMensaje({ id: OTRO_ID }),
+    ]);
+    colectivoService.obtenerColectivosPorIds.mockResolvedValue([colectivo]);
+    proyectoService.obtenerProyectosPorIds.mockResolvedValue([proyecto]);
+
+    const { resultados: mensajes } = await mensajeService.listarMensajes(COLABORADORA_ID);
+
+    expect(mensajes.map((m) => m.colectivo)).toEqual([colectivo, colectivo]);
+    expect(mensajes.map((m) => m.proyecto)).toEqual([proyecto, proyecto]);
+    expect(colectivoService.obtenerColectivosPorIds).toHaveBeenCalledWith([COLECTIVO_ID]);
+    expect(proyectoService.obtenerProyectosPorIds).toHaveBeenCalledWith([PROYECTO_ID]);
+  });
+
+  test('si el proyecto ya no existe, el mensaje queda sin ese dato en vez de fallar', async () => {
     colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
     mensajesRepo.findByColaboradoraId.mockResolvedValue([crearMensaje()]);
 
-    const mensajes = await mensajeService.listarMensajes(COLABORADORA_ID, { leido: false });
+    const {
+      resultados: [mensaje],
+    } = await mensajeService.listarMensajes(COLABORADORA_ID);
 
-    expect(mensajes).toHaveLength(1);
-    expect(mensajesRepo.findByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
-      leido: false,
-    });
+    expect(mensaje.proyecto).toBeNull();
+    expect(mensaje.colectivo).toBeNull();
   });
 
   test('falla si la colaboradora no existe y no consulta mensajes', async () => {
@@ -236,20 +289,52 @@ describe('listarMensajes', () => {
   });
 });
 
-describe('marcarComoLeido', () => {
-  test('marca el mensaje como leído y lo guarda', async () => {
+describe('contarNoLeidos', () => {
+  test('cuenta en el repositorio solo los no leídos, sin traer los mensajes', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(3);
+
+    const conteo = await mensajeService.contarNoLeidos(COLABORADORA_ID);
+
+    expect(conteo).toEqual({ total: 3 });
+    expect(mensajesRepo.countByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
+      leido: false,
+    });
+    expect(mensajesRepo.findByColaboradoraId).not.toHaveBeenCalled();
+  });
+
+  test('falla con 404 si la colaboradora no existe y no cuenta nada', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(mensajeService.contarNoLeidos(COLABORADORA_ID)).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.countByColaboradoraId).not.toHaveBeenCalled();
+  });
+});
+
+describe('actualizarLeido', () => {
+  test('con true marca el mensaje como leído y lo guarda', async () => {
     mensajesRepo.findById.mockResolvedValue(crearMensaje());
 
-    const mensaje = await mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID);
+    const mensaje = await mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true);
 
     expect(mensaje.leido).toBe(true);
+    expect(mensajesRepo.save).toHaveBeenCalledWith(mensaje);
+  });
+
+  test('con false vuelve a dejar sin leer un mensaje leído y lo guarda', async () => {
+    mensajesRepo.findById.mockResolvedValue(crearMensaje({ leido: true }));
+
+    const mensaje = await mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, false);
+
+    expect(mensaje.leido).toBe(false);
     expect(mensajesRepo.save).toHaveBeenCalledWith(mensaje);
   });
 
   test('falla con 404 si el mensaje no existe y no guarda nada', async () => {
     mensajesRepo.findById.mockResolvedValue(null);
 
-    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+    await expect(mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true)).rejects.toThrow(
       NotFoundError
     );
 
@@ -259,7 +344,7 @@ describe('marcarComoLeido', () => {
   test('falla con 404 si el mensaje es de otra colaboradora y no guarda nada', async () => {
     mensajesRepo.findById.mockResolvedValue(crearMensaje({ colaboradoraId: OTRO_ID }));
 
-    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+    await expect(mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true)).rejects.toThrow(
       NotFoundError
     );
 

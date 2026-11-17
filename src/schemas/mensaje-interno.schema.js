@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idRequerido, textoRequerido } from './comunes.schema.js';
+import { idRequerido, ordenQuery, paginacionQuery, textoRequerido } from './comunes.schema.js';
 
 export const LARGO_MAXIMO_MENSAJE = 1000;
 
@@ -23,9 +23,15 @@ export const listarMensajesQuerySchema = z.strictObject({
     .enum(['true', 'false'], { error: 'Debe ser true o false' })
     .transform((valor) => valor === 'true')
     .optional(),
+  ...paginacionQuery,
+  ...ordenQuery,
 });
 
-// Solo existe la transición a leído: no hay "marcar como no leído"
-export const marcarLeidoSchema = z.strictObject({
-  leido: z.literal(true, { error: 'Solo puede ser true' }),
+// El contador no recibe filtros. Se rechaza cualquier parámetro (400), como en los listados, para que
+// un ?leido=true no parezca un filtro que se aplicó
+export const contarNoLeidosQuerySchema = z.strictObject({});
+
+// Marca el mensaje como leído (true) o lo vuelve a dejar sin leer (false). No admite otros campos
+export const actualizarLeidoSchema = z.strictObject({
+  leido: z.boolean({ error: 'Debe ser verdadero o falso' }),
 });

@@ -95,6 +95,54 @@ describe('findByColaboradoraId', () => {
   test('devuelve lista vacía si no tiene mensajes', async () => {
     expect(await mensajesRepo.findByColaboradoraId(ANA_ID)).toEqual([]);
   });
+
+  describe('paginado y orden', () => {
+    beforeEach(async () => {
+      for (const [contenido, fecha] of [
+        ['uno', '2026-01-01'],
+        ['dos', '2026-02-01'],
+        ['tres', '2026-03-01'],
+      ]) {
+        await mensajesRepo.save(nuevoMensaje({ contenido, fecha: new Date(fecha) }));
+      }
+      await mensajesRepo.save(nuevoMensaje({ colaboradoraId: LUZ_ID, contenido: 'de Luz' }));
+    });
+
+    const contenidos = async (opciones) =>
+      (await mensajesRepo.findByColaboradoraId(ANA_ID, opciones)).map((m) => m.contenido);
+
+    test('con limite devuelve solo esa página, del más nuevo al más viejo', async () => {
+      expect(await contenidos({ pagina: 1, limite: 2 })).toEqual(['tres', 'dos']);
+      expect(await contenidos({ pagina: 2, limite: 2 })).toEqual(['uno']);
+      expect(await contenidos({ pagina: 3, limite: 2 })).toEqual([]);
+    });
+
+    test('con orden antiguos invierte el sentido', async () => {
+      expect(await contenidos({ pagina: 1, limite: 2, orden: 'antiguos' })).toEqual(['uno', 'dos']);
+    });
+
+    test('ante la misma fecha mantiene un orden estable entre páginas', async () => {
+      const fecha = new Date('2026-04-01');
+      for (const contenido of ['a', 'b', 'c']) {
+        await mensajesRepo.save(nuevoMensaje({ contenido, fecha }));
+      }
+
+      const primera = await contenidos({ pagina: 1, limite: 2 });
+      const segunda = await contenidos({ pagina: 2, limite: 2 });
+
+      expect([...primera, ...segunda]).toEqual(['c', 'b', 'a', 'tres']);
+    });
+
+    test('countByColaboradoraId cuenta solo los de esa colaboradora y respeta leido', async () => {
+      const [primero] = await mensajesRepo.findByColaboradoraId(ANA_ID, { limite: 1 });
+      primero.marcarLeido();
+      await mensajesRepo.save(primero);
+
+      expect(await mensajesRepo.countByColaboradoraId(ANA_ID)).toBe(3);
+      expect(await mensajesRepo.countByColaboradoraId(ANA_ID, { leido: true })).toBe(1);
+      expect(await mensajesRepo.countByColaboradoraId(ANA_ID, { leido: false })).toBe(2);
+    });
+  });
 });
 
 describe('intentos de envío externo', () => {

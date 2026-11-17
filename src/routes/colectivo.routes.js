@@ -13,18 +13,30 @@ const router = Router();
  *     tags:
  *     - Colectivos
  *     summary: Lista los colectivos, opcionalmente filtrados por texto en el nombre
- *     description: 'Devuelve la colección completa: todavía no hay paginación (mejora pendiente).'
+ *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
+ *       página de 10, de lo más nuevo a lo más viejo; con orden=antiguos, al revés), junto con el
+ *       total de resultados y de páginas.
  *     parameters:
  *     - $ref: '#/components/parameters/q'
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de colectivos
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colectivos_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colectivos_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *   post:
@@ -139,7 +151,9 @@ const router = Router();
  *     summary: Lista los proyectos de un colectivo
  *     description: Pública, con los mismos filtros y paginación que GET /proyectos. Es la pantalla
  *       "mis proyectos" del colectivo logueado (su id sale de GET /auth/yo) y también la página
- *       pública de un colectivo. Si el colectivo existe pero no tiene proyectos, la página viene
+ *       pública de un colectivo. Si la pide el propio colectivo, cada proyecto trae además
+ *       pendientes (las postulaciones que esperan su respuesta); para los demás ese campo no
+ *       existe. Si el colectivo existe pero no tiene proyectos, la página viene
  *       vacía.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
@@ -157,13 +171,14 @@ const router = Router();
  *         enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *     - name: aceptaPostulaciones
  *       in: query
- *       description: true devuelve los activos con la convocatoria abierta y en fecha a hoy; false,
- *         el resto (finalizados, con la convocatoria cerrada o vencida)
+ *       description: true devuelve los activos con algún perfil con la búsqueda abierta y en fecha
+ *         a hoy; false, el resto (finalizados, o sin ningún perfil buscando)
  *       schema:
  *         type: string
  *         enum: ['true', 'false']
  *     - $ref: '#/components/parameters/pagina'
  *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/ordenProyectos'
  *     responses:
  *       200:
  *         description: Proyectos del colectivo

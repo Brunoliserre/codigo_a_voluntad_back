@@ -1,5 +1,6 @@
 import { ColaboracionModel } from './schemas/colaboracion.schema.js';
 import { aDocumento, aEntidad } from './mappers/colaboracion.mapper.js';
+import { paginar, sentidoDe } from './paginacion.js';
 import {
   EstadoColaboracion,
   ESTADOS_DE_PARTICIPACION,
@@ -16,25 +17,31 @@ const POBLAR = [
   { path: 'colaboradora', populate: 'habilidades' },
 ];
 
-export const findAll = async () => {
-  const docs = await ColaboracionModel.find().populate(POBLAR);
-  return docs.map(aEntidad);
-};
-
 export const findById = async (id) => {
   const doc = await ColaboracionModel.findOne({ id }).populate(POBLAR);
   return doc ? aEntidad(doc) : null;
 };
 
-export const findByProyectoId = async (proyectoId) => {
-  const docs = await ColaboracionModel.find({ proyectoId }).populate(POBLAR);
+// Con limite devuelve solo esa página; sin limite, todas (lo usan las consultas internas)
+const findPaginado = async (filtro, { pagina = 1, limite, orden } = {}) => {
+  const consulta = paginar(ColaboracionModel.find(filtro).sort({ _id: sentidoDe(orden) }), {
+    pagina,
+    limite,
+  });
+  const docs = await consulta.populate(POBLAR);
   return docs.map(aEntidad);
 };
 
-export const findByColaboradora = async (colaboradoraId) => {
-  const docs = await ColaboracionModel.find({ colaboradoraId }).populate(POBLAR);
-  return docs.map(aEntidad);
-};
+export const findByProyectoId = (proyectoId, paginacion) =>
+  findPaginado({ proyectoId }, paginacion);
+
+export const findByColaboradora = (colaboradoraId, paginacion) =>
+  findPaginado({ colaboradoraId }, paginacion);
+
+export const countByProyectoId = (proyectoId) => ColaboracionModel.countDocuments({ proyectoId });
+
+export const countByColaboradora = (colaboradoraId) =>
+  ColaboracionModel.countDocuments({ colaboradoraId });
 
 export const findByProyectoYColaboradora = async (proyectoId, colaboradoraId) => {
   const docs = await ColaboracionModel.find({ proyectoId, colaboradoraId }).populate(POBLAR);
@@ -51,14 +58,38 @@ const findParticipaciones = async (filtro) => {
   return docs.map(aEntidad);
 };
 
+// El listado público de participaciones: se pagina y se ordena como el resto de los listados
+// (por _id según `orden`). Las consultas internas de arriba siguen devolviendo todo
+const SOLO_PARTICIPACIONES = { estado: { $in: ESTADOS_DE_PARTICIPACION } };
+
+export const findAllParticipaciones = (paginacion) =>
+  findPaginado(SOLO_PARTICIPACIONES, paginacion);
+
+export const countParticipaciones = () => ColaboracionModel.countDocuments(SOLO_PARTICIPACIONES);
+
 export const findParticipacionesDeProyectos = (proyectoIds) =>
   findParticipaciones({ proyectoId: { $in: proyectoIds } });
 
 export const findParticipacionesDeColaboradoras = (colaboradoraIds) =>
   findParticipaciones({ colaboradoraId: { $in: colaboradoraIds } });
 
+// Cuántas postulaciones PENDIENTE tiene cada proyecto: Map proyectoId -> cantidad. Los proyectos sin
+// pendientes no figuran en el Map
+export const contarPendientesDeProyectos = async (proyectoIds) => {
+  const cuentas = await ColaboracionModel.aggregate([
+    { $match: { proyectoId: { $in: proyectoIds }, estado: EstadoColaboracion.PENDIENTE } },
+    { $group: { _id: '$proyectoId', cantidad: { $sum: 1 } } },
+  ]);
+  return new Map(cuentas.map((c) => [c._id, c.cantidad]));
+};
+
 export const contarAceptadasPorPerfil = (proyectoId, perfilId) =>
   ColaboracionModel.countDocuments({ proyectoId, perfilId, estado: EstadoColaboracion.ACEPTADA });
+
+// Cuántas participaciones hay en total (ACEPTADA o FINALIZADA): las postulaciones pendientes,
+// rechazadas o canceladas no cuentan
+export const contarParticipaciones = () =>
+  ColaboracionModel.countDocuments({ estado: { $in: ESTADOS_DE_PARTICIPACION } });
 
 export const existsByPerfil = async (proyectoId, perfilId) =>
   (await ColaboracionModel.exists({ proyectoId, perfilId })) !== null;
@@ -153,6 +184,11 @@ export const aceptarPendiente = async (colaboracion, cupo) => {
     }
   }
   return ResultadoAceptacion.SIN_LUGAR;
+};
+
+// Deshace el alta de una postulación que no debió quedar (ver colaboracion.service#postular)
+export const deleteById = async (id) => {
+  await ColaboracionModel.deleteOne({ id });
 };
 
 export const _reset = async () => ColaboracionModel.deleteMany({});

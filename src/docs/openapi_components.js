@@ -51,6 +51,34 @@
  *         minimum: 1
  *         maximum: 50
  *         default: 10
+ *     orden:
+ *       name: orden
+ *       in: query
+ *       description: Orden de alta de los resultados. recientes (por defecto) devuelve primero lo
+ *         último que se dio de alta; antiguos, lo primero.
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - recientes
+ *         - antiguos
+ *         default: recientes
+ *     ordenProyectos:
+ *       name: orden
+ *       in: query
+ *       description: Orden de los proyectos. recientes (por defecto) devuelve primero el último dado
+ *         de alta; antiguos, el primero; titulo, alfabético de la A a la Z; avance, el de mayor
+ *         porcentaje de concreción primero; cierre, el que antes cierra la búsqueda de alguno de sus
+ *         perfiles abiertos (después los que buscan sin fecha de cierre y al final los que ya no
+ *         buscan).
+ *       schema:
+ *         type: string
+ *         enum:
+ *         - recientes
+ *         - antiguos
+ *         - titulo
+ *         - avance
+ *         - cierre
+ *         default: recientes
  *     perfilId:
  *       name: perfilId
  *       in: path
@@ -78,6 +106,13 @@
  *   responses:
  *     ErrorValidacion:
  *       description: Datos inválidos, campos desconocidos o ids mal formados
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/error_respuesta'
+ *     ProyectoModificado:
+ *       description: Otro pedido guardó el proyecto mientras se procesaba este (por ejemplo, lo
+ *         finalizó). No se pisa ese cambio; hay que volver a cargar el proyecto y reintentar
  *       content:
  *         application/json:
  *           schema:
@@ -171,6 +206,45 @@
  *           type: string
  *           description: fail para los 4xx y error para los 5xx
  *           enum: [fail, error]
+ *         codigo:
+ *           type: string
+ *           description: >
+ *             Identificador estable del error. Es lo que el cliente tiene que usar para decidir
+ *             qué hacer: el texto de message puede cambiar, el código no.
+ *           enum:
+ *             - DATOS_INVALIDOS
+ *             - JSON_INVALIDO
+ *             - PEDIDO_INVALIDO
+ *             - NO_AUTENTICADO
+ *             - CREDENCIALES_INVALIDAS
+ *             - SIN_PERMISO
+ *             - NO_ENCONTRADO
+ *             - METODO_NO_PERMITIDO
+ *             - PROYECTO_FINALIZADO
+ *             - BUSQUEDA_CERRADA
+ *             - CUPO_COMPLETO
+ *             - CUPO_MENOR_QUE_ACEPTADAS
+ *             - PERFIL_CON_COLABORACIONES
+ *             - EMAIL_EN_USO
+ *             - HABILIDAD_DUPLICADA
+ *             - ESTADO_COLABORACION_INVALIDO
+ *             - COLABORACION_MODIFICADA
+ *             - PROYECTO_MODIFICADO
+ *             - POSTULACION_EN_CURSO
+ *             - POSTULACION_RECHAZADA
+ *             - POSTULACION_DADA_DE_BAJA
+ *             - HABILIDAD_INCOMPATIBLE
+ *             - REFERENCIA_INEXISTENTE
+ *             - FECHA_DE_CIERRE_VENCIDA
+ *             - MENSAJERIA_NO_ACEPTADA
+ *             - MEDIO_PREFERIDO_NO_REGISTRADO
+ *             - SIN_MEDIOS_DE_CONTACTO
+ *             - SIN_IDENTIFICACION
+ *             - CONSENTIMIENTO_INCONSISTENTE
+ *             - SERVICIO_EXTERNO
+ *             - SNAPSHOT_NO_DISPONIBLE
+ *             - ERROR_INTERNO
+ *           example: CUPO_COMPLETO
  *         message:
  *           type: string
  *           example: "Error en el campo 'nombre': Es obligatorio"
@@ -195,9 +269,11 @@
  *       properties:
  *         nombre:
  *           type: string
+ *           maxLength: 100
  *           example: Comedor Alegre
  *         descripcion:
  *           type: string
+ *           maxLength: 2000
  *           example: Comedor infantil ubicado en el barrio de Liniers
  *         localidadId:
  *           type: string
@@ -216,9 +292,11 @@
  *       properties:
  *         nombre:
  *           type: string
+ *           maxLength: 100
  *           example: Comedor Alegre
  *         descripcion:
  *           type: string
+ *           maxLength: 2000
  *           example: Comedor infantil y merendero del barrio de Liniers
  *         localidadId:
  *           type: string
@@ -258,6 +336,7 @@
  *           enum: [EL, ELLA, ELLE, OTRO]
  *         otroPronombre:
  *           type: string
+ *           maxLength: 30
  *     colaboradoras_medio_de_contacto:
  *       type: object
  *       required: [tipo, valor]
@@ -268,6 +347,10 @@
  *           example: EMAIL
  *         valor:
  *           type: string
+ *           description: >
+ *             Un email si el tipo es EMAIL. Para WHATSAPP y SMS, un teléfono con código de área:
+ *             de 8 a 15 dígitos, que puede llevar espacios, guiones, paréntesis y un + al principio
+ *             (por ejemplo +54 9 11 2332-4212).
  *           example: superdev@mail.com
  *     colaboradoras_medio_de_contacto_respuesta:
  *       type: object
@@ -287,19 +370,29 @@
  *       properties:
  *         nickname:
  *           type: string
+ *           maxLength: 40
  *           example: superDev123
  *         nombre:
  *           type: string
+ *           maxLength: 60
  *           example: Ana
  *         apellido:
  *           type: string
+ *           maxLength: 60
  *           example: Pérez
  *         cuentaGithub:
  *           type: string
+ *           pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+ *           description: Nombre de usuario de GitHub, no la dirección del perfil
+ *           example: anaperez
  *         cuentaGitlab:
  *           type: string
+ *           pattern: '^[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_-])?$'
+ *           description: Nombre de usuario de GitLab, no la dirección del perfil
+ *           example: anaperez
  *         presentacion:
  *           type: string
+ *           maxLength: 1000
  *         mediosDeContacto:
  *           type: array
  *           description: Cero o más, son privados y no se muestran públicamente
@@ -365,6 +458,14 @@
  *           minimum: 1
  *           description: Límite de colaboraciones del perfil. Si se omite, no hay límite
  *           example: 2
+ *         busquedaAbierta:
+ *           type: boolean
+ *           default: true
+ *           description: Si el perfil recibe postulaciones. Si se omite, la búsqueda nace abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           description: Fecha límite de la búsqueda del perfil. Si se omite, no tiene fecha de cierre
  *     logros_body:
  *       type: object
  *       required: [descripcion, porcentajeConcrecion]
@@ -414,6 +515,16 @@
  *           nullable: true
  *           description: Con null se quita el límite
  *           example: 3
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Abre o cierra la búsqueda del perfil
+ *           example: false
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha de cierre de la búsqueda del perfil; con null queda sin fecha
+ *           example: '2026-12-31T23:59:59Z'
  *     logros_cambios_body:
  *       type: object
  *       minProperties: 1
@@ -451,14 +562,6 @@
  *         enlaceCodigoFuente:
  *           type: string
  *           format: uri
- *         busquedaAbierta:
- *           type: boolean
- *           default: true
- *           description: Si el proyecto recibe postulaciones. Si se omite, la búsqueda nace abierta
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           description: Fecha límite de la búsqueda. Si se omite, no tiene fecha de cierre
  *     proyectos_actualizar_body:
  *       type: object
  *       minProperties: 1
@@ -483,16 +586,6 @@
  *           type: string
  *           description: Finaliza el proyecto. Es la única transición admitida
  *           enum: [FINALIZADO]
- *         busquedaAbierta:
- *           type: boolean
- *           description: Abre o cierra la convocatoria
- *           example: false
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           nullable: true
- *           description: Fecha de cierre de la convocatoria; con null queda sin fecha
- *           example: '2026-12-31T23:59:59Z'
  *     postulaciones_body:
  *       type: object
  *       required: [perfilId]
@@ -543,13 +636,22 @@
  *           type: string
  *           maxLength: 1000
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?
+ *     mensajes_no_leidos_respuesta:
+ *       type: object
+ *       required: [total]
+ *       properties:
+ *         total:
+ *           type: integer
+ *           minimum: 0
+ *           description: Cantidad de mensajes sin leer de la bandeja
+ *           example: 3
  *     mensajes_leido_body:
  *       type: object
  *       required: [leido]
  *       properties:
  *         leido:
  *           type: boolean
- *           enum: [true]
+ *           description: true lo marca como leído; false lo vuelve a dejar sin leer
  *           example: true
  *     auth_registro_body:
  *       type: object
@@ -594,24 +696,34 @@
  *         nickname:
  *           type: string
  *           nullable: true
+ *           maxLength: 40
  *           example: superDev123
  *         nombre:
  *           type: string
  *           nullable: true
+ *           maxLength: 60
  *           example: Ana
  *         apellido:
  *           type: string
  *           nullable: true
+ *           maxLength: 60
  *           example: Pérez
  *         cuentaGithub:
  *           type: string
  *           nullable: true
+ *           pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+ *           description: Nombre de usuario de GitHub, no la dirección del perfil
+ *           example: anaperez
  *         cuentaGitlab:
  *           type: string
  *           nullable: true
+ *           pattern: '^[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_-])?$'
+ *           description: Nombre de usuario de GitLab, no la dirección del perfil
+ *           example: anaperez
  *         presentacion:
  *           type: string
  *           nullable: true
+ *           maxLength: 1000
  *           example: Desarrolladora backend con ganas de ayudar
  *         mediosDeContacto:
  *           type: array
@@ -656,6 +768,26 @@
  *           example: desarrollo_web_react
  *         descripcion:
  *           type: string
+ *     cifras_respuesta:
+ *       type: object
+ *       properties:
+ *         proyectosActivos:
+ *           type: integer
+ *           minimum: 0
+ *           description: Proyectos en estado ACTIVO
+ *         colectivos:
+ *           type: integer
+ *           minimum: 0
+ *           description: Colectivos registrados
+ *         colaboradoras:
+ *           type: integer
+ *           minimum: 0
+ *           description: Personas registradas para colaborar
+ *         colaboraciones:
+ *           type: integer
+ *           minimum: 0
+ *           description: Colaboraciones aceptadas y finalizadas. No cuenta las postulaciones
+ *             pendientes, rechazadas ni canceladas
  *     provincias_respuesta:
  *       type: object
  *       properties:
@@ -745,6 +877,17 @@
  *           type: integer
  *           nullable: true
  *           description: Límite de colaboraciones del perfil, null si no tiene
+ *         busquedaAbierta:
+ *           type: boolean
+ *           description: Si la búsqueda del perfil está abierta
+ *         busquedaHasta:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Fecha límite de la búsqueda del perfil, null si no tiene
+ *         aceptaPostulaciones:
+ *           type: boolean
+ *           description: true si el proyecto está activo y la búsqueda del perfil está abierta y dentro de la fecha
  *         habilidadesRequeridas:
  *           type: array
  *           items:
@@ -779,25 +922,65 @@
  *           enum: [ACTIVO, PAUSADO, CANCELADO, FINALIZADO]
  *         colectivoId:
  *           $ref: '#/components/schemas/id'
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo dueño, para no tener que pedirlo aparte
+ *           properties:
+ *             id:
+ *               $ref: '#/components/schemas/id'
+ *             nombre:
+ *               type: string
+ *             ubicacion:
+ *               type: object
+ *               nullable: true
+ *               description: null si el colectivo es de alcance nacional. Si el servicio de Geo no
+ *                 está disponible, los nombres vienen en null y los ids se mantienen
+ *               properties:
+ *                 provincia:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 municipio:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
+ *                 localidad:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     nombre:
+ *                       type: string
+ *                       nullable: true
  *         enlaceSistema:
  *           type: string
  *           nullable: true
  *         enlaceCodigoFuente:
  *           type: string
  *           nullable: true
- *         busquedaAbierta:
- *           type: boolean
- *         busquedaHasta:
- *           type: string
- *           format: date-time
- *           nullable: true
- *           description: Fecha límite de la búsqueda, null si no tiene
  *         aceptaPostulaciones:
  *           type: boolean
- *           description: true si el proyecto está activo, con la búsqueda abierta y dentro de la fecha
+ *           description: true si el proyecto está activo y alguno de sus perfiles tiene la búsqueda
+ *             abierta y dentro de la fecha (cada perfil dice la suya)
  *         porcentajeActual:
  *           type: number
  *           description: Porcentaje de concreción actual del proyecto
+ *         pendientes:
+ *           type: integer
+ *           minimum: 0
+ *           description: Postulaciones PENDIENTES esperando respuesta. Solo la ven el colectivo dueño
+ *             en GET /colectivos/{id}/proyectos y GET /proyectos/{id} (0 si no tiene, nunca null);
+ *             para cualquier otro, o sin sesión, el campo no existe
  *         perfiles:
  *           type: array
  *           items:
@@ -967,7 +1150,9 @@
  *         bajaPor:
  *           type: string
  *           nullable: true
- *           enum: [COLECTIVO, COLABORADORA]
+ *           enum: [COLECTIVO, COLABORADORA, CIERRE_DEL_PROYECTO]
+ *           description: Quién cerró la colaboración. CIERRE_DEL_PROYECTO cuando se finalizó el
+ *             proyecto, que deja FINALIZADAS las aceptadas y CANCELADAS las pendientes
  *         anonima:
  *           type: boolean
  *         proyecto:
@@ -1003,6 +1188,37 @@
  *               $ref: '#/components/schemas/id'
  *             nombreVisible:
  *               type: string
+ *     postulaciones_colectivo_respuesta:
+ *       description: Vista del colectivo dueño del proyecto. Siempre trae las habilidades y la
+ *         presentación de la persona (postulante). Quién es (colaboradora) lo ve desde que se
+ *         postula si la postulación no es anónima; si es anónima, colaboradora es null hasta
+ *         aceptarla (y la sigue viendo después de la baja). En lo público, anonima oculta la
+ *         identidad siempre.
+ *       allOf:
+ *       - $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       - type: object
+ *         properties:
+ *           colaboradora:
+ *             type: object
+ *             nullable: true
+ *             description: null mientras la postulación no fue aceptada (PENDIENTE, RECHAZADA o
+ *               CANCELADA); con valor si es ACEPTADA o FINALIZADA
+ *             properties:
+ *               id:
+ *                 $ref: '#/components/schemas/id'
+ *               nombreVisible:
+ *                 type: string
+ *           postulante:
+ *             type: object
+ *             description: Lo que el colectivo ve para evaluar, sin datos que identifiquen
+ *             properties:
+ *               habilidades:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/habilidades_respuesta'
+ *               presentacion:
+ *                 type: string
+ *                 nullable: true
  *     usuarios_respuesta:
  *       type: object
  *       description: Nunca incluye la contraseña. Solo uno de colectivoId y colaboradoraId tiene valor (ninguno si es ADMIN)
@@ -1062,6 +1278,33 @@
  *           nullable: true
  *           description: Usuario del colectivo que envió el mensaje (null en mensajes anteriores al login)
  *           example: 3f6c2a0e-8a1b-4c55-9d7e-2b1f0c9a7e11
+ *         colectivo:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del colectivo que envió el mensaje
+ *           properties:
+ *             id:
+ *               type: string
+ *             nombre:
+ *               type: string
+ *         proyecto:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del proyecto desde el que se envió (null si ya no existe)
+ *           properties:
+ *             id:
+ *               type: string
+ *             titulo:
+ *               type: string
+ *         perfil:
+ *           type: object
+ *           nullable: true
+ *           description: Resumen del perfil al que apunta el mensaje (null si no apunta a ninguno)
+ *           properties:
+ *             id:
+ *               type: string
+ *             descripcion:
+ *               type: string
  *         contenido:
  *           type: string
  *           example: Hola, tu perfil encaja con lo que buscamos. ¿Te interesa sumarte?

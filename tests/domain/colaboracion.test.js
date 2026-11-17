@@ -5,8 +5,9 @@ import {
   OrigenBaja,
 } from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
+import { Proyecto } from '../../src/domain/proyecto/proyecto.js';
 
-const proyecto = { id: 1, titulo: 'Sitio web institucional' };
+const proyecto = new Proyecto({ id: 1, titulo: 'Sitio web institucional' });
 const perfil = { id: 1, descripcion: 'Tester' };
 const colaboradora = { id: 1, nickname: 'superDev123' };
 
@@ -244,9 +245,100 @@ describe('Colaboracion', () => {
     });
   });
 
+  describe('cierre por fin del proyecto', () => {
+    const fecha = new Date('2026-11-13T12:00:00.000Z');
+
+    test('una aceptada queda FINALIZADA, con la fecha y bajaPor CIERRE_DEL_PROYECTO', () => {
+      const colaboracion = nuevaColaboracion();
+      colaboracion.aceptar();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.FINALIZADA);
+      expect(colaboracion.fechaFin).toBe(fecha);
+      expect(colaboracion.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+      expect(colaboracion.motivoBaja).toBeNull();
+    });
+
+    test('la aceptada cerrada sigue figurando como participación', () => {
+      const colaboracion = nuevaColaboracion();
+      colaboracion.aceptar();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.esParticipacion()).toBe(true);
+    });
+
+    test('una pendiente queda CANCELADA (no RECHAZADA) y dice que la cerró el proyecto', () => {
+      const colaboracion = nuevaColaboracion();
+
+      colaboracion.cerrarPorFinDelProyecto(fecha);
+
+      expect(colaboracion.estado).toBe(EstadoColaboracion.CANCELADA);
+      expect(colaboracion.fechaFin).toBe(fecha);
+      expect(colaboracion.bajaPor).toBe(OrigenBaja.CIERRE_DEL_PROYECTO);
+    });
+
+    test.each([
+      ['rechazada', (c) => c.rechazar()],
+      ['cancelada', (c) => c.cancelar()],
+      [
+        'finalizada',
+        (c) => {
+          c.aceptar();
+          c.finalizar({ origen: OrigenBaja.COLABORADORA });
+        },
+      ],
+    ])('una %s ya cerrada no se puede volver a cerrar', (_estado, llevar) => {
+      const colaboracion = nuevaColaboracion();
+      llevar(colaboracion);
+
+      expect(() => colaboracion.cerrarPorFinDelProyecto(fecha)).toThrow(
+        EstadoColaboracionInvalidoError
+      );
+    });
+  });
+
+  describe('identidad ante el colectivo', () => {
+    test.each(['pendiente', 'rechazada', 'cancelada'])(
+      'una %s no anónima ya revela la identidad: la persona eligió mostrarse',
+      (estado) => {
+        const colaboracion = nuevaColaboracion();
+        if (estado === 'rechazada') colaboracion.rechazar();
+        if (estado === 'cancelada') colaboracion.cancelar();
+
+        expect(colaboracion.revelaIdentidadAlColectivo()).toBe(true);
+      }
+    );
+
+    test.each([
+      ['pendiente', () => {}, false],
+      ['rechazada', (c) => c.rechazar(), false],
+      ['cancelada', (c) => c.cancelar(), false],
+      ['aceptada', (c) => c.aceptar(), true],
+      [
+        'finalizada',
+        (c) => {
+          c.aceptar();
+          c.finalizar({ origen: OrigenBaja.COLABORADORA });
+        },
+        true,
+      ],
+    ])('una anónima %s revela la identidad: %s', (_estado, llevar, revela) => {
+      const colaboracion = nuevaColaboracion({ anonima: true });
+      llevar(colaboracion);
+
+      expect(colaboracion.revelaIdentidadAlColectivo()).toBe(revela);
+    });
+  });
+
   describe('acceso al contacto según el colectivo', () => {
-    const delColectivo = (colectivoId) =>
-      new Colaboracion({ proyecto: { ...proyecto, colectivoId }, perfil, colaboradora });
+    const delColectivo = (colectivoId, estado) =>
+      new Colaboracion({
+        proyecto: new Proyecto({ id: 1, titulo: 'Sitio web institucional', colectivoId, estado }),
+        perfil,
+        colaboradora,
+      });
 
     test('una aceptada da acceso al colectivo dueño del proyecto', () => {
       const colaboracion = delColectivo('c1');
@@ -264,6 +356,14 @@ describe('Colaboracion', () => {
 
     test('una pendiente todavía no da acceso, ni siquiera al dueño', () => {
       expect(delColectivo('c1').daAccesoAlContactoA('c1')).toBe(false);
+    });
+
+    test('una aceptada en un proyecto finalizado ya no da acceso, aunque el cierre no la haya cerrado', () => {
+      const colaboracion = delColectivo('c1', 'FINALIZADO');
+      colaboracion.aceptar();
+
+      expect(colaboracion.daAccesoAlContacto()).toBe(false);
+      expect(colaboracion.daAccesoAlContactoA('c1')).toBe(false);
     });
 
     test('una finalizada ya no da acceso', () => {

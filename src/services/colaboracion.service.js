@@ -13,9 +13,27 @@ import { BusquedaCerradaError } from '../errors/BusquedaCerradaError.js';
 import { PostulacionNoPermitidaError } from '../errors/PostulacionNoPermitidaError.js';
 import { CupoCompletoError } from '../errors/CupoCompletoError.js';
 import { ColaboracionModificadaError } from '../errors/ColaboracionModificadaError.js';
+import { Codigo } from '../errors/codigos.js';
 import { EstadoColaboracionInvalidoError } from '../errors/EstadoColaboracionInvalidoError.js';
 
-export const listarColaboraciones = () => colaboracionesRepo.findAll();
+// Devuelve una página de resultados junto con el total, igual que el resto de los listados
+export const listarColaboraciones = async ({ pagina = 1, limite = 10, orden } = {}) => {
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findAllParticipaciones({ pagina, limite, orden }),
+    colaboracionesRepo.countParticipaciones(),
+  ]);
+  return { resultados, pagina, limite, total };
+};
+
+// Una por id con el mismo criterio: si no es una participación responde 404, igual que si no
+// existiera, para no revelar que hubo una postulación
+export const obtenerColaboracionPublica = async (id) => {
+  const colaboracion = await colaboracionesRepo.findById(id);
+  if (!colaboracion?.esParticipacion()) {
+    throw new NotFoundError(`No existe la colaboración con el id ${id}`);
+  }
+  return colaboracion;
+};
 
 export const obtenerColaboracion = async (id) => {
   const colaboracion = await colaboracionesRepo.findById(id);
@@ -46,16 +64,18 @@ const cargarReferencias = async ({ proyectoId, perfilId, colaboradoraId }) => {
 const exigirQuePuedaPostularse = (anteriores, perfilId) => {
   const bloqueo = anteriores.find((c) => c.impideNuevasPostulaciones());
   if (bloqueo) {
-    const motivo =
-      bloqueo.estado === EstadoColaboracion.RECHAZADA ? 'fue rechazada' : 'fue dada de baja';
+    const fueRechazada = bloqueo.estado === EstadoColaboracion.RECHAZADA;
+    const motivo = fueRechazada ? 'fue rechazada' : 'fue dada de baja';
     throw new PostulacionNoPermitidaError(
-      `La colaboradora ya no puede postularse a este proyecto: ${motivo} y no puede volver`
+      `La colaboradora ya no puede postularse a este proyecto: ${motivo} y no puede volver`,
+      fueRechazada ? Codigo.POSTULACION_RECHAZADA : Codigo.POSTULACION_DADA_DE_BAJA
     );
   }
 
   if (anteriores.some((c) => c.perfil.id === perfilId && c.estaActiva())) {
     throw new PostulacionNoPermitidaError(
-      'La colaboradora ya tiene una postulación en curso para este perfil'
+      'La colaboradora ya tiene una postulación en curso para este perfil',
+      Codigo.POSTULACION_EN_CURSO
     );
   }
 };
@@ -76,6 +96,11 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
     throw new BusquedaCerradaError(proyecto.id);
   }
 
+  // El proyecto busca, pero este perfil no: su búsqueda está cerrada o venció
+  if (!perfil.aceptaPostulaciones()) {
+    throw new BusquedaCerradaError(proyecto.id, 'El perfil no está recibiendo postulaciones');
+  }
+
   if (!perfil.esCubiertoPor(colaboradora)) {
     throw new HabilidadIncompatibleError(perfil.habilidadesRequeridas);
   }
@@ -91,8 +116,19 @@ export const postular = async ({ proyectoId, perfilId, colaboradoraId, anonima =
   // único de Mongo decide cuál queda
   if (!(await colaboracionesRepo.crearPostulacion(colaboracion))) {
     throw new PostulacionNoPermitidaError(
-      'La colaboradora ya tiene una postulación en curso para este perfil'
+      'La colaboradora ya tiene una postulación en curso para este perfil',
+      Codigo.POSTULACION_EN_CURSO
     );
+  }
+
+  // El proyecto se revisó al principio, pero pudo finalizarse mientras tanto. El cierre guarda el
+  // proyecto y recién después lee sus colaboraciones: si esta postulación se creó entre esos dos
+  // pasos, el cierre no la vio. Por eso, ya creada, se vuelve a leer el proyecto. Si está finalizado,
+  // se borra la postulación y se responde 409, como si hubiera llegado después del cierre. Entre los
+  // dos controles no queda hueco: o el cierre la ve, o esta lectura ve el proyecto finalizado
+  if ((await proyectoService.obtenerProyecto(proyecto.id)).estaFinalizado()) {
+    await colaboracionesRepo.deleteById(colaboracion.id);
+    throw new ProyectoFinalizadoError(proyecto.id);
   }
   return colaboracion;
 };
@@ -259,12 +295,24 @@ export const resolverPostulacionPropia = async ({ colaboradoraId, id, estado, mo
   }
 };
 
-export const listarPorProyecto = async (proyectoId) => {
+// Devuelven una página de resultados junto con el total, igual que el resto de los listados
+export const listarPorProyecto = async (proyectoId, { pagina = 1, limite = 10, orden } = {}) => {
   await proyectoService.obtenerProyecto(proyectoId);
-  return colaboracionesRepo.findByProyectoId(proyectoId);
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findByProyectoId(proyectoId, { pagina, limite, orden }),
+    colaboracionesRepo.countByProyectoId(proyectoId),
+  ]);
+  return { resultados, pagina, limite, total };
 };
 
-export const listarPorColaboradora = async (colaboradoraId) => {
+export const listarPorColaboradora = async (
+  colaboradoraId,
+  { pagina = 1, limite = 10, orden } = {}
+) => {
   await colaboradoraService.obtenerColaboradora(colaboradoraId);
-  return colaboracionesRepo.findByColaboradora(colaboradoraId);
+  const [resultados, total] = await Promise.all([
+    colaboracionesRepo.findByColaboradora(colaboradoraId, { pagina, limite, orden }),
+    colaboracionesRepo.countByColaboradora(colaboradoraId),
+  ]);
+  return { resultados, pagina, limite, total };
 };

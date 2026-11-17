@@ -6,7 +6,9 @@ import * as proyectoService from '../../src/services/proyecto.service.js';
 import { cerrarMongo, iniciarMongo } from '../helpers/mongo.js';
 
 // ?aceptaPostulaciones=true|false en los dos listados de proyectos: el general y el de un
-// colectivo. Los casos de la regla (fecha, estado) están en la integración del service
+// colectivo. Un proyecto recibe postulaciones si alguno de sus perfiles tiene la búsqueda abierta
+// y en fecha («Mixto» tiene uno cerrado y uno abierto). Los casos de la regla (fecha, estado) están
+// en la integración del service
 
 let servidor;
 let baseUrl;
@@ -26,26 +28,26 @@ beforeAll(async () => {
   colectivo = await nuevoColectivo('Almas Caritativas');
   const otro = await nuevoColectivo('Comedor Alegre');
 
-  const proyecto = (titulo, colectivoId, extra = {}) =>
+  // La búsqueda es de cada perfil: `extras` trae la de cada uno
+  const proyecto = (titulo, colectivoId, ...extras) =>
     proyectoService.crearProyecto({
       titulo,
       descripcion: 'Un proyecto',
       colectivoId,
-      perfiles: [
-        {
-          descripcion: 'Frontend',
-          compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
-          modalidades: ['GRATUITA'],
-          habilidadesRequeridasIds: [react.id],
-        },
-      ],
-      ...extra,
+      perfiles: extras.map((extra) => ({
+        descripcion: 'Frontend',
+        compromiso: { unidad: 'HORAS_SEMANALES', cantidad: 5 },
+        modalidades: ['GRATUITA'],
+        habilidadesRequeridasIds: [react.id],
+        ...extra,
+      })),
     });
 
-  await proyecto('Abierto', colectivo.id);
+  await proyecto('Abierto', colectivo.id, {});
   await proyecto('Cerrado', colectivo.id, { busquedaAbierta: false });
   await proyecto('Vencido', colectivo.id, { busquedaHasta: new Date('2020-01-01T00:00:00Z') });
-  await proyecto('Ajeno abierto', otro.id);
+  await proyecto('Mixto', colectivo.id, { busquedaAbierta: false }, {});
+  await proyecto('Ajeno abierto', otro.id, {});
 
   await new Promise((resolver) => {
     servidor = app.listen(0, resolver);
@@ -64,8 +66,8 @@ describe('filtro aceptaPostulaciones', () => {
 
     expect(respuesta.status).toBe(200);
     const cuerpo = await respuesta.json();
-    expect(titulos(cuerpo)).toEqual(['Abierto', 'Ajeno abierto']);
-    expect(cuerpo.total).toBe(2);
+    expect(titulos(cuerpo)).toEqual(['Abierto', 'Ajeno abierto', 'Mixto']);
+    expect(cuerpo.total).toBe(3);
     cuerpo.resultados.forEach((p) => expect(p.aceptaPostulaciones).toBe(true));
   });
 
@@ -83,8 +85,8 @@ describe('filtro aceptaPostulaciones', () => {
 
     expect(respuesta.status).toBe(200);
     const cuerpo = await respuesta.json();
-    expect(titulos(cuerpo)).toEqual(['Abierto']);
-    expect(cuerpo.total).toBe(1);
+    expect(titulos(cuerpo)).toEqual(['Abierto', 'Mixto']);
+    expect(cuerpo.total).toBe(2);
   });
 
   test('un valor que no es true ni false responde 400', async () => {

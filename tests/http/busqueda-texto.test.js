@@ -88,16 +88,18 @@ describe('búsqueda por texto con ?q=', () => {
     expect(cuerpo.resultados.map((c) => c.nombreVisible)).toEqual(['Ana Muñoz']);
   });
 
-  test('GET /colectivos?q= busca en el nombre y devuelve una lista', async () => {
+  test('GET /colectivos?q= busca en el nombre y devuelve una página', async () => {
     const { status, cuerpo } = await obtener(`/colectivos?q=${encodeURIComponent('CÓRDOBA')}`);
 
     expect(status).toBe(200);
-    expect(cuerpo.map((c) => c.nombre)).toEqual(['Asamblea de Córdoba']);
+    expect(cuerpo.resultados.map((c) => c.nombre)).toEqual(['Asamblea de Córdoba']);
+    expect(cuerpo.total).toBe(1);
   });
 
   test('GET /colectivos sin q sigue devolviendo todos', async () => {
     const { cuerpo } = await obtener('/colectivos');
 
-    expect(cuerpo).toHaveLength(2);
+    expect(cuerpo.resultados).toHaveLength(2);
+    expect(cuerpo.total).toBe(2);
   });
 });

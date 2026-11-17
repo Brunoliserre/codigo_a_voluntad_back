@@ -34,43 +34,16 @@ describe('crearProyectoSchema', () => {
   test('acepta un proyecto con un perfil', () => {
     expect(crearProyectoSchema.parse(datosProyecto())).toEqual({
       ...datosProyecto(),
-      busquedaAbierta: true,
+      perfiles: [{ ...datosPerfil(), busquedaAbierta: true }],
     });
   });
 
-  describe('convocatoria', () => {
-    test('si no se indica, la búsqueda nace abierta y sin fecha de cierre', () => {
-      const proyecto = crearProyectoSchema.parse(datosProyecto());
+  test('la búsqueda es de cada perfil: el proyecto no acepta busquedaAbierta ni busquedaHasta', () => {
+    for (const extra of [{ busquedaAbierta: false }, { busquedaHasta: '2026-12-31T23:59:59Z' }]) {
+      const resultado = crearProyectoSchema.safeParse(datosProyecto(extra));
 
-      expect(proyecto.busquedaAbierta).toBe(true);
-      expect(proyecto.busquedaHasta).toBeUndefined();
-    });
-
-    test('acepta la búsqueda cerrada', () => {
-      const proyecto = crearProyectoSchema.parse(datosProyecto({ busquedaAbierta: false }));
-
-      expect(proyecto.busquedaAbierta).toBe(false);
-    });
-
-    test('convierte la fecha de cierre ISO en una fecha', () => {
-      const proyecto = crearProyectoSchema.parse(
-        datosProyecto({ busquedaHasta: '2026-12-31T23:59:59Z' })
-      );
-
-      expect(proyecto.busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
-    });
-
-    test('falla si busquedaAbierta no es un booleano', () => {
-      expect(erroresDe(datosProyecto({ busquedaAbierta: 'si' }))).toEqual([
-        ['busquedaAbierta', 'Debe ser verdadero o falso'],
-      ]);
-    });
-
-    test('falla si la fecha de cierre no es una fecha ISO', () => {
-      expect(erroresDe(datosProyecto({ busquedaHasta: 'mañana' }))).toEqual([
-        ['busquedaHasta', 'Debe ser una fecha ISO 8601, por ejemplo 2026-10-01T12:00:00Z'],
-      ]);
-    });
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+    }
   });
 
   test('acepta un proyecto con varios perfiles', () => {
@@ -87,7 +60,7 @@ describe('crearProyectoSchema', () => {
       enlaceCodigoFuente: 'https://github.com/ejemplo/turnos',
     });
 
-    expect(crearProyectoSchema.parse(datos)).toEqual({ ...datos, busquedaAbierta: true });
+    expect(crearProyectoSchema.parse(datos)).toMatchObject(datos);
   });
 
   test('los enlaces son opcionales', () => {
@@ -200,36 +173,15 @@ describe('actualizarProyectoSchema', () => {
   );
 });
 
-describe('actualizarProyectoSchema: convocatoria', () => {
-  test.each([{ busquedaAbierta: true }, { busquedaAbierta: false }, { busquedaHasta: null }])(
-    'acepta %j',
+describe('actualizarProyectoSchema: búsqueda', () => {
+  test.each([{ busquedaAbierta: true }, { busquedaHasta: null }])(
+    'no la acepta: es de cada perfil (%j)',
     (cambios) => {
-      expect(actualizarProyectoSchema.parse(cambios)).toEqual(cambios);
+      const resultado = actualizarProyectoSchema.safeParse({ titulo: 'Huerta', ...cambios });
+
+      expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
     }
   );
-
-  test('convierte busquedaHasta en fecha', () => {
-    const { busquedaHasta } = actualizarProyectoSchema.parse({
-      busquedaHasta: '2026-12-31T23:59:59Z',
-    });
-
-    expect(busquedaHasta).toEqual(new Date('2026-12-31T23:59:59Z'));
-  });
-
-  test('una fecha pasada pasa el schema: la rechaza el service según lo guardado', () => {
-    expect(
-      actualizarProyectoSchema.safeParse({ busquedaHasta: '2020-01-01T00:00:00Z' }).success
-    ).toBe(true);
-  });
-
-  test.each([
-    { busquedaAbierta: 'si' },
-    { busquedaHasta: '31/12/2026' },
-    { busquedaHasta: '2026-12-31' },
-    { busquedaHasta: 0 },
-  ])('rechaza el valor inválido %j', (cambios) => {
-    expect(actualizarProyectoSchema.safeParse(cambios).success).toBe(false);
-  });
 });
 
 describe('buscarProyectosQuerySchema: aceptaPostulaciones', () => {
@@ -268,5 +220,41 @@ describe('buscarProyectosQuerySchema: q', () => {
 
   test('acepta 100 caracteres', () => {
     expect(buscarProyectosQuerySchema.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
+  });
+});
+
+describe('buscarProyectosQuerySchema: provincia', () => {
+  test('acepta el id de una provincia', () => {
+    expect(buscarProyectosQuerySchema.parse({ provincia: '14' }).provincia).toBe('14');
+  });
+
+  test('es opcional', () => {
+    expect(buscarProyectosQuerySchema.parse({}).provincia).toBeUndefined();
+  });
+
+  test.each(['cordoba', '', '1 4', '-1', '14.5'])('rechaza %p', (provincia) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ provincia });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].message).toBe('Debe ser un id de provincia válido');
+  });
+});
+
+describe('buscarProyectosQuerySchema: orden', () => {
+  test('por defecto es recientes', () => {
+    expect(buscarProyectosQuerySchema.parse({}).orden).toBe('recientes');
+  });
+
+  test.each(['recientes', 'antiguos', 'titulo', 'avance', 'cierre'])('acepta %s', (orden) => {
+    expect(buscarProyectosQuerySchema.parse({ orden }).orden).toBe(orden);
+  });
+
+  test.each(['alfabetico', '', 'TITULO'])('rechaza %p', (orden) => {
+    const resultado = buscarProyectosQuerySchema.safeParse({ orden });
+
+    expect(resultado.success).toBe(false);
+    expect(resultado.error.issues[0].message).toBe(
+      'Debe ser uno de: recientes, antiguos, titulo, avance, cierre'
+    );
   });
 });

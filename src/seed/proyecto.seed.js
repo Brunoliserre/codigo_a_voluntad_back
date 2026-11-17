@@ -12,6 +12,8 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
         modalidades: ['GRATUITA'],
         habilidadesRequeridasIds: [react.id],
         habilidadesOpcionalesIds: [node.id],
+        // Sin cupo a propósito: la colección de Postman elige este perfil (el del proyecto activo de
+        // Comedor Alegre que pide React) y acepta dos postulaciones en él. Con cupo, fallaría
       },
     ],
   });
@@ -29,6 +31,9 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
         modalidades: ['GRATUITA'],
         habilidadesRequeridasIds: [node.id],
         habilidadesOpcionalesIds: [],
+        // Con cupo, para que se vea un perfil con lugares limitados (la seed de colaboraciones
+        // ocupa uno y deja el otro libre). Postman no usa este proyecto
+        cupo: 2,
       },
       {
         descripcion: 'Analista de datos',
@@ -70,4 +75,12 @@ export const seedProyectos = async ({ react, node, python }, { comedor, almas })
   await proyectoService.finalizarProyecto(cerrado.id);
 
   return { web, gestion, cerrado };
+};
+
+// La búsqueda es de cada perfil: «Sistema de gestión de donaciones» sigue buscando testers pero
+// cerró la búsqueda de analistas de datos. Va aparte y después de las colaboraciones, porque la
+// seed de colaboraciones se postula a ese perfil y un perfil cerrado no recibe postulaciones
+export const cerrarBusquedaDeAnalistas = async ({ gestion }) => {
+  const analista = gestion.perfiles.find((p) => p.descripcion === 'Analista de datos');
+  await proyectoService.actualizarPerfil(gestion.id, analista.id, { busquedaAbierta: false });
 };

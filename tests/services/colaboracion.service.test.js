@@ -1,11 +1,13 @@
 import { jest, beforeEach, describe, expect, test } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/colaboracion.repository.js', () => ({
-  findAll: jest.fn(),
+  findAllParticipaciones: jest.fn(),
+  countParticipaciones: jest.fn(),
   findById: jest.fn(),
   findByProyectoYColaboradora: jest.fn(),
   save: jest.fn(),
   crearPostulacion: jest.fn(),
+  deleteById: jest.fn(),
   guardarTransicion: jest.fn(),
   guardarTransiciones: jest.fn(),
   aceptarPendiente: jest.fn(),
@@ -127,6 +129,39 @@ describe('postular', () => {
     return colaboracion;
   };
 
+  describe('si el proyecto se finaliza mientras se crea la postulación', () => {
+    test('vuelve a leer el proyecto después de crearla y, si sigue activo, la deja', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      expect(proyectoService.obtenerProyecto).toHaveBeenCalledTimes(2);
+      expect(colaboracionesRepo.deleteById).not.toHaveBeenCalled();
+    });
+
+    test('si ya está finalizado, borra la postulación recién creada y responde ProyectoFinalizadoError', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+      proyectoService.obtenerProyecto
+        .mockResolvedValueOnce(crearProyecto())
+        .mockResolvedValueOnce(crearProyecto({ estado: Estado.FINALIZADO }));
+
+      await expect(postular()).rejects.toThrow(ProyectoFinalizadoError);
+
+      const [creada] = colaboracionesRepo.crearPostulacion.mock.calls[0];
+      expect(colaboracionesRepo.deleteById).toHaveBeenCalledWith(creada.id);
+    });
+
+    test('la segunda lectura es posterior al alta de la postulación', async () => {
+      dadoQueExisten(crearProyecto(), crearColaboradora());
+
+      await postular();
+
+      const alta = colaboracionesRepo.crearPostulacion.mock.invocationCallOrder[0];
+      const relectura = proyectoService.obtenerProyecto.mock.invocationCallOrder[1];
+      expect(alta).toBeLessThan(relectura);
+    });
+  });
+
   test('crea la postulación pendiente, sin inicio, y la guarda', async () => {
     dadoQueExisten(crearProyecto(), crearColaboradora());
 
@@ -173,7 +208,7 @@ describe('postular', () => {
 
   test('rechaza si la búsqueda está cerrada', async () => {
     const proyecto = crearProyecto();
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
@@ -183,10 +218,37 @@ describe('postular', () => {
 
   test('rechaza si la fecha de cierre de la búsqueda ya pasó', async () => {
     const proyecto = crearProyecto();
-    proyecto.abrirBusqueda(new Date('2020-01-01'));
+    proyecto.perfiles[0].abrirBusqueda(new Date('2020-01-01'));
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
+  });
+
+  test('rechaza si la búsqueda de ese perfil está cerrada, aunque otro perfil del proyecto busque', async () => {
+    const cerrado = crearPerfil();
+    cerrado.cerrarBusqueda();
+    const otro = new Perfil({
+      id: OTRO_ID,
+      descripcion: 'Backend',
+      habilidadesRequeridas: [react],
+    });
+    dadoQueExisten(crearProyecto({ perfiles: [cerrado, otro] }), crearColaboradora());
+
+    await expect(postular()).rejects.toThrow('El perfil no está recibiendo postulaciones');
+
+    expect(colaboracionesRepo.crearPostulacion).not.toHaveBeenCalled();
+  });
+
+  test('acepta postularse al perfil que busca, aunque otro perfil del proyecto esté cerrado', async () => {
+    const cerrado = new Perfil({
+      id: OTRO_ID,
+      descripcion: 'Diseño',
+      habilidadesRequeridas: [react],
+      busquedaAbierta: false,
+    });
+    dadoQueExisten(crearProyecto({ perfiles: [crearPerfil(), cerrado] }), crearColaboradora());
+
+    await expect(postular()).resolves.toBeInstanceOf(Colaboracion);
   });
 
   test.each([Estado.PAUSADO, Estado.CANCELADO])(
@@ -200,7 +262,7 @@ describe('postular', () => {
 
   test('acepta postularse hasta la fecha de cierre', async () => {
     const proyecto = crearProyecto();
-    proyecto.abrirBusqueda(new Date(Date.now() + 60_000));
+    proyecto.perfiles[0].abrirBusqueda(new Date(Date.now() + 60_000));
     dadoQueExisten(proyecto, crearColaboradora());
 
     await expect(postular()).resolves.toBeInstanceOf(Colaboracion);
@@ -216,7 +278,7 @@ describe('postular', () => {
 
   test('la búsqueda cerrada se informa antes que una habilidad incompatible', async () => {
     const proyecto = crearProyecto();
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     dadoQueExisten(proyecto, crearColaboradora([python]));
 
     await expect(postular()).rejects.toThrow(BusquedaCerradaError);
@@ -663,5 +725,81 @@ describe('resolverPostulacion y resolverPostulacionPropia', () => {
 
       expect(colaboracion.estado).toBe(EstadoColaboracion.PENDIENTE);
     });
+  });
+});
+
+describe('colaboraciones públicas', () => {
+  const enEstado = (llevar) => {
+    const colaboracion = new Colaboracion({ proyecto: {}, perfil: {}, colaboradora: {} });
+    llevar(colaboracion);
+    return colaboracion;
+  };
+
+  test('el listado devuelve la página de participaciones con su total', async () => {
+    const participaciones = [enEstado((c) => c.aceptar())];
+    colaboracionesRepo.findAllParticipaciones.mockResolvedValue(participaciones);
+    colaboracionesRepo.countParticipaciones.mockResolvedValue(7);
+
+    expect(await colaboracionService.listarColaboraciones()).toEqual({
+      resultados: participaciones,
+      pagina: 1,
+      limite: 10,
+      total: 7,
+    });
+  });
+
+  test('el listado pasa la página, el límite y el orden pedidos al repositorio', async () => {
+    colaboracionesRepo.findAllParticipaciones.mockResolvedValue([]);
+    colaboracionesRepo.countParticipaciones.mockResolvedValue(0);
+
+    await colaboracionService.listarColaboraciones({ pagina: 3, limite: 5, orden: 'antiguos' });
+
+    expect(colaboracionesRepo.findAllParticipaciones).toHaveBeenCalledWith({
+      pagina: 3,
+      limite: 5,
+      orden: 'antiguos',
+    });
+  });
+
+  test.each([
+    ['aceptada', (c) => c.aceptar()],
+    [
+      'finalizada',
+      (c) => {
+        c.aceptar();
+        c.finalizar({ origen: OrigenBaja.COLECTIVO });
+      },
+    ],
+  ])('por id devuelve una %s', async (_estado, llevar) => {
+    const colaboracion = enEstado(llevar);
+    colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+    expect(await colaboracionService.obtenerColaboracionPublica(colaboracion.id)).toBe(
+      colaboracion
+    );
+  });
+
+  test.each([
+    ['pendiente', () => {}],
+    ['rechazada', (c) => c.rechazar()],
+    ['cancelada', (c) => c.cancelar()],
+  ])(
+    'por id, una postulación %s responde NotFoundError, como si no existiera',
+    async (_e, llevar) => {
+      const colaboracion = enEstado(llevar);
+      colaboracionesRepo.findById.mockResolvedValue(colaboracion);
+
+      await expect(colaboracionService.obtenerColaboracionPublica(colaboracion.id)).rejects.toThrow(
+        NotFoundError
+      );
+    }
+  );
+
+  test('por id, una inexistente responde NotFoundError', async () => {
+    colaboracionesRepo.findById.mockResolvedValue(null);
+
+    await expect(colaboracionService.obtenerColaboracionPublica('x')).rejects.toThrow(
+      NotFoundError
+    );
   });
 });

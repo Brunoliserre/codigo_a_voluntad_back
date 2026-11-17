@@ -11,6 +11,8 @@ import { ProyectoFinalizadoError } from '../../src/errors/ProyectoFinalizadoErro
 import { FechaDeCierreVencidaError } from '../../src/errors/FechaDeCierreVencidaError.js';
 import { PerfilConColaboracionesError } from '../../src/errors/PerfilConColaboracionesError.js';
 import { CupoMenorQueAceptadasError } from '../../src/errors/CupoMenorQueAceptadasError.js';
+import { ProyectoModificadoError } from '../../src/errors/ProyectoModificadoError.js';
+import { Logro } from '../../src/domain/proyecto/logro.js';
 import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
@@ -108,12 +110,15 @@ describe('finalizarProyecto', () => {
     expect(proyecto.estaFinalizado()).toBe(true);
   });
 
-  test('falla si el proyecto ya está finalizado', async () => {
+  test('volver a finalizarlo devuelve el proyecto sin cambiarlo', async () => {
     const proyecto = await proyectoService.crearProyecto(datosProyecto());
     await proyectoService.finalizarProyecto(proyecto.id);
 
-    await expect(proyectoService.finalizarProyecto(proyecto.id)).rejects.toThrow(
-      ProyectoFinalizadoError
+    const otraVez = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(otraVez.estaFinalizado()).toBe(true);
+    expect((await proyectoService.obtenerProyecto(proyecto.id)).titulo).toBe(
+      'Sitio web institucional'
     );
   });
 
@@ -174,7 +179,7 @@ describe('actualizarProyecto', () => {
   test.each([
     ['editar el título', { titulo: 'Otro' }],
     ['borrar un enlace', { enlaceSistema: null }],
-    ['volver a finalizarlo', { estado: Estado.FINALIZADO }],
+    ['volver a finalizarlo editando algo más', { estado: Estado.FINALIZADO, titulo: 'Otro' }],
   ])('un proyecto finalizado no permite %s y no cambia nada', async (_caso, cambios) => {
     const creado = await proyectoService.crearProyecto(
       datosProyecto({ enlaceSistema: 'https://comedor.org' })
@@ -197,83 +202,129 @@ describe('actualizarProyecto', () => {
   });
 });
 
-describe('actualizarProyecto: convocatoria', () => {
+describe('actualizarPerfil: búsqueda', () => {
   const FUTURA = new Date('2099-12-31T23:59:59Z');
   const PASADA = new Date('2020-01-01T00:00:00Z');
 
-  test('cerrar la convocatoria se persiste y deja de aceptar postulaciones', async () => {
-    const creado = await proyectoService.crearProyecto(datosProyecto());
+  const crearConPerfil = async (extraPerfil = {}) => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(extraPerfil)] })
+    );
+    return { proyectoId: creado.id, perfilId: creado.perfiles[0].id };
+  };
 
-    await proyectoService.actualizarProyecto(creado.id, { busquedaAbierta: false });
+  const perfilGuardado = async (proyectoId, perfilId) =>
+    proyectoService.obtenerPerfil(proyectoId, perfilId);
+
+  test('un perfil nuevo nace con la búsqueda abierta y sin fecha de cierre', async () => {
+    const { proyectoId, perfilId } = await crearConPerfil();
+
+    const perfil = await perfilGuardado(proyectoId, perfilId);
+
+    expect(perfil.busquedaAbierta).toBe(true);
+    expect(perfil.busquedaHasta).toBeNull();
+  });
+
+  test('cerrar la búsqueda del único perfil se persiste y el proyecto deja de aceptar postulaciones', async () => {
+    const { proyectoId, perfilId } = await crearConPerfil();
+
+    await proyectoService.actualizarPerfil(proyectoId, perfilId, { busquedaAbierta: false });
+
+    expect((await perfilGuardado(proyectoId, perfilId)).busquedaAbierta).toBe(false);
+    expect((await proyectoService.obtenerProyecto(proyectoId)).aceptaPostulaciones()).toBe(false);
+  });
+
+  test('cerrar la búsqueda de un perfil no cierra la de los demás', async () => {
+    const creado = await proyectoService.crearProyecto(
+      datosProyecto({ perfiles: [datosPerfil(), datosPerfil({ descripcion: 'Backend' })] })
+    );
+    const [frontend, backend] = creado.perfiles;
+
+    await proyectoService.actualizarPerfil(creado.id, frontend.id, { busquedaAbierta: false });
 
     const proyecto = await proyectoService.obtenerProyecto(creado.id);
-    expect(proyecto.busquedaAbierta).toBe(false);
-    expect(proyecto.aceptaPostulaciones()).toBe(false);
+    expect(proyecto.buscarPerfil(frontend.id).aceptaPostulaciones()).toBe(false);
+    expect(proyecto.buscarPerfil(backend.id).aceptaPostulaciones()).toBe(true);
+    expect(proyecto.aceptaPostulaciones()).toBe(true);
   });
 
   test('reabrir conserva la fecha guardada', async () => {
-    const creado = await proyectoService.crearProyecto(
-      datosProyecto({ busquedaAbierta: false, busquedaHasta: FUTURA })
-    );
+    const { proyectoId, perfilId } = await crearConPerfil({
+      busquedaAbierta: false,
+      busquedaHasta: FUTURA,
+    });
 
-    await proyectoService.actualizarProyecto(creado.id, { busquedaAbierta: true });
+    await proyectoService.actualizarPerfil(proyectoId, perfilId, { busquedaAbierta: true });
 
-    const proyecto = await proyectoService.obtenerProyecto(creado.id);
-    expect(proyecto.busquedaAbierta).toBe(true);
-    expect(proyecto.busquedaHasta).toEqual(FUTURA);
+    const perfil = await perfilGuardado(proyectoId, perfilId);
+    expect(perfil.busquedaAbierta).toBe(true);
+    expect(perfil.busquedaHasta).toEqual(FUTURA);
   });
 
   test('reabrir una vencida con busquedaHasta en null la deja sin fecha', async () => {
-    const creado = await proyectoService.crearProyecto(
-      datosProyecto({ busquedaAbierta: false, busquedaHasta: PASADA })
-    );
+    const { proyectoId, perfilId } = await crearConPerfil({
+      busquedaAbierta: false,
+      busquedaHasta: PASADA,
+    });
 
-    await proyectoService.actualizarProyecto(creado.id, {
+    await proyectoService.actualizarPerfil(proyectoId, perfilId, {
       busquedaAbierta: true,
       busquedaHasta: null,
     });
 
-    const proyecto = await proyectoService.obtenerProyecto(creado.id);
-    expect(proyecto.busquedaHasta).toBeNull();
-    expect(proyecto.aceptaPostulaciones()).toBe(true);
+    const perfil = await perfilGuardado(proyectoId, perfilId);
+    expect(perfil.busquedaHasta).toBeNull();
+    expect(perfil.aceptaPostulaciones()).toBe(true);
   });
 
   test.each([
-    ['mandar una fecha pasada', { busquedaAbierta: true }, { busquedaHasta: PASADA }],
+    ['mandar una fecha pasada', {}, { busquedaHasta: PASADA }],
     [
       'reabrir con la fecha guardada vencida',
       { busquedaAbierta: false, busquedaHasta: PASADA },
       { busquedaAbierta: true },
     ],
   ])('%s falla con FechaDeCierreVencidaError y no cambia nada', async (_caso, inicial, cambios) => {
-    const creado = await proyectoService.crearProyecto(datosProyecto(inicial));
+    const { proyectoId, perfilId } = await crearConPerfil(inicial);
 
     await expect(
-      proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro', ...cambios })
+      proyectoService.actualizarPerfil(proyectoId, perfilId, {
+        descripcion: 'Otra descripción',
+        ...cambios,
+      })
     ).rejects.toThrow(FechaDeCierreVencidaError);
 
-    const proyecto = await proyectoService.obtenerProyecto(creado.id);
-    expect(proyecto.titulo).toBe('Sitio web institucional');
-    expect(proyecto.busquedaAbierta).toBe(inicial.busquedaAbierta);
+    const perfil = await perfilGuardado(proyectoId, perfilId);
+    expect(perfil.descripcion).toBe('Desarrollo del frontend');
+    expect(perfil.busquedaAbierta).toBe(inicial.busquedaAbierta ?? true);
   });
 
-  test('una fecha pasada con la convocatoria cerrada se acepta', async () => {
-    const creado = await proyectoService.crearProyecto(datosProyecto());
+  test('una fecha pasada con la búsqueda cerrada se acepta', async () => {
+    const { proyectoId, perfilId } = await crearConPerfil();
 
-    await proyectoService.actualizarProyecto(creado.id, {
+    await proyectoService.actualizarPerfil(proyectoId, perfilId, {
       busquedaAbierta: false,
       busquedaHasta: PASADA,
     });
 
-    expect((await proyectoService.obtenerProyecto(creado.id)).busquedaHasta).toEqual(PASADA);
+    expect((await perfilGuardado(proyectoId, perfilId)).busquedaHasta).toEqual(PASADA);
   });
 
-  test('un proyecto con la convocatoria vencida igual puede cambiar el título', async () => {
-    const creado = await proyectoService.crearProyecto(datosProyecto({ busquedaHasta: PASADA }));
+  test('un perfil con la búsqueda vencida igual puede cambiar la descripción', async () => {
+    const { proyectoId, perfilId } = await crearConPerfil({ busquedaHasta: PASADA });
 
-    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro título' });
+    await proyectoService.actualizarPerfil(proyectoId, perfilId, { descripcion: 'Otra' });
 
-    expect((await proyectoService.obtenerProyecto(creado.id)).titulo).toBe('Otro título');
+    expect((await perfilGuardado(proyectoId, perfilId)).descripcion).toBe('Otra');
+  });
+
+  test('un proyecto finalizado no permite cambiar la búsqueda de un perfil', async () => {
+    const { proyectoId, perfilId } = await crearConPerfil();
+    await proyectoService.finalizarProyecto(proyectoId);
+
+    await expect(
+      proyectoService.actualizarPerfil(proyectoId, perfilId, { busquedaAbierta: false })
+    ).rejects.toThrow(ProyectoFinalizadoError);
   });
 });
 
@@ -281,17 +332,29 @@ describe('listarProyectos con aceptaPostulaciones', () => {
   const FUTURA = new Date('2099-12-31T23:59:59Z');
   const PASADA = new Date('2020-01-01T00:00:00Z');
 
-  // Uno de cada caso: solo los dos primeros reciben postulaciones hoy
+  // Uno de cada caso: reciben postulaciones hoy los abiertos y el que tiene algún perfil abierto
   beforeEach(async () => {
     await proyectoService.crearProyecto(datosProyecto({ titulo: 'Abierto sin fecha' }));
     await proyectoService.crearProyecto(
-      datosProyecto({ titulo: 'Abierto en fecha', busquedaHasta: FUTURA })
+      datosProyecto({
+        titulo: 'Abierto en fecha',
+        perfiles: [datosPerfil({ busquedaHasta: FUTURA })],
+      })
     );
     await proyectoService.crearProyecto(
-      datosProyecto({ titulo: 'Vencido', busquedaHasta: PASADA })
+      datosProyecto({ titulo: 'Vencido', perfiles: [datosPerfil({ busquedaHasta: PASADA })] })
     );
     await proyectoService.crearProyecto(
-      datosProyecto({ titulo: 'Cerrado', busquedaAbierta: false })
+      datosProyecto({ titulo: 'Cerrado', perfiles: [datosPerfil({ busquedaAbierta: false })] })
+    );
+    await proyectoService.crearProyecto(
+      datosProyecto({
+        titulo: 'Con un perfil abierto y otro cerrado',
+        perfiles: [
+          datosPerfil({ busquedaAbierta: false }),
+          datosPerfil({ descripcion: 'Backend' }),
+        ],
+      })
     );
     const finalizado = await proyectoService.crearProyecto(datosProyecto({ titulo: 'Finalizado' }));
     await proyectoService.finalizarProyecto(finalizado.id);
@@ -302,8 +365,12 @@ describe('listarProyectos con aceptaPostulaciones', () => {
   test('true devuelve los que hoy reciben postulaciones, con el total', async () => {
     const pagina = await proyectoService.listarProyectos({ aceptaPostulaciones: true });
 
-    expect(titulos(pagina)).toEqual(['Abierto en fecha', 'Abierto sin fecha']);
-    expect(pagina.total).toBe(2);
+    expect(titulos(pagina)).toEqual([
+      'Abierto en fecha',
+      'Abierto sin fecha',
+      'Con un perfil abierto y otro cerrado',
+    ]);
+    expect(pagina.total).toBe(3);
     pagina.resultados.forEach((p) => expect(p.aceptaPostulaciones()).toBe(true));
   });
 
@@ -330,7 +397,7 @@ describe('listarProyectos con aceptaPostulaciones', () => {
     });
 
     expect(pagina.resultados).toHaveLength(1);
-    expect(pagina.total).toBe(2);
+    expect(pagina.total).toBe(3);
   });
 });
 
@@ -347,7 +414,7 @@ describe('listarProyectos con q', () => {
       datosProyecto({
         titulo: 'Inventario',
         descripcion: 'Planilla para el stock',
-        busquedaAbierta: false,
+        perfiles: [datosPerfil({ busquedaAbierta: false })],
       })
     );
   });
@@ -366,7 +433,7 @@ describe('listarProyectos con q', () => {
     expect(titulos(await proyectoService.listarProyectos({ q }))).toEqual(esperados);
   });
 
-  // "para" está en las cuatro descripciones; Inventario tiene la convocatoria cerrada
+  // "para" está en las cuatro descripciones; Inventario tiene la búsqueda cerrada
   test('se combina con los demás filtros y el total cuenta solo los que coinciden', async () => {
     const pagina = await proyectoService.listarProyectos({ q: 'para', aceptaPostulaciones: true });
 
@@ -458,15 +525,25 @@ describe('listarProyectos', () => {
       expect(await titulos({ habilidades: ['no_existe'] })).toEqual([]);
     });
 
-    test('pagina los resultados en el orden en que se crearon', async () => {
+    test('pagina los resultados del más nuevo al más viejo por defecto', async () => {
       const pagina = async (numero) =>
         (await proyectoService.listarProyectos({ pagina: numero, limite: 2 })).resultados.map(
           (p) => p.titulo
         );
 
+      expect(await pagina(1)).toEqual(['Con React finalizado', 'Con Python']);
+      expect(await pagina(2)).toEqual(['Con React']);
+      expect(await pagina(3)).toEqual([]);
+    });
+
+    test('con orden antiguos pagina en el orden en que se crearon', async () => {
+      const pagina = async (numero) =>
+        (
+          await proyectoService.listarProyectos({ pagina: numero, limite: 2, orden: 'antiguos' })
+        ).resultados.map((p) => p.titulo);
+
       expect(await pagina(1)).toEqual(['Con React', 'Con Python']);
       expect(await pagina(2)).toEqual(['Con React finalizado']);
-      expect(await pagina(3)).toEqual([]);
     });
 
     test('el total cuenta todos los que cumplen el filtro, no solo los de la página', async () => {
@@ -530,32 +607,45 @@ describe('listarProyectosDeColectivo', () => {
   });
 });
 
-describe('cupo y convocatoria', () => {
-  test('un proyecto sin datos de convocatoria nace con la búsqueda abierta y sin cupos', async () => {
+describe('cupo y búsqueda', () => {
+  test('un perfil sin datos de búsqueda nace abierto, sin fecha de cierre y sin cupo', async () => {
     const creado = await proyectoService.crearProyecto(datosProyecto());
 
-    const proyecto = await proyectoService.obtenerProyecto(creado.id);
+    const perfil = (await proyectoService.obtenerProyecto(creado.id)).perfiles[0];
 
-    expect(proyecto.busquedaAbierta).toBe(true);
-    expect(proyecto.busquedaHasta).toBeNull();
-    expect(proyecto.perfiles[0].cupo).toBeNull();
+    expect(perfil.busquedaAbierta).toBe(true);
+    expect(perfil.busquedaHasta).toBeNull();
+    expect(perfil.cupo).toBeNull();
   });
 
-  test('persiste el cupo de cada perfil y la convocatoria del proyecto', async () => {
+  test('persiste el cupo y la búsqueda de cada perfil', async () => {
     const hasta = new Date('2026-12-31T23:59:59Z');
     const creado = await proyectoService.crearProyecto(
       datosProyecto({
-        busquedaAbierta: false,
-        busquedaHasta: hasta,
-        perfiles: [datosPerfil({ cupo: 2 }), datosPerfil({ descripcion: 'Backend' })],
+        perfiles: [
+          datosPerfil({ cupo: 2, busquedaAbierta: false, busquedaHasta: hasta }),
+          datosPerfil({ descripcion: 'Backend' }),
+        ],
       })
     );
 
     const proyecto = await proyectoService.obtenerProyecto(creado.id);
 
-    expect(proyecto.busquedaAbierta).toBe(false);
-    expect(proyecto.busquedaHasta).toEqual(hasta);
     expect(proyecto.perfiles.map((p) => p.cupo)).toEqual([2, null]);
+    expect(proyecto.perfiles.map((p) => p.busquedaAbierta)).toEqual([false, true]);
+    expect(proyecto.perfiles.map((p) => p.busquedaHasta)).toEqual([hasta, null]);
+  });
+
+  test('agregar un perfil con la búsqueda cerrada la persiste', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+
+    const perfil = await proyectoService.agregarPerfil(
+      creado.id,
+      datosPerfil({ descripcion: 'Diseño', busquedaAbierta: false })
+    );
+
+    const guardado = await proyectoService.obtenerPerfil(creado.id, perfil.id);
+    expect(guardado.busquedaAbierta).toBe(false);
   });
 
   test('agregar un perfil con cupo lo persiste', async () => {
@@ -792,5 +882,68 @@ describe('logros', () => {
     await expect(
       proyectoService.actualizarLogro(creado.id, ID_INEXISTENTE, { porcentajeConcrecion: 55 })
     ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('ediciones simultáneas', () => {
+  test('cada guardado sube la versión del proyecto', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    expect(creado.version).toBe(1);
+
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Otro título' });
+
+    expect((await proyectoService.obtenerProyecto(creado.id)).version).toBe(2);
+  });
+
+  test('una edición que leyó el proyecto antes de que lo finalizaran no lo vuelve a ACTIVO', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    // B lee el proyecto (ACTIVO) para agregarle un logro...
+    const copiaDeB = await proyectoService.obtenerProyecto(creado.id);
+    // ...mientras A lo finaliza
+    await proyectoService.finalizarProyecto(creado.id);
+
+    copiaDeB.cargarLogro(new Logro({ descripcion: 'Primer prototipo', porcentajeConcrecion: 30 }));
+    await expect(proyectoService.guardar(copiaDeB)).rejects.toThrow(ProyectoModificadoError);
+
+    const guardado = await proyectoService.obtenerProyecto(creado.id);
+    expect(guardado.estaFinalizado()).toBe(true);
+    expect(guardado.logros).toEqual([]);
+  });
+
+  test('de dos ediciones sobre la misma lectura, la segunda no pisa a la primera', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const copiaA = await proyectoService.obtenerProyecto(creado.id);
+    const copiaB = await proyectoService.obtenerProyecto(creado.id);
+
+    copiaA.cambiarDatos({ titulo: 'Título de A' });
+    await proyectoService.guardar(copiaA);
+    copiaB.cambiarDatos({ descripcion: 'Descripción de B' });
+
+    await expect(proyectoService.guardar(copiaB)).rejects.toThrow(ProyectoModificadoError);
+    const guardado = await proyectoService.obtenerProyecto(creado.id);
+    expect(guardado.titulo).toBe('Título de A');
+    expect(guardado.descripcion).not.toBe('Descripción de B');
+  });
+
+  test('si la finalización pierde la carrera, no cierra ninguna colaboración', async () => {
+    const creado = await proyectoService.crearProyecto(datosProyecto());
+    const colaboradora = await colaboradoraService.crearColaboradora({
+      nickname: 'dev',
+      habilidadIds: [react.id],
+    });
+    const postulacion = await colaboracionService.postular({
+      proyectoId: creado.id,
+      perfilId: creado.perfiles[0].id,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.aceptar(postulacion.id);
+    // Otro pedido guarda el proyecto entre la lectura y el guardado de la finalización
+    const copiaVieja = await proyectoService.obtenerProyecto(creado.id);
+    await proyectoService.actualizarProyecto(creado.id, { titulo: 'Cambió en el medio' });
+    copiaVieja.finalizar();
+
+    await expect(proyectoService.guardar(copiaVieja)).rejects.toThrow(ProyectoModificadoError);
+    expect((await colaboracionService.obtenerColaboracion(postulacion.id)).estado).toBe('ACEPTADA');
+    expect((await proyectoService.obtenerProyecto(creado.id)).estaFinalizado()).toBe(false);
   });
 });

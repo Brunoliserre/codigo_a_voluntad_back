@@ -35,6 +35,7 @@ export const listarColaboradoras = async ({
   aceptaMensajes,
   pagina = 1,
   limite = 10,
+  orden,
 } = {}) => {
   const filtros = { q, aceptaMensajes };
   if (habilidades) {
@@ -43,7 +44,7 @@ export const listarColaboradoras = async ({
   }
 
   const [resultados, total] = await Promise.all([
-    colaboradorasRepo.findAll({ ...filtros, pagina, limite }),
+    colaboradorasRepo.findAll({ ...filtros, pagina, limite, orden }),
     colaboradorasRepo.count(filtros),
   ]);
   return { resultados: await conColaboraciones(resultados), pagina, limite, total };
@@ -155,5 +156,8 @@ export const actualizarColaboradora = async (
   const [actualizada] = await conColaboraciones([colaboradora]);
   return actualizada;
 };
+
+// Solo para deshacer un alta que quedó a medias (registro sin cuenta). No es una baja de la plataforma
+export const eliminarColaboradora = (id) => colaboradorasRepo.deleteById(id);
 
 export const guardar = async (colaboradora) => colaboradorasRepo.save(colaboradora);

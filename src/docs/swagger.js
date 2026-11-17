@@ -8,7 +8,8 @@ const options = {
       description:
         'API de la plataforma que vincula colectivos que necesitan software con personas colaboradoras del ámbito del desarrollo. ' +
         'Los errores usan un formato propio (status, message, timestamp) que por ahora no sigue application/problem+json. ' +
-        'Los listados de colaboradoras y proyectos se paginan con pagina y limite; el resto devuelve la colección completa.',
+        'Los listados de colectivos, colaboradoras, proyectos, mensajes y postulaciones se paginan con pagina y limite, y se ordenan con orden (recientes por defecto); ' +
+        'los demás devuelven la colección completa.',
       version: '2.0.0',
     },
     servers: [
@@ -45,6 +46,7 @@ const options = {
         name: 'Ubicaciones',
         description: 'Provincias y localidades del snapshot de Geo, para elegir la ubicación',
       },
+      { name: 'Cifras', description: 'Números de la plataforma para la portada' },
       { name: 'Sistema', description: 'Endpoints operativos' },
     ],
   },

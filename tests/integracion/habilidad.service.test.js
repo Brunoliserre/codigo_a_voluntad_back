@@ -35,6 +35,17 @@ describe('crearHabilidad', () => {
     ).rejects.toThrow(HabilidadDuplicadaError);
   });
 
+  test('el error de habilidad duplicada lleva su código de error y el de la habilidad por separado', async () => {
+    await habilidadService.crearHabilidad({ titulo: 'Desarrollo Web', descripcion: 'x' });
+
+    const error = await habilidadService
+      .crearHabilidad({ titulo: 'desarrollo   web', descripcion: 'y' })
+      .catch((e) => e);
+
+    expect(error.codigo).toBe('HABILIDAD_DUPLICADA');
+    expect(error.codigoHabilidad).toBe('desarrollo_web');
+  });
+
   test('obtengo la habilidad por id', async () => {
     const habilidad = await habilidadService.crearHabilidad({
       titulo: 'Desarrollador Backend',

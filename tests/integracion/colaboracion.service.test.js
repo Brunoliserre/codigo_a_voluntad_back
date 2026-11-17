@@ -14,8 +14,13 @@ import { CupoCompletoError } from '../../src/errors/CupoCompletoError.js';
 import { ColaboracionModificadaError } from '../../src/errors/ColaboracionModificadaError.js';
 import { EstadoColaboracionInvalidoError } from '../../src/errors/EstadoColaboracionInvalidoError.js';
 import * as colaboracionesRepo from '../../src/repositories/colaboracion.repository.js';
-import { EstadoColaboracion } from '../../src/domain/colaboracion/estado-colaboracion.js';
+import { SinPermisoError } from '../../src/errors/SinPermisoError.js';
+import {
+  EstadoColaboracion,
+  OrigenBaja,
+} from '../../src/domain/colaboracion/estado-colaboracion.js';
 import { Colaboracion } from '../../src/domain/colaboracion/colaboracion.js';
+import { Estado } from '../../src/domain/proyecto/estado.js';
 import { cerrarMongo, iniciarMongo, limpiarColecciones } from '../helpers/mongo.js';
 
 const ID_INEXISTENTE = '6ac8368e-b9e0-4b81-a2ef-ccffff000000';
@@ -149,7 +154,7 @@ describe('postular', () => {
 
     await expect(postularse()).rejects.toThrow(PostulacionNoPermitidaError);
 
-    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(1);
+    expect((await colaboracionService.listarPorProyecto(proyecto.id)).total).toBe(1);
   });
 
   test('no permite volver a postularse después de un rechazo', async () => {
@@ -164,11 +169,47 @@ describe('postular', () => {
     const nueva = await postularse();
 
     expect(nueva.estado).toBe(EstadoColaboracion.PENDIENTE);
-    expect(await colaboracionService.listarPorProyecto(proyecto.id)).toHaveLength(2);
+    expect((await colaboracionService.listarPorProyecto(proyecto.id)).total).toBe(2);
+  });
+
+  describe('listados paginados', () => {
+    let vieja;
+    let nueva;
+
+    beforeEach(async () => {
+      vieja = await postularse();
+      await resolver(vieja, 'cancelar');
+      nueva = await postularse();
+    });
+
+    const ids = ({ resultados }) => resultados.map((c) => c.id);
+
+    test('del proyecto: la más nueva primero, el total cuenta todas y orden antiguos invierte', async () => {
+      const primera = await colaboracionService.listarPorProyecto(proyecto.id, { limite: 1 });
+      const antiguas = await colaboracionService.listarPorProyecto(proyecto.id, {
+        limite: 1,
+        orden: 'antiguos',
+      });
+
+      expect(ids(primera)).toEqual([nueva.id]);
+      expect(primera.total).toBe(2);
+      expect(ids(antiguas)).toEqual([vieja.id]);
+    });
+
+    test('de la colaboradora: segunda página y total', async () => {
+      const segunda = await colaboracionService.listarPorColaboradora(colaboradora.id, {
+        pagina: 2,
+        limite: 1,
+      });
+
+      expect(ids(segunda)).toEqual([vieja.id]);
+      expect(segunda.total).toBe(2);
+      expect(segunda.pagina).toBe(2);
+    });
   });
 
   test('no permite postularse con la búsqueda cerrada', async () => {
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     await proyectoService.guardar(proyecto);
 
     await expect(postularse()).rejects.toThrow(BusquedaCerradaError);
@@ -510,14 +551,201 @@ describe('desanotar', () => {
 
 describe('listarColaboraciones', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
-    expect(await colaboracionService.listarColaboraciones()).toEqual([]);
+    expect(await colaboracionService.listarColaboraciones()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
-  test('devuelve las colaboraciones creadas', async () => {
+  test('devuelve las colaboraciones aceptadas', async () => {
     const creada = await anotarColaboradora();
 
-    const colaboraciones = await colaboracionService.listarColaboraciones();
+    const { resultados, total } = await colaboracionService.listarColaboraciones();
 
-    expect(colaboraciones.map((c) => c.id)).toEqual([creada.id]);
+    expect(resultados.map((c) => c.id)).toEqual([creada.id]);
+    expect(total).toBe(1);
+  });
+
+  test('no incluye postulaciones pendientes ni rechazadas', async () => {
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+    await colaboracionService.rechazar(pendiente.id);
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+
+    const { resultados, total } = await colaboracionService.listarColaboraciones();
+    expect(resultados).toEqual([]);
+    expect(total).toBe(0);
+  });
+});
+
+describe('obtenerColaboracionPublica', () => {
+  test('devuelve una aceptada', async () => {
+    const creada = await anotarColaboradora();
+
+    expect((await colaboracionService.obtenerColaboracionPublica(creada.id)).id).toBe(creada.id);
+  });
+
+  test('una postulación pendiente responde NotFoundError', async () => {
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: colaboradora.id,
+    });
+
+    await expect(colaboracionService.obtenerColaboracionPublica(pendiente.id)).rejects.toThrow(
+      NotFoundError
+    );
+  });
+});
+
+describe('al finalizar el proyecto', () => {
+  const postularA = (colaboradoraId) =>
+    colaboracionService.postular({ proyectoId: proyecto.id, perfilId: perfil.id, colaboradoraId });
+
+  const otraConReact = () =>
+    colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+
+  const elColectivo = () => ({ rol: 'COLECTIVO', colectivoId: proyecto.colectivoId });
+
+  test('las aceptadas quedan FINALIZADAS y las pendientes CANCELADAS, por cierre del proyecto', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+    const pendiente = await postularA((await otraConReact()).id);
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    const cerradaAceptada = await colaboracionService.obtenerColaboracion(aceptada.id);
+    const cerradaPendiente = await colaboracionService.obtenerColaboracion(pendiente.id);
+    expect(cerradaAceptada).toMatchObject({
+      estado: EstadoColaboracion.FINALIZADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect(cerradaAceptada.fechaFin).toBeInstanceOf(Date);
+    expect(cerradaPendiente).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+  });
+
+  test('el colectivo pierde el acceso al contacto', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, elColectivo())
+    ).resolves.toBeDefined();
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, elColectivo())
+    ).rejects.toThrow(SinPermisoError);
+  });
+
+  test('la participación sigue figurando en el proyecto, ya finalizada', async () => {
+    const aceptada = await postularA(colaboradora.id);
+    await colaboracionService.aceptar(aceptada.id);
+
+    const finalizado = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(finalizado.colaboraciones.map((c) => [c.id, c.estado])).toEqual([
+      [aceptada.id, EstadoColaboracion.FINALIZADA],
+    ]);
+  });
+
+  test('las que ya estaban cerradas no cambian', async () => {
+    const rechazada = await postularA(colaboradora.id);
+    await colaboracionService.rechazar(rechazada.id);
+
+    await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(await colaboracionService.obtenerColaboracion(rechazada.id)).toMatchObject({
+      estado: EstadoColaboracion.RECHAZADA,
+      bajaPor: null,
+    });
+  });
+
+  test('volver a finalizar con algo más que el estado responde 409 sin tocar las colaboraciones', async () => {
+    await proyectoService.finalizarProyecto(proyecto.id);
+    const enPie = new Colaboracion({ proyecto, perfil, colaboradora });
+    await colaboracionesRepo.save(enPie);
+
+    await expect(
+      proyectoService.actualizarProyecto(proyecto.id, {
+        estado: Estado.FINALIZADO,
+        titulo: 'Otro',
+      })
+    ).rejects.toThrow(ProyectoFinalizadoError);
+
+    expect((await colaboracionService.obtenerColaboracion(enPie.id)).estado).toBe(
+      EstadoColaboracion.PENDIENTE
+    );
+  });
+});
+
+describe('cierre a medias', () => {
+  test('una aceptada que quedó abierta en un proyecto finalizado no da acceso al contacto', async () => {
+    const aceptada = await anotarColaboradora();
+    // Simula un cierre que guardó el proyecto pero no llegó a cerrar sus colaboraciones
+    const proyectoGuardado = await proyectoService.obtenerProyecto(proyecto.id);
+    proyectoGuardado.finalizar();
+    await proyectoService.guardar(proyectoGuardado);
+    expect((await colaboracionService.obtenerColaboracion(aceptada.id)).estado).toBe(
+      EstadoColaboracion.ACEPTADA
+    );
+
+    await expect(
+      colaboradoraService.obtenerContacto(colaboradora.id, {
+        rol: 'COLECTIVO',
+        colectivoId: proyecto.colectivoId,
+      })
+    ).rejects.toThrow(SinPermisoError);
+  });
+
+  test('volver a finalizar cierra lo que quedó en pie', async () => {
+    const aceptada = await anotarColaboradora();
+    const otra = await colaboradoraService.crearColaboradora({
+      nickname: 'otraDev',
+      mediosDeContacto: [{ tipo: 'EMAIL', valor: 'otradev@mail.com' }],
+      habilidadIds: [react.id],
+    });
+    const pendiente = await colaboracionService.postular({
+      proyectoId: proyecto.id,
+      perfilId: perfil.id,
+      colaboradoraId: otra.id,
+    });
+    // Simula un cierre que guardó el proyecto pero no llegó a cerrar sus colaboraciones
+    const proyectoGuardado = await proyectoService.obtenerProyecto(proyecto.id);
+    proyectoGuardado.finalizar();
+    await proyectoService.guardar(proyectoGuardado);
+
+    const finalizado = await proyectoService.finalizarProyecto(proyecto.id);
+
+    expect(finalizado.estaFinalizado()).toBe(true);
+    expect(await colaboracionService.obtenerColaboracion(aceptada.id)).toMatchObject({
+      estado: EstadoColaboracion.FINALIZADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
+    expect(await colaboracionService.obtenerColaboracion(pendiente.id)).toMatchObject({
+      estado: EstadoColaboracion.CANCELADA,
+      bajaPor: OrigenBaja.CIERRE_DEL_PROYECTO,
+    });
   });
 });

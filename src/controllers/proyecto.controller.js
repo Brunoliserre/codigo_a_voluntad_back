@@ -18,7 +18,7 @@ export const listar = async (req, res) => {
 
 export const obtener = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const proyecto = await proyectoService.obtenerProyectoConColaboraciones(id);
+  const proyecto = await proyectoService.obtenerProyectoConColaboraciones(id, req.usuario);
   res.status(200).json(proyectoDTO.desde(proyecto));
 };
 
@@ -43,28 +43,31 @@ export const actualizar = async (req, res) => {
 
 export const listarPerfiles = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
-  const perfiles = await proyectoService.listarPerfiles(id);
-  res.status(200).json(proyectoDTO.desdeListaPerfiles(perfiles));
+  const proyecto = await proyectoService.obtenerProyecto(id);
+  res.status(200).json(proyectoDTO.desdeListaPerfiles(proyecto.perfiles, proyecto));
 };
 
 export const obtenerPerfil = async (req, res) => {
   const { id, perfilId } = perfilParamsSchema.parse(req.params);
   const perfil = await proyectoService.obtenerPerfil(id, perfilId);
-  res.status(200).json(proyectoDTO.desdePerfil(perfil));
+  const proyecto = await proyectoService.obtenerProyecto(id);
+  res.status(200).json(proyectoDTO.desdePerfil(perfil, proyecto));
 };
 
 export const agregarPerfil = async (req, res) => {
   const { id } = idParamsSchema.parse(req.params);
   const datosValidados = crearPerfilSchema.parse(req.body);
   const perfil = await proyectoService.agregarPerfil(id, datosValidados);
-  res.status(201).json(proyectoDTO.desdePerfil(perfil));
+  const proyecto = await proyectoService.obtenerProyecto(id);
+  res.status(201).json(proyectoDTO.desdePerfil(perfil, proyecto));
 };
 
 export const actualizarPerfil = async (req, res) => {
   const { id, perfilId } = perfilParamsSchema.parse(req.params);
   const cambios = actualizarPerfilSchema.parse(req.body);
   const perfil = await proyectoService.actualizarPerfil(id, perfilId, cambios);
-  res.status(200).json(proyectoDTO.desdePerfil(perfil));
+  const proyecto = await proyectoService.obtenerProyecto(id);
+  res.status(200).json(proyectoDTO.desdePerfil(perfil, proyecto));
 };
 
 export const eliminarPerfil = async (req, res) => {

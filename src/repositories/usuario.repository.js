@@ -16,11 +16,23 @@ export const findByColectivoId = async (colectivoId) => {
   return docs.map(aEntidad);
 };
 
+const CLAVE_DUPLICADA = 11000;
+const esEmailDuplicado = (error) =>
+  error?.code === CLAVE_DUPLICADA && 'email' in (error.keyPattern ?? {});
+
+// Upsert por id de dominio. El email tiene índice único: si otro pedido creó una cuenta con el mismo email entre
+// la verificación del servicio y este guardado (dos registros simultáneos), Mongo rechaza el segundo y devuelve
+// null. Así el servicio responde 409 y no un 500
 export const save = async (usuario) => {
-  await UsuarioModel.updateOne({ id: usuario.id }, aDocumento(usuario), {
-    upsert: true,
-    runValidators: true,
-  });
+  try {
+    await UsuarioModel.updateOne({ id: usuario.id }, aDocumento(usuario), {
+      upsert: true,
+      runValidators: true,
+    });
+  } catch (error) {
+    if (esEmailDuplicado(error)) return null;
+    throw error;
+  }
   return usuario;
 };
 
