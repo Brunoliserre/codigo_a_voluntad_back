@@ -492,7 +492,8 @@ const seedMensajes = async (azar, proyectos, colaboradoras, volumen) => {
       enviarMensajeSchema.parse(pedido),
       cuenta
     );
-    if (azar.probabilidad(0.4)) await mensajeService.marcarComoLeido(colaboradora.id, mensaje.id);
+    if (azar.probabilidad(0.4))
+      await mensajeService.actualizarLeido(colaboradora.id, mensaje.id, true);
   }
 };
 
