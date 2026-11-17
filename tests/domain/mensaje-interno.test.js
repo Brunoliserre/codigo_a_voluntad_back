@@ -38,6 +38,25 @@ describe('MensajeInterno', () => {
     });
   });
 
+  describe('marcarNoLeido', () => {
+    test('vuelve a dejar sin leer un mensaje leído', () => {
+      const mensaje = nuevoMensaje();
+      mensaje.marcarLeido();
+
+      mensaje.marcarNoLeido();
+
+      expect(mensaje.leido).toBe(false);
+    });
+
+    test('es idempotente: sobre uno sin leer lo deja sin leer', () => {
+      const mensaje = nuevoMensaje();
+
+      mensaje.marcarNoLeido();
+
+      expect(mensaje.leido).toBe(false);
+    });
+  });
+
   describe('perteneceA', () => {
     test('es verdadero para su destinataria', () => {
       expect(nuevoMensaje().perteneceA(COLABORADORA_ID)).toBe(true);

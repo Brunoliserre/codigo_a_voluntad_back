@@ -632,7 +632,7 @@
  *       properties:
  *         leido:
  *           type: boolean
- *           enum: [true]
+ *           description: true lo marca como leído; false lo vuelve a dejar sin leer
  *           example: true
  *     auth_registro_body:
  *       type: object
