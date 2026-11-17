@@ -98,9 +98,22 @@ describe('PATCH /habilidades/{id}', () => {
     ['un título vacío', { titulo: '   ' }],
     ['un título que no es texto', { titulo: 3 }],
     ['un campo extra', { titulo: 'Otra', codigo: 'otra' }],
+    ['un título de más de 100 caracteres', { titulo: 'a'.repeat(101) }],
   ])('con %s responde 400', async (_descripcion, body) => {
     const { status } = await renombrar(react.id, body);
 
     expect(status).toBe(400);
+  });
+});
+
+describe('POST /habilidades con el mismo límite de título', () => {
+  test('un título de más de 100 caracteres responde 400', async () => {
+    const respuesta = await fetch(`${baseUrl}/habilidades`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...comoUsuario(ADMIN) },
+      body: JSON.stringify({ titulo: 'a'.repeat(101), descripcion: 'x' }),
+    });
+
+    expect(respuesta.status).toBe(400);
   });
 });

@@ -1,8 +1,10 @@
-import { Habilidad } from '../../domain/habilidad/habilidad.js';
+import { Habilidad, normalizarTitulo } from '../../domain/habilidad/habilidad.js';
 
+// tituloNormalizado no es parte de la entidad: se deriva del título al persistir
 export const aDocumento = (habilidad) => ({
   id: habilidad.id,
   titulo: habilidad.titulo,
+  tituloNormalizado: normalizarTitulo(habilidad.titulo),
   codigo: habilidad.codigo,
   descripcion: habilidad.descripcion,
 });

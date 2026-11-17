@@ -13,7 +13,7 @@ const router = Router();
  *   get:
  *     tags:
  *     - Colaboradoras
- *     summary: Lista las colaboradoras, opcionalmente filtradas por habilidades y texto
+ *     summary: Lista las colaboradoras, opcionalmente filtradas por habilidades, texto y si aceptan mensajes
  *     description: Devuelve los resultados paginados con pagina y limite (por defecto, la primera
  *       página de 10, ordenada por id), junto con el total de resultados y de páginas.
  *       Para buscar candidatas para un perfil se envían los códigos de sus habilidades requeridas,

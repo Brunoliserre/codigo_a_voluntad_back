@@ -59,7 +59,7 @@ const router = Router();
  *       403:
  *         $ref: '#/components/responses/SinPermiso'
  *       409:
- *         description: Ya existe una habilidad con ese código o ese título (normalizado)
+ *         description: Ya existe una habilidad con ese título o código (el título normalizado)
  *         content:
  *           application/json:
  *             schema:
@@ -99,13 +99,7 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             additionalProperties: false
- *             required: [titulo]
- *             properties:
- *               titulo:
- *                 type: string
- *                 minLength: 1
+ *             $ref: '#/components/schemas/habilidades_patch_body'
  *           examples:
  *             ejemplo:
  *               summary: Ejemplo válido
@@ -131,7 +125,7 @@ const router = Router();
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  *       409:
- *         description: Otra habilidad ya tiene ese código o ese título (normalizado)
+ *         description: Otra habilidad ya tiene ese título o código (el título normalizado)
  *         content:
  *           application/json:
  *             schema:

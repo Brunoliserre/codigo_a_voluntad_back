@@ -1,5 +1,7 @@
 import { HabilidadModel } from './schemas/habilidad.schema.js';
 import { aDocumento, aEntidad } from './mappers/habilidad.mapper.js';
+import { normalizarTitulo } from '../domain/habilidad/habilidad.js';
+import { HabilidadDuplicadaError } from '../errors/HabilidadDuplicadaError.js';
 
 export const findAll = async () => {
   const docs = await HabilidadModel.find();
@@ -21,36 +23,31 @@ export const findByCodigos = async (codigos) => {
   return docs.map(aEntidad);
 };
 
-export const findByCodigo = async (codigo) => {
-  const doc = await HabilidadModel.findOne({ codigo });
-  return doc ? aEntidad(doc) : null;
-};
-
-// Las que chocan con un título: tienen ese código o un título que, normalizado igual que el código
-// (sin distinguir mayúsculas y con cualquier cantidad de espacios entre palabras), coincide con él
-const ESPECIALES = /[.*+?^${}()|[\]\\]/g;
-const tituloNormalizado = (titulo) => ({
-  $regex: `^\\s*${titulo
-    .trim()
-    .split(/\s+/)
-    .map((palabra) => palabra.replace(ESPECIALES, '\\$&'))
-    .join('\\s+')}\\s*$`,
-  $options: 'i',
-});
-
-export const findByCodigoOTitulo = async (codigo, titulo) => {
+// Las que chocan con un título ya normalizado: tienen ese código o ese título normalizado
+export const findByCodigoOTitulo = async (normalizado) => {
   const docs = await HabilidadModel.find({
-    $or: [{ codigo }, { titulo: tituloNormalizado(titulo) }],
+    $or: [{ codigo: normalizado }, { tituloNormalizado: normalizado }],
   });
   return docs.map(aEntidad);
 };
 
-// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma operación
+const CLAVE_DUPLICADA = 11000;
+
+// Upsert por id de dominio: el id ya viene de la entidad, así que alta y modificación son la misma
+// operación. Si dos pedidos a la vez pasan el chequeo del service, el índice unique de codigo o de
+// tituloNormalizado rechaza al segundo y se responde el mismo 409 que da el chequeo
 export const save = async (habilidad) => {
-  await HabilidadModel.updateOne({ id: habilidad.id }, aDocumento(habilidad), {
-    upsert: true,
-    runValidators: true,
-  });
+  try {
+    await HabilidadModel.updateOne({ id: habilidad.id }, aDocumento(habilidad), {
+      upsert: true,
+      runValidators: true,
+    });
+  } catch (error) {
+    if (error?.code === CLAVE_DUPLICADA) {
+      throw new HabilidadDuplicadaError(normalizarTitulo(habilidad.titulo));
+    }
+    throw error;
+  }
   return habilidad;
 };
 
