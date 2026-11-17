@@ -6,10 +6,13 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
-**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api/docs)
+**En producción** (DigitalOcean, ver [Despliegue](#despliegue)):
 
-> Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
-> tarda cerca de un minuto mientras el servicio levanta.
+| Qué               | Dirección                                       |
+| ----------------- | ----------------------------------------------- |
+| Front             | https://134-122-10-215.sslip.io/                |
+| API (healthcheck) | https://134-122-10-215.sslip.io/api/healthcheck |
+| Documentación     | https://134-122-10-215.sslip.io/api/docs        |
 
 ## Integrantes
 
