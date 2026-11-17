@@ -27,7 +27,8 @@ export const listarMensajesQuerySchema = z.strictObject({
   ...ordenQuery,
 });
 
-// El contador no recibe filtros: cualquier parámetro de query es un 400, como en el resto de la API
+// El contador no recibe filtros. Se rechaza cualquier parámetro (400), como en los listados, para que
+// un ?leido=true no parezca un filtro que se aplicó
 export const contarNoLeidosQuerySchema = z.strictObject({});
 
 // Solo existe la transición a leído: no hay "marcar como no leído"

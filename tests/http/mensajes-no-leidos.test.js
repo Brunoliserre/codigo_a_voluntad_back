@@ -125,6 +125,7 @@ describe('GET /colaboradoras/:id/mensajes/no-leidos', () => {
     );
 
     expect(respuesta.status).toBe(400);
+    expect(respuesta.cuerpo.status).toBe('fail');
   });
 
   test('otra colaboradora no puede ver el contador ajeno (403)', async () => {

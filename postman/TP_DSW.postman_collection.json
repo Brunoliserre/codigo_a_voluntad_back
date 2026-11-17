@@ -7332,7 +7332,8 @@
                   "  const cuerpo = pm.response.json();",
                   "  pm.expect(Object.keys(cuerpo)).to.eql(['total']);",
                   "  pm.expect(cuerpo.total).to.be.a('number').and.to.be.at.least(1);",
-                  "});"
+                  "});",
+                  "pm.collectionVariables.set('msgNoLeidosAntes', pm.response.json().total);"
                 ]
               }
             }
@@ -7495,6 +7496,41 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contar los no leídos después de marcar uno como leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('bajó en uno', () => {",
+                  "  const antes = Number(pm.collectionVariables.get('msgNoLeidosAntes'));",
+                  "  pm.expect(pm.response.json().total).to.eql(antes - 1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "no-leidos"
+              ]
             }
           },
           "response": []
@@ -9100,6 +9136,10 @@
     },
     {
       "key": "colectivoNuevoId",
+      "value": ""
+    },
+    {
+      "key": "msgNoLeidosAntes",
       "value": ""
     }
   ]

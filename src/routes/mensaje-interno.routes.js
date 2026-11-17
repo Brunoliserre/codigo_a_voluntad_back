@@ -147,7 +147,11 @@ const router = Router({ mergeParams: true });
  *             schema:
  *               $ref: '#/components/schemas/mensajes_no_leidos_respuesta'
  *       400:
- *         $ref: '#/components/responses/ErrorValidacion'
+ *         description: Se envió algún parámetro de query (este endpoint no admite ninguno)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
  *       401:
  *         $ref: '#/components/responses/NoAutenticado'
  *       403:
