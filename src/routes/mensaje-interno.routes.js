@@ -131,8 +131,9 @@ const router = Router({ mergeParams: true });
  *   patch:
  *     tags:
  *     - Mensajes
- *     summary: Marca un mensaje como leído
- *     description: Requiere sesión de la colaboradora misma.
+ *     summary: Marca un mensaje como leído o como no leído
+ *     description: Requiere sesión de la colaboradora misma. Con leido true lo marca como leído y con
+ *       false lo vuelve a dejar sin leer. Repetir el mismo valor no es un error, responde 200.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/mensajeId'
@@ -143,21 +144,26 @@ const router = Router({ mergeParams: true });
  *           schema:
  *             $ref: '#/components/schemas/mensajes_leido_body'
  *           examples:
- *             ejemplo:
- *               summary: Ejemplo válido
+ *             leido:
+ *               summary: Marcar como leído
  *               value:
  *                 leido: true
+ *             noLeido:
+ *               summary: Marcar como no leído
+ *               value:
+ *                 leido: false
  *     security:
  *     - cookieSesion: []
  *     responses:
  *       200:
- *         description: Mensaje marcado como leído
+ *         description: Mensaje con el leido pedido
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
- *         description: 'Id inválido o body distinto de { "leido": true }'
+ *         description: 'Id inválido, o body que no es { "leido": true } ni { "leido": false }
+ *           (falta leido, no es booleano o trae otros campos)'
  *         content:
  *           application/json:
  *             schema:
@@ -182,7 +188,7 @@ router
   .all(metodoNoPermitido);
 router
   .route('/:mensajeId')
-  .patch(esLaColaboradora, mensajeController.marcarLeido)
+  .patch(esLaColaboradora, mensajeController.actualizarLeido)
   .all(metodoNoPermitido);
 
 export default router;

@@ -3,7 +3,7 @@ import {
   LARGO_MAXIMO_MENSAJE,
   enviarMensajeSchema,
   listarMensajesQuerySchema,
-  marcarLeidoSchema,
+  actualizarLeidoSchema,
   mensajeParamsSchema,
   mensajesParamsSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
@@ -103,17 +103,22 @@ describe('listarMensajesQuerySchema', () => {
   });
 });
 
-describe('marcarLeidoSchema', () => {
-  test('acepta { leido: true }', () => {
-    expect(marcarLeidoSchema.parse({ leido: true })).toEqual({ leido: true });
+describe('actualizarLeidoSchema', () => {
+  test.each([true, false])('acepta { leido: %s }', (leido) => {
+    expect(actualizarLeidoSchema.parse({ leido })).toEqual({ leido });
   });
 
-  test.each([{ leido: false }, {}, { leido: 'true' }, { leido: true, otro: 1 }])(
-    'rechaza %j',
-    (body) => {
-      expect(() => marcarLeidoSchema.parse(body)).toThrow();
-    }
-  );
+  test.each([
+    {},
+    { leido: 'true' },
+    { leido: 'false' },
+    { leido: 0 },
+    { leido: null },
+    { leido: true, otro: 1 },
+    { leido: false, otro: 1 },
+  ])('rechaza %j', (body) => {
+    expect(() => actualizarLeidoSchema.parse(body)).toThrow();
+  });
 });
 
 describe('params', () => {

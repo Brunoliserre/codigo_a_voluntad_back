@@ -583,6 +583,7 @@ classDiagram
         +boolean leido
         +IntentoDeEnvio[] intentosDeEnvio
         +marcarLeido()
+        +marcarNoLeido()
         +perteneceA(colaboradoraId) boolean
         +registrarIntento(intento)
         +estadoEntregaExterna() EstadoEntregaExterna
