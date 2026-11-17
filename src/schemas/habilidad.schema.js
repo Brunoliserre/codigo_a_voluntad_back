@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { textoRequerido } from './comunes.schema.js';
 
-// El código de la habilidad no se recibe: lo genera el service a partir del título
 const LARGO_MAXIMO_TITULO = 100;
 const tituloDeHabilidad = () =>
   textoRequerido().max(
@@ -9,6 +8,7 @@ const tituloDeHabilidad = () =>
     `Debe tener como máximo ${LARGO_MAXIMO_TITULO} caracteres`
   );
 
+// El código de la habilidad no se recibe: lo genera el service a partir del título
 export const crearHabilidadSchema = z.strictObject({
   titulo: tituloDeHabilidad(),
   descripcion: textoRequerido(),

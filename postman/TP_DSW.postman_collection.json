@@ -638,7 +638,7 @@
           "response": []
         },
         {
-          "name": "Cambiar el título sin cuerpo (400)",
+          "name": "Cambiar el título con el cuerpo vacío (400)",
           "event": [
             {
               "listen": "test",
