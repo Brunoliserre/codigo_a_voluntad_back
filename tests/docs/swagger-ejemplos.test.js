@@ -22,7 +22,7 @@ import { crearPerfilSchema, actualizarPerfilSchema } from '../../src/schemas/per
 import { crearLogroSchema, actualizarLogroSchema } from '../../src/schemas/logro.schema.js';
 import {
   enviarMensajeSchema,
-  marcarLeidoSchema,
+  actualizarLeidoSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
 import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
 
@@ -43,7 +43,7 @@ const VALIDADORES = [
   ['/proyectos/{id}/logros', 'post', crearLogroSchema],
   ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
-  ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
+  ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', actualizarLeidoSchema],
   ['/proyectos/{id}/postulaciones', 'post', postularseSchema],
   ['/proyectos/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionSchema],
   ['/colaboradoras/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionPropiaSchema],

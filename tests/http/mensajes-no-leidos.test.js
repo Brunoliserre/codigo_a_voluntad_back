@@ -99,7 +99,7 @@ describe('GET /colaboradoras/:id/mensajes/no-leidos', () => {
 
   test('cuenta solo los no leídos de la colaboradora, no los leídos ni los de otras', async () => {
     const [primero] = await Promise.all([enviarA(ana), enviarA(ana), enviarA(ana), enviarA(beto)]);
-    await mensajeService.marcarComoLeido(ana.id, primero.id);
+    await mensajeService.actualizarLeido(ana.id, primero.id, true);
 
     const respuesta = await contar();
 

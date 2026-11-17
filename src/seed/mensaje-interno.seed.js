@@ -38,5 +38,5 @@ export const seedMensajes = async (
   );
 
   // Uno leído y uno sin leer, para poder probar el filtro ?leido
-  await mensajeService.marcarComoLeido(devAnonima.id, frontend.id);
+  await mensajeService.actualizarLeido(devAnonima.id, frontend.id, true);
 };

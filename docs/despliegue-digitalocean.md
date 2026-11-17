@@ -116,7 +116,8 @@ usuarios reciben la versión nueva al recargar.
 docker compose -f docker-compose.prod.yml exec app npm run seed
 ```
 
-**Nunca `seed:reset` en producción**: borra la base. Ojo: la seed crea las cuentas de demo del
+**Nunca `seed:reset` ni `seed:grande` en producción**: borran la base (con `NODE_ENV=production` se
+niegan a correr salvo con `SEED_PERMITIR_PRODUCCION=1`). Ojo: la seed crea las cuentas de demo del
 README, con contraseña conocida. Para una demo sirve; para datos reales no.
 
 ## Operación del día a día

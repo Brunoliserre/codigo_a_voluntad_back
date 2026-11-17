@@ -42,6 +42,11 @@ export class MensajeInterno {
     this.leido = true;
   }
 
+  // La destinataria puede volver a dejarlo pendiente después de abrirlo
+  marcarNoLeido() {
+    this.leido = false;
+  }
+
   perteneceA(colaboradoraId) {
     return this.colaboradoraId === colaboradoraId;
   }

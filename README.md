@@ -125,6 +125,49 @@ El proyecto finalizado (App de inscripciones) no tiene colaboraciones.
 Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
 con ellas.
 
+#### Seed grande (volumen para paginar y para el mapa)
+
+```bash
+npm run seed:grande                             # borra todo y carga la seed inicial + el volumen
+docker compose up -d --build && docker compose exec app npm run seed:grande   # con Docker
+SEED_SEMILLA=7 npm run seed:grande              # otra tanda de datos
+```
+
+Carga **todo lo de la seed inicial** (las cuentas y postulaciones de arriba, sin cambios, así Postman
+sigue funcionando) y le suma:
+
+| Qué               | Cantidad                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Habilidades       | 22 más (25 en total)                                                          |
+| Colectivos        | 40 más: 34 con localidad (al menos uno por provincia) y 6 de alcance nacional |
+| Colaboradoras     | 145 más, con 1 a 4 habilidades y distintas preferencias de contacto           |
+| Proyectos         | 2 a 4 por colectivo nuevo; entre todos hay de los cuatro estados              |
+| Postulaciones     | 0 a 4 por perfil, respetando el cupo; entre todas hay de los cinco estados    |
+| Mensajes internos | 200 más, algunos leídos                                                       |
+
+Con la semilla por defecto (2026) quedan, contando la seed inicial, 42 colectivos (7 nacionales),
+150 colaboradoras, 115 proyectos (79 activos, 18 finalizados, 10 pausados y 8 cancelados),
+439 postulaciones y 203 mensajes. Tarda unos 15 segundos.
+
+Es **determinista**: con la misma semilla carga los mismos nombres, provincias, estados y cantidades,
+para poder repetir capturas. Cambian los ids, las fechas de alta y las fechas relativas a hoy
+(cierre de búsquedas y logros); los nombres de las localidades salen del snapshot de Geo vigente.
+Todo pasa por los mismos schemas de Zod y services que la API (los colectivos y las colaboradoras se
+dan de alta como en `POST /auth/registro`), con localidades reales del snapshot de Geo. La excepción
+son los estados `PAUSADO` y `CANCELADO`: la API todavía no tiene cómo pasar un proyecto a esos
+estados, así que la seed los asigna directo.
+
+Cada colectivo y cada colaboradora nuevos tienen su cuenta, con la misma contraseña que las de demo.
+Los emails usan `example.org`, un dominio reservado para ejemplos:
+
+| Rol          | Email                                                         |
+| ------------ | ------------------------------------------------------------- |
+| ADMIN        | `admin@codigoavoluntad.org` (el de la seed inicial)           |
+| COLECTIVO    | `colectivo01@example.org` … `colectivo40@example.org`         |
+| COLABORADORA | `colaboradora001@example.org` … `colaboradora145@example.org` |
+
+Los colectivos 01 a 34 tienen localidad y del 35 al 40 son de alcance nacional.
+
 ## Despliegue
 
 Un único servidor en **DigitalOcean** con Docker, como propone el enunciado. Se levanta con
@@ -166,7 +209,9 @@ docker compose -f docker-compose.prod.yml up -d --build
 ### Datos iniciales
 
 La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
-`seed:reset`**: el flag de limpieza borra la base.
+`seed:reset` ni `seed:grande`**: los dos borran la base, y `seed:grande` además crea 185 cuentas con
+la contraseña de demo. Con `NODE_ENV=production` los dos se niegan a correr salvo que se agregue
+`SEED_PERMITIR_PRODUCCION=1`.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec app npm run seed
@@ -583,6 +628,7 @@ classDiagram
         +boolean leido
         +IntentoDeEnvio[] intentosDeEnvio
         +marcarLeido()
+        +marcarNoLeido()
         +perteneceA(colaboradoraId) boolean
         +registrarIntento(intento)
         +estadoEntregaExterna() EstadoEntregaExterna

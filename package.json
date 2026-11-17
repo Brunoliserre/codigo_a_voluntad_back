@@ -12,6 +12,7 @@
     "format:check": "prettier --check src tests",
     "seed": "node --env-file-if-exists=.env src/seed/run.js",
     "seed:reset": "node --env-file-if-exists=.env src/seed/run.js --limpiar",
+    "seed:grande": "node --env-file-if-exists=.env src/seed/run.js --limpiar --grande",
     "migrar:busqueda": "node --env-file-if-exists=.env src/seed/migrar-busqueda.run.js"
   },
   "keywords": [],

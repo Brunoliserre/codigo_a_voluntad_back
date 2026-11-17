@@ -7577,7 +7577,53 @@
           "response": []
         },
         {
-          "name": "Marcar como no leído (400)",
+          "name": "Marcar como no leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda sin leer', () => pm.expect(pm.response.json().leido).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar con un leido que no es booleano (400)",
           "event": [
             {
               "listen": "test",
@@ -7611,7 +7657,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leido\": false\n}",
+              "raw": "{\n  \"leido\": \"false\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
