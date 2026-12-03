@@ -6,7 +6,8 @@ import {
   mensajeParamsSchema,
   enviarMensajeSchema,
   listarMensajesQuerySchema,
-  marcarLeidoSchema,
+  actualizarLeidoSchema,
+  contarNoLeidosQuerySchema,
 } from '../schemas/mensaje-interno.schema.js';
 
 export const enviar = async (req, res) => {
@@ -24,9 +25,16 @@ export const listar = async (req, res) => {
   res.status(200).json(desdePagina(pagina, mensajeDTO.desde));
 };
 
-export const marcarLeido = async (req, res) => {
+export const contarNoLeidos = async (req, res) => {
+  const { id } = mensajesParamsSchema.parse(req.params);
+  contarNoLeidosQuerySchema.parse(req.query);
+  const conteo = await mensajeService.contarNoLeidos(id);
+  res.status(200).json(conteo);
+};
+
+export const actualizarLeido = async (req, res) => {
   const { id, mensajeId } = mensajeParamsSchema.parse(req.params);
-  marcarLeidoSchema.parse(req.body);
-  const mensaje = await mensajeService.marcarComoLeido(id, mensajeId);
+  const { leido } = actualizarLeidoSchema.parse(req.body);
+  const mensaje = await mensajeService.actualizarLeido(id, mensajeId, leido);
   res.status(200).json(mensajeDTO.desde(mensaje));
 };

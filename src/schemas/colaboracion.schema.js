@@ -35,6 +35,12 @@ export const resolverPostulacionSchema = cambioDeEstado('ACEPTADA', 'RECHAZADA',
 // Lo que puede pedir la colaboradora sobre una postulación propia
 export const resolverPostulacionPropiaSchema = cambioDeEstado('CANCELADA', 'FINALIZADA');
 
+// El listado público de colaboraciones: solo paginación y orden
+export const listarColaboracionesQuerySchema = z.strictObject({
+  ...paginacionQuery,
+  ...ordenQuery,
+});
+
 // Las postulaciones de un proyecto o de una colaboradora: solo paginación y orden
 export const listarPostulacionesQuerySchema = z.strictObject({
   ...paginacionQuery,

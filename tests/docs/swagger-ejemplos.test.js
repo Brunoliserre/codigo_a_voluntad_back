@@ -4,7 +4,10 @@ import {
   actualizarColectivoSchema,
   crearColectivoSchema,
 } from '../../src/schemas/colectivo.schema.js';
-import { crearHabilidadSchema } from '../../src/schemas/habilidad.schema.js';
+import {
+  actualizarHabilidadSchema,
+  crearHabilidadSchema,
+} from '../../src/schemas/habilidad.schema.js';
 import {
   crearColaboradoraSchema,
   actualizarColaboradoraSchema,
@@ -22,7 +25,7 @@ import { crearPerfilSchema, actualizarPerfilSchema } from '../../src/schemas/per
 import { crearLogroSchema, actualizarLogroSchema } from '../../src/schemas/logro.schema.js';
 import {
   enviarMensajeSchema,
-  marcarLeidoSchema,
+  actualizarLeidoSchema,
 } from '../../src/schemas/mensaje-interno.schema.js';
 import { registroSchema, loginSchema } from '../../src/schemas/auth.schema.js';
 
@@ -34,6 +37,7 @@ const VALIDADORES = [
   ['/colectivos', 'post', crearColectivoSchema],
   ['/colectivos/{id}', 'patch', actualizarColectivoSchema],
   ['/habilidades', 'post', crearHabilidadSchema],
+  ['/habilidades/{id}', 'patch', actualizarHabilidadSchema],
   ['/colaboradoras', 'post', crearColaboradoraSchema],
   ['/colaboradoras/{id}', 'patch', actualizarColaboradoraSchema],
   ['/proyectos', 'post', crearProyectoSchema],
@@ -43,7 +47,7 @@ const VALIDADORES = [
   ['/proyectos/{id}/logros', 'post', crearLogroSchema],
   ['/proyectos/{id}/logros/{logroId}', 'patch', actualizarLogroSchema],
   ['/colaboradoras/{id}/mensajes', 'post', enviarMensajeSchema],
-  ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', marcarLeidoSchema],
+  ['/colaboradoras/{id}/mensajes/{mensajeId}', 'patch', actualizarLeidoSchema],
   ['/proyectos/{id}/postulaciones', 'post', postularseSchema],
   ['/proyectos/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionSchema],
   ['/colaboradoras/{id}/postulaciones/{postulacionId}', 'patch', resolverPostulacionPropiaSchema],

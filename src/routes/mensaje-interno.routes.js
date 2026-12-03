@@ -127,12 +127,50 @@ const router = Router({ mergeParams: true });
  *               $ref: '#/components/schemas/error_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /colaboradoras/{id}/mensajes/no-leidos:
+ *   get:
+ *     tags:
+ *     - Mensajes
+ *     summary: Cuenta los mensajes sin leer de una colaboradora
+ *     description: Requiere sesión de la colaboradora misma. Devuelve solo la cantidad, sin traer
+ *       los mensajes (para el contador de la cabecera). Es el mismo número que el total de
+ *       GET /colaboradoras/{id}/mensajes?leido=false. No admite parámetros de query.
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Cantidad de mensajes sin leer
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/mensajes_no_leidos_respuesta'
+ *       400:
+ *         description: Se envió algún parámetro de query (este endpoint no admite ninguno)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         description: No existe la colaboradora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboradoras/{id}/mensajes/{mensajeId}:
  *   patch:
  *     tags:
  *     - Mensajes
- *     summary: Marca un mensaje como leído
- *     description: Requiere sesión de la colaboradora misma.
+ *     summary: Marca un mensaje como leído o como no leído
+ *     description: Requiere sesión de la colaboradora misma. Con leido true lo marca como leído y con
+ *       false lo vuelve a dejar sin leer. Repetir el mismo valor no es un error, responde 200.
  *     parameters:
  *     - $ref: '#/components/parameters/id'
  *     - $ref: '#/components/parameters/mensajeId'
@@ -143,21 +181,26 @@ const router = Router({ mergeParams: true });
  *           schema:
  *             $ref: '#/components/schemas/mensajes_leido_body'
  *           examples:
- *             ejemplo:
- *               summary: Ejemplo válido
+ *             leido:
+ *               summary: Marcar como leído
  *               value:
  *                 leido: true
+ *             noLeido:
+ *               summary: Marcar como no leído
+ *               value:
+ *                 leido: false
  *     security:
  *     - cookieSesion: []
  *     responses:
  *       200:
- *         description: Mensaje marcado como leído
+ *         description: Mensaje con el leido pedido
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/mensajes_respuesta'
  *       400:
- *         description: 'Id inválido o body distinto de { "leido": true }'
+ *         description: 'Id inválido, o body que no es { "leido": true } ni { "leido": false }
+ *           (falta leido, no es booleano o trae otros campos)'
  *         content:
  *           application/json:
  *             schema:
@@ -180,9 +223,14 @@ router
   .get(esLaColaboradora, mensajeController.listar)
   .post(requiereRol(Rol.COLECTIVO), mensajeController.enviar)
   .all(metodoNoPermitido);
+// Antes de /:mensajeId: si no, el .all(metodoNoPermitido) de esa ruta respondería 405
+router
+  .route('/no-leidos')
+  .get(esLaColaboradora, mensajeController.contarNoLeidos)
+  .all(metodoNoPermitido);
 router
   .route('/:mensajeId')
-  .patch(esLaColaboradora, mensajeController.marcarLeido)
+  .patch(esLaColaboradora, mensajeController.actualizarLeido)
   .all(metodoNoPermitido);
 
 export default router;

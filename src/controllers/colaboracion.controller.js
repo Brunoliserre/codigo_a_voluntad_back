@@ -3,6 +3,7 @@ import * as colaboracionDTO from '../dtos/colaboracion.dto.js';
 import { idParamsSchema, postulacionParamsSchema } from '../schemas/id.schema.js';
 import { desdePagina } from '../dtos/pagina.dto.js';
 import {
+  listarColaboracionesQuerySchema,
   listarPostulacionesQuerySchema,
   postularseSchema,
   resolverPostulacionSchema,
@@ -10,8 +11,9 @@ import {
 } from '../schemas/colaboracion.schema.js';
 
 export const listar = async (req, res) => {
-  const colaboraciones = await colaboracionService.listarColaboraciones();
-  res.status(200).json(colaboracionDTO.desdeListaPublica(colaboraciones));
+  const paginacion = listarColaboracionesQuerySchema.parse(req.query);
+  const pagina = await colaboracionService.listarColaboraciones(paginacion);
+  res.status(200).json(desdePagina(pagina, colaboracionDTO.desdePublica));
 };
 
 export const obtener = async (req, res) => {

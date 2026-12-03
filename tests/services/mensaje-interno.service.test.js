@@ -289,20 +289,52 @@ describe('listarMensajes', () => {
   });
 });
 
-describe('marcarComoLeido', () => {
-  test('marca el mensaje como leído y lo guarda', async () => {
+describe('contarNoLeidos', () => {
+  test('cuenta en el repositorio solo los no leídos, sin traer los mensajes', async () => {
+    colaboradoraService.obtenerColaboradora.mockResolvedValue(crearColaboradora());
+    mensajesRepo.countByColaboradoraId.mockResolvedValue(3);
+
+    const conteo = await mensajeService.contarNoLeidos(COLABORADORA_ID);
+
+    expect(conteo).toEqual({ total: 3 });
+    expect(mensajesRepo.countByColaboradoraId).toHaveBeenCalledWith(COLABORADORA_ID, {
+      leido: false,
+    });
+    expect(mensajesRepo.findByColaboradoraId).not.toHaveBeenCalled();
+  });
+
+  test('falla con 404 si la colaboradora no existe y no cuenta nada', async () => {
+    colaboradoraService.obtenerColaboradora.mockRejectedValue(new NotFoundError('No existe'));
+
+    await expect(mensajeService.contarNoLeidos(COLABORADORA_ID)).rejects.toThrow(NotFoundError);
+
+    expect(mensajesRepo.countByColaboradoraId).not.toHaveBeenCalled();
+  });
+});
+
+describe('actualizarLeido', () => {
+  test('con true marca el mensaje como leído y lo guarda', async () => {
     mensajesRepo.findById.mockResolvedValue(crearMensaje());
 
-    const mensaje = await mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID);
+    const mensaje = await mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true);
 
     expect(mensaje.leido).toBe(true);
+    expect(mensajesRepo.save).toHaveBeenCalledWith(mensaje);
+  });
+
+  test('con false vuelve a dejar sin leer un mensaje leído y lo guarda', async () => {
+    mensajesRepo.findById.mockResolvedValue(crearMensaje({ leido: true }));
+
+    const mensaje = await mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, false);
+
+    expect(mensaje.leido).toBe(false);
     expect(mensajesRepo.save).toHaveBeenCalledWith(mensaje);
   });
 
   test('falla con 404 si el mensaje no existe y no guarda nada', async () => {
     mensajesRepo.findById.mockResolvedValue(null);
 
-    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+    await expect(mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true)).rejects.toThrow(
       NotFoundError
     );
 
@@ -312,7 +344,7 @@ describe('marcarComoLeido', () => {
   test('falla con 404 si el mensaje es de otra colaboradora y no guarda nada', async () => {
     mensajesRepo.findById.mockResolvedValue(crearMensaje({ colaboradoraId: OTRO_ID }));
 
-    await expect(mensajeService.marcarComoLeido(COLABORADORA_ID, MENSAJE_ID)).rejects.toThrow(
+    await expect(mensajeService.actualizarLeido(COLABORADORA_ID, MENSAJE_ID, true)).rejects.toThrow(
       NotFoundError
     );
 

@@ -492,6 +492,201 @@
           "response": []
         },
         {
+          "name": "Cambiar el título de la creada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const habilidad = pm.response.json();",
+                  "pm.test('tiene el título nuevo', () => pm.expect(habilidad.titulo).to.match(/^UX y accesibilidad /));",
+                  "pm.test('el código queda el de alta', () => pm.expect(habilidad.codigo).to.match(/^diseño_ux_/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"UX y accesibilidad {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/habilidades/{{habilidadCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "habilidades",
+                "{{habilidadCreadaId}}"
+              ]
+            },
+            "description": "Solo ADMIN. Cambia el título; el código queda el de alta, porque el front lo usa en URLs y filtros."
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar el título a uno que ya existe (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"desarrollo web REACT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/habilidades/{{habilidadCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "habilidades",
+                "{{habilidadCreadaId}}"
+              ]
+            },
+            "description": "Choca con Desarrollo Web React de la seed: se compara el título normalizado (minúsculas, espacios como \"_\")."
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar el título de una inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Otra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/habilidades/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "habilidades",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar el título con el cuerpo vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/habilidades/{{habilidadCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "habilidades",
+                "{{habilidadCreadaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Obtener inexistente (404)",
           "event": [
             {
@@ -1722,6 +1917,84 @@
               ]
             },
             "description": "Busca en el nickname, el nombre, el apellido y la presentación, sin distinguir mayúsculas ni acentos."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar las que aceptan mensajes (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('trae al menos una', () => pm.expect(pagina.resultados).to.not.be.empty);",
+                  "pm.test('todas aceptan mensajes internos', () => pagina.resultados.forEach((c) => pm.expect(c.aceptaMensajesInternos).to.eql(true)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras?aceptaMensajes=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ],
+              "query": [
+                {
+                  "key": "aceptaMensajes",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "true devuelve las que aceptan mensajes internos; false, las que no. Sin el parámetro no se filtra."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar con aceptaMensajes inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('formato de error', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('fail');",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "  pm.expect(json.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras?aceptaMensajes=si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras"
+              ],
+              "query": [
+                {
+                  "key": "aceptaMensajes",
+                  "value": "si"
+                }
+              ]
+            }
           },
           "response": []
         },
@@ -7320,6 +7593,74 @@
           "response": []
         },
         {
+          "name": "Contar los no leídos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve solo el total, como número', () => {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.expect(Object.keys(cuerpo)).to.eql(['total']);",
+                  "  pm.expect(cuerpo.total).to.be.a('number').and.to.be.at.least(1);",
+                  "});",
+                  "pm.collectionVariables.set('msgNoLeidosAntes', pm.response.json().total);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "no-leidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contar los no leídos de otra colaboradora (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{idInexistente}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{idInexistente}}",
+                "mensajes",
+                "no-leidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Filtrar con un valor inválido (400)",
           "event": [
             {
@@ -7433,6 +7774,41 @@
           "response": []
         },
         {
+          "name": "Contar los no leídos después de marcar uno como leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('bajó en uno', () => {",
+                  "  const antes = Number(pm.collectionVariables.get('msgNoLeidosAntes'));",
+                  "  pm.expect(pm.response.json().total).to.eql(antes - 1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/no-leidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "no-leidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Listar solo los leídos",
           "event": [
             {
@@ -7474,7 +7850,53 @@
           "response": []
         },
         {
-          "name": "Marcar como no leído (400)",
+          "name": "Marcar como no leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('queda sin leer', () => pm.expect(pm.response.json().leido).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/colaboradoras/{{msgExternaId}}/mensajes/{{msgMensajeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "colaboradoras",
+                "{{msgExternaId}}",
+                "mensajes",
+                "{{msgMensajeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leido\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar con un leido que no es booleano (400)",
           "event": [
             {
               "listen": "test",
@@ -7508,7 +7930,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leido\": false\n}",
+              "raw": "{\n  \"leido\": \"false\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9033,6 +9455,10 @@
     },
     {
       "key": "colectivoNuevoId",
+      "value": ""
+    },
+    {
+      "key": "msgNoLeidosAntes",
       "value": ""
     }
   ]

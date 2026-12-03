@@ -7,18 +7,23 @@ import { contieneTexto } from './texto.js';
 const POBLAR = ['perfiles.habilidadesRequeridas', 'perfiles.habilidadesOpcionales'];
 
 // La misma regla que Proyecto#aceptaPostulaciones(hoy), resuelta en la base para que la paginación
-// y el total salgan bien. busquedaHasta: null también encuentra los documentos sin el campo
+// y el total salgan bien: el proyecto está activo y algún perfil tiene la búsqueda abierta y en fecha.
+// busquedaHasta: null también encuentra los perfiles sin el campo
 const aceptaPostulacionesEn = (hoy) => ({
   estado: Estado.ACTIVO,
-  busquedaAbierta: true,
-  $or: [{ busquedaHasta: null }, { busquedaHasta: { $gte: hoy } }],
+  perfiles: {
+    $elemMatch: {
+      busquedaAbierta: true,
+      $or: [{ busquedaHasta: null }, { busquedaHasta: { $gte: hoy } }],
+    },
+  },
 });
 
 // Con habilidadIds se quedan solo los que requieren al menos una de esas habilidades en algún perfil.
 // Con colectivoId, solo los de ese colectivo; con colectivoIds, los de cualquiera de esos. Con aceptaPostulaciones, los que hoy reciben
 // postulaciones (true) o los que no (false). Con q, los que tienen ese texto en el título o la
 // descripción. Las condiciones van en un $and para que estado y la
-// regla de la convocatoria no se pisen en la misma clave
+// regla de la búsqueda no se pisen en la misma clave
 const filtroDe = ({
   q,
   habilidadIds,
@@ -43,14 +48,94 @@ const filtroDe = ({
   return condiciones.length > 0 ? { $and: condiciones } : {};
 };
 
-// Con limite devuelve solo esa página. Se ordena por _id según `orden` (ver paginacion.js).
-export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
-  const consulta = paginar(ProyectoModel.find(filtroDe(filtros)).sort({ _id: sentidoDe(orden) }), {
-    pagina,
-    limite,
-  });
+// Para ordenar por título: el orden alfabético del español, sin distinguir mayúsculas ni acentos
+// ("árbol" va con la A, no al final)
+const COLLATION_ES = { locale: 'es', strength: 2 };
 
-  const docs = await consulta.populate(POBLAR);
+// El avance es el porcentaje del último logro (0 si no tiene), igual que Proyecto#porcentajeActual
+const AVANCE = { $ifNull: [{ $arrayElemAt: ['$logros.porcentajeConcrecion', -1] }, 0] };
+
+// Los órdenes que no salen de un campo guardado: se calculan en una agregación. Siempre desempata el
+// _id (el más nuevo primero) para que las páginas no se mezclen
+// - avance: el que más avanzó primero
+// - cierre: la búsqueda de un proyecto cierra cuando cierra su primer perfil abierto. Primero los que
+//   tienen una fecha de cierre por delante (la más próxima arriba), después los que buscan sin fecha
+//   y al final los que ya no buscan (sin perfiles abiertos o con la fecha vencida)
+const etapasDeOrden = (orden, hoy) =>
+  orden === 'avance'
+    ? [{ $addFields: { avance: AVANCE } }, { $sort: { avance: -1, _id: -1 } }]
+    : [
+        {
+          $addFields: {
+            abiertos: {
+              $filter: {
+                input: '$perfiles',
+                as: 'perfil',
+                cond: {
+                  $and: [
+                    { $ne: ['$$perfil.busquedaAbierta', false] },
+                    {
+                      $or: [
+                        { $eq: [{ $ifNull: ['$$perfil.busquedaHasta', null] }, null] },
+                        { $gte: ['$$perfil.busquedaHasta', hoy] },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
+          $addFields: {
+            // La fecha más próxima entre los perfiles abiertos; null si ninguno tiene fecha
+            proximoCierre: { $min: '$abiertos.busquedaHasta' },
+          },
+        },
+        {
+          $addFields: {
+            rangoDeCierre: {
+              $switch: {
+                branches: [
+                  { case: { $ne: [{ $ifNull: ['$proximoCierre', null] }, null] }, then: 0 },
+                  { case: { $gt: [{ $size: '$abiertos' }, 0] }, then: 1 },
+                ],
+                default: 2,
+              },
+            },
+          },
+        },
+        { $sort: { rangoDeCierre: 1, proximoCierre: 1, _id: -1 } },
+      ];
+
+// Una agregación no devuelve entidades con sus habilidades: se piden solo los ids ya ordenados y
+// paginados, y después se traen los proyectos completos en ese mismo orden
+const findOrdenadosPorCalculo = async (filtro, orden, hoy, { pagina, limite }) => {
+  const etapas = [{ $match: filtro }, ...etapasDeOrden(orden, hoy)];
+  if (limite) etapas.push({ $skip: (pagina - 1) * limite }, { $limit: limite });
+  etapas.push({ $project: { _id: 0, id: 1 } });
+
+  const ids = (await ProyectoModel.aggregate(etapas)).map((doc) => doc.id);
+  const porId = new Map((await findByIds(ids)).map((proyecto) => [proyecto.id, proyecto]));
+  return ids.map((id) => porId.get(id));
+};
+
+// Con limite devuelve solo esa página. Se ordena según `orden`: recientes y antiguos por _id (ver
+// paginacion.js), titulo alfabéticamente, avance de mayor a menor y cierre por la búsqueda más
+// próxima
+export const findAll = async ({ pagina = 1, limite, orden, ...filtros } = {}) => {
+  const hoy = filtros.hoy ?? new Date();
+  const filtro = filtroDe({ ...filtros, hoy });
+  if (orden === 'avance' || orden === 'cierre') {
+    return findOrdenadosPorCalculo(filtro, orden, hoy, { pagina, limite });
+  }
+
+  const consulta =
+    orden === 'titulo'
+      ? ProyectoModel.find(filtro).sort({ titulo: 1, _id: -1 }).collation(COLLATION_ES)
+      : ProyectoModel.find(filtro).sort({ _id: sentidoDe(orden) });
+
+  const docs = await paginar(consulta, { pagina, limite }).populate(POBLAR);
   return docs.map(aEntidad);
 };
 

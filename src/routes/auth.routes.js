@@ -75,6 +75,43 @@ const router = Router();
  *               $ref: '#/components/schemas/error_respuesta'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ * /auth/email-disponible:
+ *   get:
+ *     tags:
+ *     - Auth
+ *     summary: Indica si un email todavía no tiene cuenta
+ *     description: 'Lo usa el registro al terminar el paso «Tu cuenta», para avisar que el email ya
+ *       está registrado antes de pedir el perfil. El email se normaliza como en el registro (sin
+ *       espacios y en minúsculas). Responde 200 en los dos casos. No reemplaza al 409 de
+ *       POST /auth/registro: entre esta consulta y el alta otra persona puede registrar el mismo email.'
+ *     parameters:
+ *     - in: query
+ *       name: email
+ *       required: true
+ *       schema:
+ *         type: string
+ *         format: email
+ *       example: ana@mail.com
+ *     responses:
+ *       200:
+ *         description: Si el email está libre (disponible true) o ya tiene una cuenta (false)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [email, disponible]
+ *               properties:
+ *                 email:
+ *                   type: string
+ *                   description: El email normalizado
+ *                   example: ana@mail.com
+ *                 disponible:
+ *                   type: boolean
+ *                   example: false
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
  * /auth/login:
  *   post:
  *     tags:
@@ -149,6 +186,7 @@ const router = Router();
  *         $ref: '#/components/responses/MetodoNoPermitido'
  */
 router.route('/registro').post(authController.registro).all(metodoNoPermitido);
+router.route('/email-disponible').get(authController.emailDisponible).all(metodoNoPermitido);
 router.route('/login').post(authController.login).all(metodoNoPermitido);
 router.route('/yo').get(requiereSesion, authController.yo).all(metodoNoPermitido);
 router.route('/logout').post(authController.logout).all(metodoNoPermitido);

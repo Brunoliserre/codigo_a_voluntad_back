@@ -102,15 +102,17 @@ describe('GET /colaboraciones', () => {
     const { status, cuerpo } = await obtener('/colaboraciones');
 
     expect(status).toBe(200);
-    expect(cuerpo.map((c) => c.id).sort()).toEqual([deAna.id, deBeto.id, deDani.id].sort());
+    expect(cuerpo.resultados.map((c) => c.id).sort()).toEqual(
+      [deAna.id, deBeto.id, deDani.id].sort()
+    );
   });
 
   test('no expone postulaciones pendientes, rechazadas ni canceladas', async () => {
     const { cuerpo } = await obtener('/colaboraciones');
 
-    const ids = cuerpo.map((c) => c.id);
+    const ids = cuerpo.resultados.map((c) => c.id);
     for (const postulacion of [deCarla, deEli, deFede]) expect(ids).not.toContain(postulacion.id);
-    for (const colaboracion of cuerpo) {
+    for (const colaboracion of cuerpo.resultados) {
       expect(['ACEPTADA', 'FINALIZADA']).toContain(colaboracion.estado);
     }
   });
@@ -118,9 +120,9 @@ describe('GET /colaboraciones', () => {
   test('no incluye el motivo ni el origen de la baja', async () => {
     const { cuerpo } = await obtener('/colaboraciones');
 
-    const finalizada = cuerpo.find((c) => c.id === deDani.id);
+    const finalizada = cuerpo.resultados.find((c) => c.id === deDani.id);
     expect(finalizada.estado).toBe('FINALIZADA');
-    for (const colaboracion of cuerpo) {
+    for (const colaboracion of cuerpo.resultados) {
       expect(colaboracion).not.toHaveProperty('motivoBaja');
       expect(colaboracion).not.toHaveProperty('bajaPor');
     }
@@ -129,14 +131,51 @@ describe('GET /colaboraciones', () => {
   test('una anónima figura sin decir quién la hizo', async () => {
     const { cuerpo } = await obtener('/colaboraciones');
 
-    expect(cuerpo.find((c) => c.id === deBeto.id)).toMatchObject({
+    expect(cuerpo.resultados.find((c) => c.id === deBeto.id)).toMatchObject({
       anonima: true,
       colaboradora: null,
     });
-    expect(cuerpo.find((c) => c.id === deAna.id).colaboradora).toMatchObject({
+    expect(cuerpo.resultados.find((c) => c.id === deAna.id).colaboradora).toMatchObject({
       nombreVisible: 'ana',
     });
   });
+
+  test('viene paginado: el total cuenta solo las participaciones, no las postulaciones', async () => {
+    const { cuerpo } = await obtener('/colaboraciones');
+
+    expect(cuerpo).toMatchObject({ pagina: 1, limite: 10, total: 3, totalPaginas: 1 });
+  });
+
+  test('limite y pagina recortan el resultado sin mezclar las páginas', async () => {
+    const primera = await obtener('/colaboraciones?limite=2&pagina=1');
+    const segunda = await obtener('/colaboraciones?limite=2&pagina=2');
+
+    expect(primera.cuerpo).toMatchObject({ limite: 2, total: 3, totalPaginas: 2 });
+    expect(primera.cuerpo.resultados).toHaveLength(2);
+    expect(segunda.cuerpo.resultados).toHaveLength(1);
+    const ids = [...primera.cuerpo.resultados, ...segunda.cuerpo.resultados].map((c) => c.id);
+    expect(new Set(ids).size).toBe(3);
+  });
+
+  test('ordena de la más nueva a la más vieja, y al revés con orden=antiguos', async () => {
+    const recientes = await obtener('/colaboraciones');
+    const antiguos = await obtener('/colaboraciones?orden=antiguos');
+
+    const idsRecientes = recientes.cuerpo.resultados.map((c) => c.id);
+    const idsAntiguos = antiguos.cuerpo.resultados.map((c) => c.id);
+    expect(idsRecientes).toEqual([deDani.id, deBeto.id, deAna.id]);
+    expect(idsAntiguos).toEqual([...idsRecientes].reverse());
+  });
+
+  test.each([['limite=0'], ['limite=51'], ['pagina=0'], ['orden=azar'], ['desconocido=1']])(
+    'un parámetro inválido (%s) responde 400 con DATOS_INVALIDOS',
+    async (consulta) => {
+      const { status, cuerpo } = await obtener(`/colaboraciones?${consulta}`);
+
+      expect(status).toBe(400);
+      expect(cuerpo.codigo).toBe('DATOS_INVALIDOS');
+    }
+  );
 });
 
 describe('GET /colaboraciones/:id', () => {

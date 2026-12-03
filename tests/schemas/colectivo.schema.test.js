@@ -3,6 +3,7 @@ import {
   actualizarColectivoSchema,
   buscarColectivosQuerySchema,
   crearColectivoSchema,
+  LARGO_MAXIMO_COLECTIVO,
 } from '../../src/schemas/colectivo.schema.js';
 
 const datosColectivo = (extra = {}) => ({
@@ -187,5 +188,24 @@ describe('buscarColectivosQuerySchema: q', () => {
     const resultado = buscarColectivosQuerySchema.safeParse({ desconocido: '2' });
 
     expect(resultado.error.issues[0].code).toBe('unrecognized_keys');
+  });
+});
+
+describe('largos máximos del colectivo', () => {
+  test.each(['nombre', 'descripcion'])('%s acepta hasta su máximo y rechaza uno más', (campo) => {
+    const largo = LARGO_MAXIMO_COLECTIVO[campo];
+
+    expect(
+      crearColectivoSchema.safeParse(datosColectivo({ [campo]: 'a'.repeat(largo) })).success
+    ).toBe(true);
+    expect(erroresDe(datosColectivo({ [campo]: 'a'.repeat(largo + 1) }))).toEqual([
+      [campo, `Debe tener como máximo ${largo} caracteres`],
+    ]);
+  });
+
+  test('al editar también limita el nombre', () => {
+    const resultado = actualizarColectivoSchema.safeParse({ nombre: 'a'.repeat(101) });
+
+    expect(resultado.error.issues[0].message).toBe('Debe tener como máximo 100 caracteres');
   });
 });

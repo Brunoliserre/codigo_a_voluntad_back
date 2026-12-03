@@ -221,6 +221,16 @@ const CASOS = [
     }),
   ],
   [
+    'GET /colaboradoras/:id/mensajes/no-leidos',
+    () => ({
+      metodo: 'GET',
+      ruta: `/colaboradoras/${colaboradora.id}/mensajes/no-leidos`,
+      sinPermiso: deLaColaboradora(otraColaboradora),
+      conPermiso: deLaColaboradora(colaboradora),
+      esperado: 200,
+    }),
+  ],
+  [
     'PATCH /colaboradoras/:id/mensajes/:mensajeId',
     () => ({
       metodo: 'PATCH',
@@ -277,6 +287,17 @@ const CASOS = [
       sinPermiso: delColectivo(colectivo),
       conPermiso: ADMIN,
       esperado: 201,
+    }),
+  ],
+  [
+    'PATCH /habilidades/{id}',
+    () => ({
+      metodo: 'PATCH',
+      ruta: `/habilidades/${habilidad.id}`,
+      body: { titulo: habilidad.titulo },
+      sinPermiso: deLaColaboradora(colaboradora),
+      conPermiso: ADMIN,
+      esperado: 200,
     }),
   ],
 ];

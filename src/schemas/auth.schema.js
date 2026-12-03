@@ -41,6 +41,10 @@ export const registroSchema = z.discriminatedUnion(
   { error: `Debe ser uno de: ${Rol.COLABORADORA}, ${Rol.COLECTIVO}` }
 );
 
+export const emailDisponibleQuerySchema = z.strictObject({
+  email: email(),
+});
+
 export const loginSchema = z.strictObject({
   email: email(),
   password: z.string({ error: textoObligatorio }).min(1, 'No puede estar vacío'),

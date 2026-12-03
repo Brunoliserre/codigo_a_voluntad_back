@@ -64,11 +64,12 @@ export class Colaboracion {
     return this.daAccesoAlContacto() && this.proyecto.colectivoId === colectivoId;
   }
 
-  // El colectivo evalúa las postulaciones a ciegas: sabe quién es la persona recién al aceptarla, y
-  // lo sigue sabiendo después de la baja (participa o participó). Es independiente de anonima, que
-  // solo oculta la identidad en lo público
+  // Quién se postula lo decide la persona (decisión 27 del front): si no eligió postularse anónima, el
+  // colectivo dueño ve quién es desde que se postula. Si eligió anónima, la evalúa a ciegas y lo sabe
+  // recién al aceptarla, y lo sigue sabiendo después de la baja (participa o participó). Ante el
+  // público, anonima oculta la identidad siempre
   revelaIdentidadAlColectivo() {
-    return this.esParticipacion();
+    return !this.anonima || this.esParticipacion();
   }
 
   // La persona participa o participó del proyecto: la colaboración figura públicamente

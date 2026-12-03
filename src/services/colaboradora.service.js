@@ -32,11 +32,12 @@ const conColaboraciones = async (colaboradoras) => {
 export const listarColaboradoras = async ({
   q,
   habilidades,
+  aceptaMensajes,
   pagina = 1,
   limite = 10,
   orden,
 } = {}) => {
-  const filtros = { q };
+  const filtros = { q, aceptaMensajes };
   if (habilidades) {
     const encontradas = await habilidadService.obtenerPorCodigos(habilidades);
     filtros.habilidadIds = encontradas.map((h) => h.id);
@@ -155,5 +156,8 @@ export const actualizarColaboradora = async (
   const [actualizada] = await conColaboraciones([colaboradora]);
   return actualizada;
 };
+
+// Solo para deshacer un alta que quedó a medias (registro sin cuenta). No es una baja de la plataforma
+export const eliminarColaboradora = (id) => colaboradorasRepo.deleteById(id);
 
 export const guardar = async (colaboradora) => colaboradorasRepo.save(colaboradora);

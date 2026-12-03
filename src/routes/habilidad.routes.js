@@ -59,7 +59,7 @@ const router = Router();
  *       403:
  *         $ref: '#/components/responses/SinPermiso'
  *       409:
- *         description: Ya existe una habilidad con el mismo código (el título normalizado)
+ *         description: Ya existe una habilidad con ese título o código (el título normalizado)
  *         content:
  *           application/json:
  *             schema:
@@ -86,12 +86,60 @@ const router = Router();
  *         $ref: '#/components/responses/NoEncontrado'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
+ *   patch:
+ *     tags:
+ *     - Habilidades
+ *     summary: Cambia el título de una habilidad
+ *     description: Requiere sesión con rol ADMIN. El código no cambia, porque el front lo usa en
+ *       las URLs y en los filtros (?habilidades=).
+ *     parameters:
+ *     - $ref: '#/components/parameters/id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/habilidades_patch_body'
+ *           examples:
+ *             ejemplo:
+ *               summary: Ejemplo válido
+ *               value:
+ *                 titulo: Desarrollo web con React
+ *     security:
+ *     - cookieSesion: []
+ *     responses:
+ *       200:
+ *         description: Habilidad actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/habilidades_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
+ *       401:
+ *         $ref: '#/components/responses/NoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SinPermiso'
+ *       404:
+ *         $ref: '#/components/responses/NoEncontrado'
+ *       405:
+ *         $ref: '#/components/responses/MetodoNoPermitido'
+ *       409:
+ *         description: Otra habilidad ya tiene ese título o código (el título normalizado)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/error_respuesta'
  */
 router
   .route('/')
   .get(habilidadController.listar)
   .post(requiereRol(Rol.ADMIN), habilidadController.crear)
   .all(metodoNoPermitido);
-router.route('/:id').get(habilidadController.obtener).all(metodoNoPermitido);
+router
+  .route('/:id')
+  .get(habilidadController.obtener)
+  .patch(requiereRol(Rol.ADMIN), habilidadController.actualizar)
+  .all(metodoNoPermitido);
 
 export default router;

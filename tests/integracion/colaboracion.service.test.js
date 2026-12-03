@@ -209,7 +209,7 @@ describe('postular', () => {
   });
 
   test('no permite postularse con la búsqueda cerrada', async () => {
-    proyecto.cerrarBusqueda();
+    proyecto.perfiles[0].cerrarBusqueda();
     await proyectoService.guardar(proyecto);
 
     await expect(postularse()).rejects.toThrow(BusquedaCerradaError);
@@ -551,15 +551,21 @@ describe('desanotar', () => {
 
 describe('listarColaboraciones', () => {
   test('devuelve lista vacía cuando no hay ninguna', async () => {
-    expect(await colaboracionService.listarColaboraciones()).toEqual([]);
+    expect(await colaboracionService.listarColaboraciones()).toEqual({
+      resultados: [],
+      pagina: 1,
+      limite: 10,
+      total: 0,
+    });
   });
 
   test('devuelve las colaboraciones aceptadas', async () => {
     const creada = await anotarColaboradora();
 
-    const colaboraciones = await colaboracionService.listarColaboraciones();
+    const { resultados, total } = await colaboracionService.listarColaboraciones();
 
-    expect(colaboraciones.map((c) => c.id)).toEqual([creada.id]);
+    expect(resultados.map((c) => c.id)).toEqual([creada.id]);
+    expect(total).toBe(1);
   });
 
   test('no incluye postulaciones pendientes ni rechazadas', async () => {
@@ -580,7 +586,9 @@ describe('listarColaboraciones', () => {
       colaboradoraId: otra.id,
     });
 
-    expect(await colaboracionService.listarColaboraciones()).toEqual([]);
+    const { resultados, total } = await colaboracionService.listarColaboraciones();
+    expect(resultados).toEqual([]);
+    expect(total).toBe(0);
   });
 });
 

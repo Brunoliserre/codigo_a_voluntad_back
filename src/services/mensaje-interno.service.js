@@ -103,7 +103,15 @@ export const listarMensajes = async (
   return { resultados: await conContexto(mensajes), pagina, limite, total };
 };
 
-export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
+// Para el contador de la cabecera: cuenta en la base sin traer los mensajes
+export const contarNoLeidos = async (colaboradoraId) => {
+  await colaboradoraService.obtenerColaboradora(colaboradoraId);
+  const total = await mensajesRepo.countByColaboradoraId(colaboradoraId, { leido: false });
+  return { total };
+};
+
+// leido = true lo marca como leído; false lo vuelve a dejar sin leer
+export const actualizarLeido = async (colaboradoraId, mensajeId, leido) => {
   const mensaje = await mensajesRepo.findById(mensajeId);
 
   // Mismo 404 si no existe o es de otra colaboradora: no se revela qué ids hay en bandejas ajenas
@@ -113,7 +121,8 @@ export const marcarComoLeido = async (colaboradoraId, mensajeId) => {
     );
   }
 
-  mensaje.marcarLeido();
+  if (leido) mensaje.marcarLeido();
+  else mensaje.marcarNoLeido();
   const [actualizado] = await conContexto([await mensajesRepo.save(mensaje)]);
   return actualizado;
 };

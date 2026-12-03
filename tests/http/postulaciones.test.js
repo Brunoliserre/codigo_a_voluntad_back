@@ -195,7 +195,7 @@ describe('GET de postulaciones', () => {
   });
 });
 
-describe('el colectivo evalúa las postulaciones a ciegas', () => {
+describe('quién se postula: visible salvo que sea anónima', () => {
   let carla;
 
   beforeEach(async () => {
@@ -212,8 +212,18 @@ describe('el colectivo evalúa las postulaciones a ciegas', () => {
       delColectivo(colectivo)
     );
 
-  test('una pendiente muestra habilidades y presentación, sin decir quién es', async () => {
+  test('una pendiente no anónima dice quién es desde el principio', async () => {
     await postularse(carla);
+
+    const { cuerpo } = await postulacionesDelProyecto();
+
+    const [postulacion] = cuerpo.resultados;
+    expect(postulacion.colaboradora).toEqual({ id: carla.id, nombreVisible: 'carla' });
+    expect(postulacion.postulante.presentacion).toBe('Hago frontend hace tres años');
+  });
+
+  test('una pendiente anónima muestra habilidades y presentación, sin decir quién es', async () => {
+    await postularse(carla, { anonima: true });
 
     const { status, cuerpo } = await postulacionesDelProyecto();
 
@@ -247,8 +257,8 @@ describe('el colectivo evalúa las postulaciones a ciegas', () => {
     expect(cuerpo.colaboraciones[0].colaboradora).toBeNull();
   });
 
-  test('al rechazarla sigue sin saber quién es', async () => {
-    const { cuerpo: creada } = await postularse(carla);
+  test('al rechazar una anónima sigue sin saber quién es', async () => {
+    const { cuerpo: creada } = await postularse(carla, { anonima: true });
 
     const { status, cuerpo } = await resolverComoColectivo(creada.id, { estado: 'RECHAZADA' });
 

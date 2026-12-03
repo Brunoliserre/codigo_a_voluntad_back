@@ -5,6 +5,9 @@ const habilidadSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
   titulo: { type: String, required: true },
   codigo: { type: String, required: true, unique: true },
+  // El título normalizado (ver normalizarTitulo). Con el índice unique la base garantiza que no haya
+  // dos habilidades con el mismo título aunque lleguen dos pedidos a la vez. Lo arma el mapper
+  tituloNormalizado: { type: String, required: true, unique: true },
   descripcion: { type: String, required: true },
 });
 

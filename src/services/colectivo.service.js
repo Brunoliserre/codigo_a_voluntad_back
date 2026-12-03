@@ -78,4 +78,7 @@ export const actualizarColectivo = async (
   return conUbicacionCompleta(await colectivosRepo.save(colectivo));
 };
 
+// Solo para deshacer un alta que quedó a medias (registro sin cuenta). No es una baja de la plataforma
+export const eliminarColectivo = (id) => colectivosRepo.deleteById(id);
+
 export const guardar = async (colectivo) => colectivosRepo.save(colectivo);

@@ -6,10 +6,13 @@ Trabajo Práctico Integrador — Desarrollo de Software — UTN FRBA — 2C 2026
 Plataforma que vincula colectivos que necesitan desarrollar software con
 personas colaboradoras del ámbito del desarrollo.
 
-**API en producción:** https://ddsw-martes-2c2026-backend-group-7.onrender.com — [documentación](https://ddsw-martes-2c2026-backend-group-7.onrender.com/api/docs)
+**En producción** (DigitalOcean, ver [Despliegue](#despliegue)):
 
-> Corre en el plan gratuito de Render: si estuvo inactiva, la primera petición
-> tarda cerca de un minuto mientras el servicio levanta.
+| Qué               | Dirección                                       |
+| ----------------- | ----------------------------------------------- |
+| Front             | https://134-122-10-215.sslip.io/                |
+| API (healthcheck) | https://134-122-10-215.sslip.io/api/healthcheck |
+| Documentación     | https://134-122-10-215.sslip.io/api/docs        |
 
 ## Integrantes
 
@@ -125,6 +128,49 @@ El proyecto finalizado (App de inscripciones) no tiene colaboraciones.
 Son cuentas de demo: si la seed se carga en producción, cualquiera que lea este README puede entrar
 con ellas.
 
+#### Seed grande (volumen para paginar y para el mapa)
+
+```bash
+npm run seed:grande                             # borra todo y carga la seed inicial + el volumen
+docker compose up -d --build && docker compose exec app npm run seed:grande   # con Docker
+SEED_SEMILLA=7 npm run seed:grande              # otra tanda de datos
+```
+
+Carga **todo lo de la seed inicial** (las cuentas y postulaciones de arriba, sin cambios, así Postman
+sigue funcionando) y le suma:
+
+| Qué               | Cantidad                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Habilidades       | 22 más (25 en total)                                                          |
+| Colectivos        | 40 más: 34 con localidad (al menos uno por provincia) y 6 de alcance nacional |
+| Colaboradoras     | 145 más, con 1 a 4 habilidades y distintas preferencias de contacto           |
+| Proyectos         | 2 a 4 por colectivo nuevo; entre todos hay de los cuatro estados              |
+| Postulaciones     | 0 a 4 por perfil, respetando el cupo; entre todas hay de los cinco estados    |
+| Mensajes internos | 200 más, algunos leídos                                                       |
+
+Con la semilla por defecto (2026) quedan, contando la seed inicial, 42 colectivos (7 nacionales),
+150 colaboradoras, 115 proyectos (79 activos, 18 finalizados, 10 pausados y 8 cancelados),
+439 postulaciones y 203 mensajes. Tarda unos 15 segundos.
+
+Es **determinista**: con la misma semilla carga los mismos nombres, provincias, estados y cantidades,
+para poder repetir capturas. Cambian los ids, las fechas de alta y las fechas relativas a hoy
+(cierre de búsquedas y logros); los nombres de las localidades salen del snapshot de Geo vigente.
+Todo pasa por los mismos schemas de Zod y services que la API (los colectivos y las colaboradoras se
+dan de alta como en `POST /auth/registro`), con localidades reales del snapshot de Geo. La excepción
+son los estados `PAUSADO` y `CANCELADO`: la API todavía no tiene cómo pasar un proyecto a esos
+estados, así que la seed los asigna directo.
+
+Cada colectivo y cada colaboradora nuevos tienen su cuenta, con la misma contraseña que las de demo.
+Los emails usan `example.org`, un dominio reservado para ejemplos:
+
+| Rol          | Email                                                         |
+| ------------ | ------------------------------------------------------------- |
+| ADMIN        | `admin@codigoavoluntad.org` (el de la seed inicial)           |
+| COLECTIVO    | `colectivo01@example.org` … `colectivo40@example.org`         |
+| COLABORADORA | `colaboradora001@example.org` … `colaboradora145@example.org` |
+
+Los colectivos 01 a 34 tienen localidad y del 35 al 40 son de alcance nacional.
+
 ## Despliegue
 
 Un único servidor en **DigitalOcean** con Docker, como propone el enunciado. Se levanta con
@@ -166,7 +212,9 @@ docker compose -f docker-compose.prod.yml up -d --build
 ### Datos iniciales
 
 La seed en producción se corre a mano dentro del contenedor, y **siempre `npm run seed`, nunca
-`seed:reset`**: el flag de limpieza borra la base.
+`seed:reset` ni `seed:grande`**: los dos borran la base, y `seed:grande` además crea 185 cuentas con
+la contraseña de demo. Con `NODE_ENV=production` los dos se niegan a correr salvo que se agregue
+`SEED_PERMITIR_PRODUCCION=1`.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec app npm run seed
@@ -200,13 +248,13 @@ Todas las rutas van con el prefijo `/api` (por ejemplo, `GET /api/proyectos`).
 | Habilidades    | `GET` y `POST /habilidades`, `GET /habilidades/:id`                                                 |
 | Colaboradoras  | `GET` y `POST /colaboradoras`, `GET` y `PATCH /colaboradoras/:id`                                   |
 | Contacto       | `GET /colaboradoras/:id/contacto`                                                                   |
-| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `PATCH /colaboradoras/:id/mensajes/:mensajeId`          |
+| Mensajes       | `GET` y `POST /colaboradoras/:id/mensajes`, `GET /colaboradoras/:id/mensajes/no-leidos`, `PATCH /colaboradoras/:id/mensajes/:mensajeId` |
 | Proyectos      | `GET` y `POST /proyectos`, `GET` y `PATCH /proyectos/:id`                                           |
 | Perfiles       | `GET` y `POST /proyectos/:id/perfiles`, `GET`, `PATCH` y `DELETE /proyectos/:id/perfiles/:perfilId` |
 | Logros         | `GET` y `POST /proyectos/:id/logros`, `GET`, `PATCH` y `DELETE /proyectos/:id/logros/:logroId`      |
 | Colaboraciones | `GET /colaboraciones`, `GET /colaboraciones/:id` (el alta es una postulación)                       |
 | Postulaciones  | `GET` y `POST /proyectos/:id/postulaciones`, `PATCH /proyectos/:id/postulaciones/:postulacionId`, `GET /colaboradoras/:id/postulaciones`, `PATCH /colaboradoras/:id/postulaciones/:postulacionId` |
-| Autenticación  | `POST /auth/registro`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout`                      |
+| Autenticación  | `POST /auth/registro`, `GET /auth/email-disponible`, `POST /auth/login`, `GET /auth/yo`, `POST /auth/logout` |
 | Sistema        | `GET /healthcheck`                                                                                  |
 
 Los ids son UUID que genera el dominio al crear cada entidad (por ejemplo
@@ -255,12 +303,12 @@ finales. Los cambios son un `PATCH` con el nuevo `estado` en el body, según qui
   Si ese cierre queda a medias (un error de Mongo), el colectivo igual pierde el acceso al
   contacto, y volver a finalizar (`PATCH` con solo `estado: FINALIZADO`) cierra lo que haya
   quedado en pie y responde `200`. Con cualquier otro cambio, un proyecto finalizado responde `409`.
-- El colectivo evalúa las postulaciones **a ciegas**: en `GET /proyectos/:id/postulaciones` (y en
-  la respuesta de sus cambios de estado) cada una trae `postulante` con las habilidades y la
-  presentación de la persona, y `colaboradora` (id y nombre visible) recién cuando está `ACEPTADA`
-  o `FINALIZADA`. Ya aceptada la ve aunque sea anónima: `anonima` solo oculta la identidad en lo
-  público. Hasta aceptar, las postulaciones pendientes, rechazadas o canceladas muestran
-  `colaboradora: null`.
+- Quién se postula lo decide la persona: en `GET /proyectos/:id/postulaciones` (y en la respuesta de
+  sus cambios de estado) cada una trae `postulante` con las habilidades y la presentación, y
+  `colaboradora` (id y nombre visible) **desde que se postula si no es anónima**. Si es anónima, el
+  colectivo la evalúa **a ciegas**: `colaboradora: null` mientras está pendiente, rechazada o
+  cancelada, y la ve recién al aceptarla (también después de la baja). En lo público, `anonima`
+  oculta la identidad siempre. El contacto llega solo al aceptar, sea anónima o no.
 - La colaboradora que se postula sale de la sesión, no del body. Una postulación que no es del
   proyecto o de la colaboradora de la URL responde `404`.
 - Ya no hay alta directa: `POST /colaboraciones` se quitó (responde `405`). Anotaba a cualquier
@@ -583,6 +631,7 @@ classDiagram
         +boolean leido
         +IntentoDeEnvio[] intentosDeEnvio
         +marcarLeido()
+        +marcarNoLeido()
         +perteneceA(colaboradoraId) boolean
         +registrarIntento(intento)
         +estadoEntregaExterna() EstadoEntregaExterna

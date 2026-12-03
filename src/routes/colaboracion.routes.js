@@ -15,16 +15,28 @@ const router = Router();
  *       participan) y FINALIZADAS (quienes participaron), igual que la página de cada proyecto. Las
  *       postulaciones pendientes, rechazadas o canceladas quedan entre la persona y el colectivo y
  *       no figuran. Las anónimas figuran con colaboradora null. No incluye motivoBaja ni bajaPor.
- *       Todavía no hay paginación (mejora pendiente).
+ *       Se pagina con pagina y limite (por defecto, la primera página de 10, de la más nueva a la
+ *       más vieja; con orden=antiguos, al revés).
+ *     parameters:
+ *     - $ref: '#/components/parameters/pagina'
+ *     - $ref: '#/components/parameters/limite'
+ *     - $ref: '#/components/parameters/orden'
  *     responses:
  *       200:
  *         description: Listado de colaboraciones
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/colaboraciones_respuesta'
+ *               allOf:
+ *               - $ref: '#/components/schemas/pagina_respuesta'
+ *               - type: object
+ *                 properties:
+ *                   resultados:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/colaboraciones_respuesta'
+ *       400:
+ *         $ref: '#/components/responses/ErrorValidacion'
  *       405:
  *         $ref: '#/components/responses/MetodoNoPermitido'
  * /colaboraciones/{id}:
