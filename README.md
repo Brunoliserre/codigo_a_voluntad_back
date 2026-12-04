@@ -87,7 +87,7 @@ Tests: `npm test`. No necesitan una base de datos: levantan una en memoria.
 
 - **Bruno Liserre** ([@Brunoliserre](https://github.com/Brunoliserre))
 - **Nicolás Delorte** ([@ndelorte](https://github.com/ndelorte))
-- **Tomás Masia**
+- **Tomás Masia** ([@TomasMasia](https://github.com/TomasMasia))
 
 Con el acompañamiento de la cátedra, en particular **María Belén Tripodi** y **Facundo Semmartin**.
 
